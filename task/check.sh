@@ -8,7 +8,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 pkg=$root/tmp/runs/check-$$
 mkdir -p $pkg/code/vibe
 ln -sfn $root/code/atom $pkg/code/atom
-printf '\ndeck @term/seed\n  head <check>\n  mark <0.0.2>\n  sort tool\n  lock mit\n  bear ./code\n' > $pkg/deck.tree
+printf '\ndeck @term/seed\n  head <check>\n  mark <0.0.2>\n  sort tool\n  lock mit\n' > $pkg/deck.tree
 for name in "$@"; do
   ln -sf $root/code/vibe/$name.tree $pkg/code/vibe/$name.tree
 done

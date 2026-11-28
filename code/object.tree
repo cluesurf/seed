@@ -3,4 +3,4 @@
 # groups, spaces, and types are each the objects of a category. The form carries an opaque identity; what an object is
 # is determined entirely by its morphisms, developed in the category files.
 form object
-  link identity, note private
+  link identity, mark private

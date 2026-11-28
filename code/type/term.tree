@@ -6,7 +6,7 @@
 
 # A term: any expression in the kernel. The shape is the specific constructor, one of the forms below.
 form term
-  link shape, note private
+  link shape, mark private
 
 # A variable, a reference to an enclosing binding, addressed by how many binders out it sits (a de Bruijn index).
 form variable

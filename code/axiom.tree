@@ -4,4 +4,4 @@
 # In this library the axioms are the laws carried as prose by each structure form, and the theorems are the machine-
 # checked proofs in the number, polynomial, order, and algebra-tower files.
 form axiom
-  link statement, note private
+  link statement, mark private

@@ -4,4 +4,4 @@
 # axioms (extensionality, that two sets with the same members are equal, and the rest of the set-theoretic axioms) live
 # in the set-theory files.
 form set
-  link member, note private
+  link member, mark private

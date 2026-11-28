@@ -43,7 +43,7 @@ the build refuses exactly N goals, for proof reasons. A control that builds mean
 for another reason (a typo, an unknown name) is reported broken, because it no longer tests anything.
 
 ```
-node ../term/host/line.js test --filter test/case
+node ../term/host/line.js test test/case
 ```
 
 A new file of rules is not done until its control is in `test/case/` and that command passes.

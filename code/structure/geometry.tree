@@ -6,17 +6,17 @@
 
 # A site: a point, the atom of geometry.
 form site
-  link place, note private
+  link place, mark private
 
 # A line: a straight one-dimensional figure.
 form line
-  link place, note private
+  link place, mark private
 
 # A figure: any constructed shape (a segment, ray, angle, or triangle), the thing congruence compares.
 form figure
   link place
+    mark private
     need false
-    note private
 
 # bond: the segment from site a to site b.
 task bond

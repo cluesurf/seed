@@ -8,4 +8,4 @@ load @term/seed/structure/ring
 # coefficient ring and an opaque expression; the identities are the theorems.
 form polynomial
   link ring, like ring
-  link expression, note private
+  link expression, mark private

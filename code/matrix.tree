@@ -5,4 +5,4 @@
 form matrix
   link rows, like natural
   link columns, like natural
-  link entries, note private
+  link entries, mark private
