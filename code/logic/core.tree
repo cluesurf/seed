@@ -1,0 +1,385 @@
+# Core first-class `hold` (Prop) logic for `@term/seed`:
+#   truth, falsity, conj (∧), disj (∨), exists (∃), neg (¬), iff (↔), equal (=)
+# Every connective lives in `hold` (`Prop` / `Sort 0`), enjoys definitional proof irrelevance,
+# and obeys subsingleton elimination (`falsity`, `truth`, `conj`, `neg`, `iff`, `equal` eliminate
+# into both `hold` and `like`; `disj` and `exists` eliminate strictly into `hold`).
+
+form truth
+  mark hold
+  case trivial
+
+form falsity
+  mark hold
+
+form conj
+  head p, like hold
+  head q, like hold
+  mark hold
+  case both
+    link left, like p
+    link right, like q
+
+form disj
+  head p, like hold
+  head q, like hold
+  mark hold
+  case left
+    link value, like p
+  case right
+    link value, like q
+
+form exists
+  head a
+  head p
+    like task
+      take x, like a
+      like hold
+  mark hold
+  case witness-of
+    link witness, like a
+    link proof, like p(witness)
+
+form neg
+  head p, like hold
+  mark hold
+  case absurd-of
+    link absurd
+      like task
+        take h, like p
+        like falsity
+
+form iff
+  head p, like hold
+  head q, like hold
+  mark hold
+  case iff-of
+    link mp
+      like task
+        take h, like p
+        like q
+    link mpr
+      like task
+        take h, like q
+        like p
+
+form equal
+  head a
+  head x, like a
+  head y, like a
+  mark hold
+  case refl
+    link c, like a
+    head
+      read c
+    head
+      read c
+
+# ---- truth & falsity ----
+
+task truth-intro
+  like truth
+  send back
+    make trivial
+
+task falsity-elim
+  head a
+  take h, like falsity
+  like a
+  fork case, read h
+
+task falsity-elim-hold
+  head p, like hold
+  take h, like falsity
+  like p
+  fork case, read h
+
+# ---- conjunction (∧) ----
+
+task conj-intro
+  head p, like hold
+  head q, like hold
+  take hp, like p
+  take hq, like q
+  like conj(p, q)
+  send back
+    make both
+      bind left, read hp
+      bind right, read hq
+
+task conj-left
+  head p, like hold
+  head q, like hold
+  take h, like conj(p, q)
+  like p
+  fork case, read h
+    case both
+      link left
+      send back
+        read left
+
+task conj-right
+  head p, like hold
+  head q, like hold
+  take h, like conj(p, q)
+  like q
+  fork case, read h
+    case both
+      link left
+      link right
+      send back
+        read right
+
+task conj-symm
+  head p, like hold
+  head q, like hold
+  take h, like conj(p, q)
+  like conj(q, p)
+  fork case, read h
+    case both
+      link left
+      link right
+      send back
+        make both
+          bind left, read right
+          bind right, read left
+
+# ---- disjunction (∨) ----
+
+task disj-left
+  head p, like hold
+  head q, like hold
+  take hp, like p
+  like disj(p, q)
+  send back
+    make left
+      bind value, read hp
+
+task disj-right
+  head p, like hold
+  head q, like hold
+  take hq, like q
+  like disj(p, q)
+  send back
+    make right
+      bind value, read hq
+
+task disj-symm
+  head p, like hold
+  head q, like hold
+  take h, like disj(p, q)
+  like disj(q, p)
+  fork case, read h
+    case left
+      link value
+      send back
+        make right
+          bind value, read value
+    case right
+      link value
+      send back
+        make left
+          bind value, read value
+
+task disj-elim
+  head p, like hold
+  head q, like hold
+  head r, like hold
+  take h, like disj(p, q)
+  take on-left
+    like task
+      take hp, like p
+      like r
+  take on-right
+    like task
+      take hq, like q
+      like r
+  like r
+  fork case, read h
+    case left
+      link value
+      send back
+        call on-left
+          read value
+    case right
+      link value
+      send back
+        call on-right
+          read value
+
+# ---- negation (¬) & biconditional (↔) ----
+
+task neg-elim
+  head p, like hold
+  take hnp, like neg(p)
+  take hp, like p
+  like falsity
+  fork case, read hnp
+    case absurd-of
+      link absurd
+      send back
+        call absurd
+          read hp
+
+task iff-mp
+  head p, like hold
+  head q, like hold
+  take h, like iff(p, q)
+  take hp, like p
+  like q
+  fork case, read h
+    case iff-of
+      link mp
+      send back
+        call mp
+          read hp
+
+task iff-mpr
+  head p, like hold
+  head q, like hold
+  take h, like iff(p, q)
+  take hq, like q
+  like p
+  fork case, read h
+    case iff-of
+      link mp
+      link mpr
+      send back
+        call mpr
+          read hq
+
+task iff-symm
+  head p, like hold
+  head q, like hold
+  take h, like iff(p, q)
+  like iff(q, p)
+  fork case, read h
+    case iff-of
+      link mp
+      link mpr
+      send back
+        make iff-of
+          bind mp, read mpr
+          bind mpr, read mp
+
+# ---- equality (=) ----
+
+task equal-refl
+  head a
+  take x, like a
+  like equal(a, x, x)
+  send back
+    make refl
+      bind c, read x
+
+task equal-symm
+  head a
+  take x, like a
+  take y, like a
+  take h, like equal(a, x, y)
+  like equal(a, y, x)
+  fork case, read h
+    case refl
+      link c
+      send back
+        make refl
+          bind c, read c
+
+task equal-cong
+  head a
+  head b
+  take f
+    like task
+      take x, like a
+      like b
+  take x, like a
+  take y, like a
+  take h, like equal(a, x, y)
+  like equal(b, f(x), f(y))
+  fork case, read h
+    case refl
+      link c
+      send back
+        make refl
+          bind c
+            call f
+              read c
+
+# ---- nested quantifiers: (∃ y, ∀ x, R x y) → (∀ x, ∃ y, R x y) ----
+
+task exists-forall-to-forall-exists
+  head a
+  head b
+  take rel
+    like task
+      take x, like a
+      take y, like b
+      like hold
+  take h
+    like hold
+      find y, like b
+      seat x, like a
+      like rel(x, y)
+  like hold
+    seat x, like a
+    find y, like b
+    like rel(x, y)
+  send back
+    task
+      take x
+      fork case, read h
+        case witness-of
+          link witness
+          link proof
+          send back
+            make witness-of
+              bind witness, read witness
+              bind proof
+                call proof
+                  read x
+
+# ---- epsilon-delta continuity of the identity function (∀ ε, pos ε → ∃ δ, pos δ ∧ ∀ x, near x x0 δ → near (id x) (id x0) ε) ----
+
+task id-num
+  take x, like number
+  like number
+  send back
+    read x
+
+task id-continuous-at
+  take pos
+    like task
+      take e, like number
+      like hold
+  take near
+    like task
+      take x, like number
+      take y, like number
+      take d, like number
+      like hold
+  take x0, like number
+  like hold
+    seat eps, like number
+    have h-eps, like pos(eps)
+    find delta, like number
+    like conj
+      like pos(delta)
+      like hold
+        seat x, like number
+        have h-near, like near(x, x0, delta)
+        like near(id-num(x), id-num(x0), eps)
+  send back
+    task
+      take eps
+      take h-eps
+      send back
+        make witness-of
+          bind witness, read eps
+          bind proof
+            make both
+              bind left, read h-eps
+              bind right
+                task
+                  take x
+                  take h-near
+                  send back
+                    read h-near

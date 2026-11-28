@@ -1,0 +1,83 @@
+# The three foundational axioms of classical mathematics (Mathlib4 / Lean 4 ceiling):
+#   1. `prop-ext`       (propositional extensionality: equivalent propositions are equal)
+#   2. `quotient-sound` (quotient soundness: related elements have equal quotient classes)
+#   3. `choice`         (axiom of choice: every nonempty type has a chosen element)
+#
+# Every theorem in `@term/seed` depending on these is tracked transitively by
+# `check/axiom-ledger.tree` and inspectable via `term roll base`.
+# Any `base true` axiom outside `{prop-ext, quotient-sound, choice}` is flagged as non-standard.
+
+form equal-hold
+  head a
+  head x, like a
+  head y, like a
+  mark hold
+  case refl
+    link c, like a
+    head
+      read c
+    head
+      read c
+
+form iff-hold
+  head p, like hold
+  head q, like hold
+  mark hold
+  case intro
+    link mp
+      like task
+        take h, like p
+        like q
+    link mpr
+      like task
+        take h, like q
+        like p
+
+form nonempty
+  head a
+  mark hold
+  case intro
+    link witness, like a
+
+# 1. Propositional extensionality (Lean 4 `propext`)
+rule prop-ext
+  head p, like hold
+  head q, like hold
+  take h, like iff-hold(p, q)
+  like equal-hold(hold, p, q)
+  base true
+
+# 2. Quotient soundness (Lean 4 `Quot.sound`)
+rule quotient-sound
+  head a
+  head q
+  take r
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take mk
+    like task
+      take x, like a
+      like q
+  take x, like a
+  take y, like a
+  take h, like r(x, y)
+  like equal-hold(q, mk(x), mk(y))
+  base true
+
+# 3. Axiom of choice (Lean 4 `Classical.choice`)
+rule choice
+  head a
+  take h, like nonempty(a)
+  like a
+  base true
+
+# Derived helper: any inhabited type is propositionally nonempty (axiom-free)
+task nonempty-of
+  head a
+  take x, like a
+  like nonempty(a)
+  send back
+    make intro
+      bind witness, read x
