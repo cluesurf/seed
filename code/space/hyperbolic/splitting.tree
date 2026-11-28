@@ -292,8 +292,8 @@ task same-address
           send back
             make no
         case more
-          link head-b, name head
-          link tail-b, name tail
+          link head-b
+          link tail-b
           send back
             call both
               call same-digit
@@ -408,8 +408,8 @@ task is-valid
               send back
                 make yes
             case more
-              link next, name head
-              link rest, name tail
+              link next
+              link rest
               fork case, read next
                 case one-bit
                   send back

@@ -50,7 +50,7 @@ A new file of rules is not done until its control is in `test/case/` and that co
 
 ## New files are lean, and import, never redefine
 
-`role.tree` names the files written lean (`back x`, `<x>`, `f(a, b)`, see `../../../../note/term/lean.md`). A new
+`role.tree` names the files written lean (`back x`, `<x>`, `f(a, b)`, see `../../../../note/project/term/mill/lean.md`). A new
 file goes there, with its control. The rest of the library stays longhand until `pnpm term:lean-convert` reads it equal.
 
 Import the canonical definitions: `flag` and its operations from `atom/flag.tree`, `natural` and `plus`, `times`,
@@ -90,9 +90,9 @@ Three things that are not guessable:
 
 ## What to write next
 
-`../../../../note/term/foundations/` is the plan for the layers the library is missing (logic, sets, numbers,
+`../../../../note/project/term/math-foundations/` is the plan for the layers the library is missing (logic, sets, numbers,
 algebra, analysis, discrete mathematics), and `phases.md` there is the order. The checklist is
-`../../../../note/term/project/math-foundations.json`. Phase 0 began 2026-10-05 with `logic/boolean.tree` and
+`../../../../note/project/term/math-foundations/checklist.json`. Phase 0 began 2026-10-05 with `logic/boolean.tree` and
 `logic/propositional.tree`.
 
 ## Checking

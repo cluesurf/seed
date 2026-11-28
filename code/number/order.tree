@@ -231,7 +231,7 @@ tree binary-idempotent
 
   hook fuse
     rule {name}
-      mark n, like natural
+      seat n, like natural
       show hold
         call is-equal
           call {op}
@@ -279,8 +279,8 @@ tree binary-commutative
 
   hook fuse
     rule {name}
-      mark a, like natural
-      mark b, like natural
+      seat a, like natural
+      seat b, like natural
       show hold
         call is-equal
           call {op}
@@ -302,9 +302,9 @@ tree binary-associative
 
   hook fuse
     rule {name}
-      mark a, like natural
-      mark b, like natural
-      mark c, like natural
+      seat a, like natural
+      seat b, like natural
+      seat c, like natural
       show hold
         call is-equal
           call {op}
@@ -421,8 +421,8 @@ tree succ-both-steps
 
   hook fuse
     rule {name}
-      mark a, like natural
-      mark b, like natural
+      seat a, like natural
+      seat b, like natural
       show hold
         call is-equal
           call {op}

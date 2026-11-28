@@ -1,3 +1,6 @@
+load @term/seed/group
+  find group
+
 # Group homomorphisms and isomorphisms, modeled by the kernel. A homomorphism is a map between groups that respects the
 # operation: f(a . b) = f(a) . f(b). From that one law, two facts follow for any homomorphism, and the kernel proves them
 # here for a concrete one: it sends the identity to the identity, and it sends inverses to inverses. The example is
@@ -5,6 +8,13 @@
 # so it is a homomorphism, it fixes the identity, and being its own inverse it is a bijection, hence an ISOMORPHISM of Z/3
 # with itself (an automorphism). This is the bottom of the whole hierarchy of structure-preserving maps: homomorphism,
 # monomorphism (injective), epimorphism (surjective), isomorphism (bijective), automorphism (to itself).
+
+# A group homomorphism between two groups, the arrow the kernel, monomorphism, epimorphism, isomorphism, automorphism
+# and endomorphism files build on. It carries the source and target groups; the operation-preserving law is its defining
+# condition.
+form group-homomorphism
+  link source, like group
+  link target, like group
 
 # Z/3, the group it acts on.
 form z3

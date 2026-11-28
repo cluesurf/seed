@@ -14,7 +14,7 @@
 # What reaches the full axiom from here is the ARCHIMEDEAN PROPERTY OF THE COORDINATE FIELD: that (k + 1)(p - 1) passes
 # any given bound for some k. That holds for the integers and the rationals (it is the second rule below at p >= 2,
 # and a scaling otherwise), and for the real numbers it is a consequence of their completeness (K4 in
-# note/term/port/kernel-prerequisites.md). Over a non-Archimedean ordered field it fails, and so does Archimedes'
+# note/project/term/math-port/kernel-prerequisites.md). Over a non-Archimedean ordered field it fails, and so does Archimedes'
 # axiom in the model, which is the classical reason the axiom is independent of the others.
 
 load @term/seed/space/hyperbolic/hyperboloid
@@ -226,7 +226,7 @@ rule the-coordinates-are-archimedean
 # the parameter field, a cut of the line is a cut of the field, and Dedekind's axiom for the plane is exactly the
 # completeness of the coordinates. (Proved as a certificate in the hypotheses B(u, u) = 1, B(v, v) = -1,
 # B(u, v) = 0. Completeness itself holds for the reals and fails for the rationals, and is K4 in
-# note/term/port/kernel-prerequisites.md.)
+# note/project/term/math-port/kernel-prerequisites.md.)
 rule the-line-is-an-isometric-copy-of-its-parameter
   seat u0, like integer
   seat u1, like integer

@@ -25,9 +25,9 @@ tree associative
 
   hook fuse
     rule {name}-is-associative
-      mark a, like {kind}
-      mark b, like {kind}
-      mark c, like {kind}
+      seat a, like {kind}
+      seat b, like {kind}
+      seat c, like {kind}
       show hold
         call is-equal
           call {op}
@@ -50,8 +50,8 @@ tree commutative
 
   hook fuse
     rule {name}-is-commutative
-      mark a, like {kind}
-      mark b, like {kind}
+      seat a, like {kind}
+      seat b, like {kind}
       show hold
         call is-equal
           call {op}
@@ -71,7 +71,7 @@ tree identity
 
   hook fuse
     rule {name}-has-a-left-identity
-      mark a, like {kind}
+      seat a, like {kind}
       show hold
         call is-equal
           call {op}
@@ -81,7 +81,7 @@ tree identity
       fold a
 
     rule {name}-has-a-right-identity
-      mark a, like {kind}
+      seat a, like {kind}
       show hold
         call is-equal
           call {op}
@@ -100,7 +100,7 @@ tree inverse
 
   hook fuse
     rule {name}-has-a-left-inverse
-      mark a, like {kind}
+      seat a, like {kind}
       show hold
         call is-equal
           call {op}
@@ -111,7 +111,7 @@ tree inverse
       fold a
 
     rule {name}-has-a-right-inverse
-      mark a, like {kind}
+      seat a, like {kind}
       show hold
         call is-equal
           call {op}
@@ -130,9 +130,9 @@ tree distributive
 
   hook fuse
     rule {name}-distributes-on-the-left
-      mark a, like {kind}
-      mark b, like {kind}
-      mark c, like {kind}
+      seat a, like {kind}
+      seat b, like {kind}
+      seat c, like {kind}
       show hold
         call is-equal
           call {times}
@@ -150,9 +150,9 @@ tree distributive
       fold a, b, c
 
     rule {name}-distributes-on-the-right
-      mark a, like {kind}
-      mark b, like {kind}
-      mark c, like {kind}
+      seat a, like {kind}
+      seat b, like {kind}
+      seat c, like {kind}
       show hold
         call is-equal
           call {times}
@@ -177,7 +177,7 @@ tree involution
 
   hook fuse
     rule {name}-is-an-involution
-      mark a, like {kind}
+      seat a, like {kind}
       show hold
         call is-equal
           call {map}
@@ -195,7 +195,7 @@ tree bijection
 
   hook fuse
     rule {name}-backward-undoes-forward
-      mark a, like {kind}
+      seat a, like {kind}
       show hold
         call is-equal
           call {backward}
@@ -205,7 +205,7 @@ tree bijection
       fold a
 
     rule {name}-forward-undoes-backward
-      mark a, like {kind}
+      seat a, like {kind}
       show hold
         call is-equal
           call {forward}
@@ -224,8 +224,8 @@ tree homomorphism
 
   hook fuse
     rule {name}-is-a-homomorphism
-      mark a, like {kind}
-      mark b, like {kind}
+      seat a, like {kind}
+      seat b, like {kind}
       show hold
         call is-equal
           call {map}
@@ -248,7 +248,7 @@ tree conserves
 
   hook fuse
     rule {name}-conserves-{measure}
-      mark a, like {kind}
+      seat a, like {kind}
       show hold
         call is-equal
           call {measure}
@@ -267,7 +267,7 @@ tree commutes
 
   hook fuse
     rule {name}-commutes
-      mark a, like {kind}
+      seat a, like {kind}
       show hold
         call is-equal
           call {f}
@@ -289,9 +289,9 @@ tree action
 
   hook fuse
     rule {name}-is-compatible
-      mark g, like {group}
-      mark h, like {group}
-      mark x, like {point}
+      seat g, like {group}
+      seat h, like {group}
+      seat x, like {point}
       show hold
         call is-equal
           call {act}
@@ -307,7 +307,7 @@ tree action
       fold g, h, x
 
     rule {name}-identity-acts-trivially
-      mark x, like {point}
+      seat x, like {point}
       show hold
         call is-equal
           call {act}
@@ -325,7 +325,7 @@ tree order
 
   hook fuse
     rule {name}-is-reflexive
-      mark a, like {kind}
+      seat a, like {kind}
       show hold
         call is-equal
           call {at-most}
@@ -335,8 +335,8 @@ tree order
       fold a
 
     rule {name}-is-antisymmetric
-      mark a, like {kind}
-      mark b, like {kind}
+      seat a, like {kind}
+      seat b, like {kind}
       have forward
         call is-equal
           call {at-most}
@@ -356,9 +356,9 @@ tree order
       fold a, b
 
     rule {name}-is-transitive
-      mark a, like {kind}
-      mark b, like {kind}
-      mark c, like {kind}
+      seat a, like {kind}
+      seat b, like {kind}
+      seat c, like {kind}
       have first
         call is-equal
           call {at-most}
@@ -380,8 +380,8 @@ tree order
       fold a, b, c
 
     rule {name}-is-total
-      mark a, like {kind}
-      mark b, like {kind}
+      seat a, like {kind}
+      seat b, like {kind}
       show hold
         call is-equal
           call either

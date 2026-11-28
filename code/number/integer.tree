@@ -79,7 +79,7 @@ tree negate-flips
 
   hook fuse
     rule {name}
-      mark p, like natural
+      seat p, like natural
       show hold
         call is-equal
           call negate
@@ -637,7 +637,7 @@ tree cons-succ-step
 
   hook fuse
     rule {name}
-      mark p, like natural
+      seat p, like natural
       show hold
         call is-equal
           make {cons}

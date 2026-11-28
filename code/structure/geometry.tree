@@ -14,7 +14,9 @@ form line
 
 # A figure: any constructed shape (a segment, ray, angle, or triangle), the thing congruence compares.
 form figure
-  link place, note private
+  link place
+    need false
+    note private
 
 # bond: the segment from site a to site b.
 task bond
@@ -54,7 +56,7 @@ task face
 task twin
   take left, like figure
   take rest, like figure
-  like wave
+  like boolean
   send back
     true
 
@@ -63,7 +65,7 @@ task mean
   take a, like site
   take b, like site
   take c, like site
-  like wave
+  like boolean
   send back
     true
 
@@ -71,6 +73,6 @@ task mean
 task meet
   take a, like site
   take here, like line
-  like wave
+  like boolean
   send back
     true

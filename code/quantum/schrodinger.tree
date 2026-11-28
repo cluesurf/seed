@@ -243,7 +243,7 @@ task position
           bind c
             make more
               bind prior
-                make more
+                make count/more
                   bind prior
                     read c
 
@@ -285,11 +285,11 @@ rule four-beats-return-to-start
         read p
         make more
           bind prior
-            make more
+            make beat/more
               bind prior
-                make more
+                make beat/more
                   bind prior
-                    make more
+                    make beat/more
                       bind prior
                         make none
       read p

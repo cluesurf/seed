@@ -573,23 +573,23 @@ form kissing-direction
 # the root-system files. Each line reads as one row of the table of twenty-four minimal vectors.
 tree direction-to-vector
   take from
-  take one
-  take two
-  take three
-  take four
+  take first
+  take second
+  take third
+  take fourth
 
   hook fuse
     case {from}
       send back
         make point
           bind one
-            make {one}
+            make {first}
           bind two
-            make {two}
+            make {second}
           bind three
-            make {three}
+            make {third}
           bind four
-            make {four}
+            make {fourth}
 
 # The minimal vector for each of the twenty-four kissing directions: six axis pairs times four sign patterns. Reading the
 # table top to bottom enumerates all twenty-four nearest neighbors of a lattice point. This is the kissing configuration.

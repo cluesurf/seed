@@ -591,7 +591,7 @@ tree coxeter-two
 
   hook fuse
     rule {name}
-      mark v, like tetrad
+      seat v, like tetrad
       show hold
         call is-equal
           call {f}
@@ -609,7 +609,7 @@ tree coxeter-three
 
   hook fuse
     rule {name}
-      mark v, like tetrad
+      seat v, like tetrad
       show hold
         call is-equal
           call {f}
@@ -628,7 +628,7 @@ tree reflection
 
   hook fuse
     rule {name}-is-an-involution
-      mark v, like tetrad
+      seat v, like tetrad
       show hold
         call is-equal
           call {f}
@@ -638,8 +638,8 @@ tree reflection
       fold v
 
     rule {name}-keeps-the-inner-product
-      mark v, like tetrad
-      mark w, like tetrad
+      seat v, like tetrad
+      seat w, like tetrad
       show hold
         call is-equal
           call dot
@@ -653,7 +653,7 @@ tree reflection
       fold v, w
 
     rule {name}-keeps-the-slots
-      mark v, like tetrad
+      seat v, like tetrad
       show hold
         call is-equal
           call is-slot
@@ -1114,7 +1114,7 @@ tree conjugates
 
   hook fuse
     rule {name}
-      mark v, like tetrad
+      seat v, like tetrad
       have slot
         call is-equal
           call is-slot

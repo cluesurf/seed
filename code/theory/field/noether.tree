@@ -16,16 +16,11 @@
 # computation. Energy is additive over independent subsystems, also proved.
 
 load @term/seed/number/integer
+  find natural
   find rung
   find combine
   find combine-is-associative
   find combine-is-commutative
-
-# The natural numbers, the discrete TIME the trajectory runs over and the COUNT the conserved charge carries.
-form natural
-  case zero
-  case succ
-    link prior, like natural
 
 # A discrete internal PHASE, the three-element quotient Z/3 of the internal U(1) circle. A phase rotation is the symmetry
 # whose Noether charge is the conserved particle number. Z/3 keeps the model finite while carrying the full content of a

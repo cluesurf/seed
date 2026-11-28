@@ -1,6 +1,6 @@
 # The files written lean: `back x` returns, `<x>` is text, a bare word is a variable, `f(a, b)` is a call.
 # The rest of the library is longhand and stays so until `pnpm term:lean-convert` reads it equal. New files go here.
-# See note/term/lean.md.
+# See note/project/term/mill/lean.md.
 role code
   mark lean
   take @/code/logic/boolean.tree

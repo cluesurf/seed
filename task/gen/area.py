@@ -69,7 +69,7 @@ HEADER = '''# AREA in the hyperbolic plane, in differential form: the identities
 #     integral_0^alpha (cosh r - 1) d theta = integral (-D psi - D theta) = psi(start) - psi(end) - alpha,
 #   which is pi minus its three angles: AREA EQUALS DEFECT (Gauss-Bonnet), and every triangle is a sum of two of these.
 #
-# The fundamental theorem of calculus itself needs the real numbers (K4 in note/term/port/kernel-prerequisites.md):
+# The fundamental theorem of calculus itself needs the real numbers (K4 in note/project/term/math-port/kernel-prerequisites.md):
 # every algebraic step above is proved, and that one analytic step is what remains.
 '''
 

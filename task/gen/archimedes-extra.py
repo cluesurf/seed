@@ -74,7 +74,7 @@ EXTRA = f'''
 # the parameter field, a cut of the line is a cut of the field, and Dedekind's axiom for the plane is exactly the
 # completeness of the coordinates. (Proved as a certificate in the hypotheses B(u, u) = 1, B(v, v) = -1,
 # B(u, v) = 0. Completeness itself holds for the reals and fails for the rationals, and is K4 in
-# note/term/port/kernel-prerequisites.md.)
+# note/project/term/math-port/kernel-prerequisites.md.)
 rule the-line""", 1)}
 '''
 

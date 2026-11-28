@@ -303,9 +303,9 @@ tree cayley-hamilton
 
   hook fuse
     rule {name}
-      mark x, like integer
-      mark y, like integer
-      mark z, like integer
+      seat x, like integer
+      seat y, like integer
+      seat z, like integer
       show hold
         call is-equal
           call transfer-{row}

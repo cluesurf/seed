@@ -1780,14 +1780,14 @@ task add-charge
   like charge
   fork case, read a
     case charge-of
-      link reds-a, name reds
-      link greens-a, name greens
-      link blues-a, name blues
+      link reds-a
+      link greens-a
+      link blues-a
       fork case, read b
         case charge-of
-          link reds-b, name reds
-          link greens-b, name greens
-          link blues-b, name blues
+          link reds-b
+          link greens-b
+          link blues-b
           send back
             make charge-of
               bind reds

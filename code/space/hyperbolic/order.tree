@@ -23,7 +23,7 @@
 #
 # What this file does not give: CONTINUITY in Dedekind's second-order form, and the ARCHIMEDEAN property. Both hold
 # for the real numbers and fail in some ordered fields, so no ordered-field proof can reach them. They need the real
-# numbers as a complete ordered field, which the kernel does not have yet (note/term/hyperbolic-geometry.md). The
+# numbers as a complete ordered field, which the kernel does not have yet (note/project/term/math-foundations/hyperbolic-geometry.md). The
 # meeting point itself is the root (-B + sqrt(disc)) / 2A, which exists in any field with square roots of its
 # non-negatives (a Euclidean field). That existence is the one field axiom the continuity rule leans on.
 

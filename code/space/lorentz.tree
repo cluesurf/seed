@@ -17,6 +17,7 @@
 # speed of light is the same in every inertial frame.
 
 load @term/seed/number/integer
+  find natural
   find rung
   find combine
   find negate
@@ -227,12 +228,6 @@ rule compose-inverse-right-is-identity
 
 # --- The Minkowski interval, the light cone, and Lorentz invariance of the causal classification. ---
 
-# The natural numbers, the unsigned magnitudes the interval comparison runs on.
-form natural
-  case zero
-  case succ
-    link prior, like natural
-
 # The causal CLASS of an event, the sign of its Minkowski interval s^2 = t^2 - x^2. TIMELIKE (s^2 positive) events lie
 # inside the light cone and can be connected by a slower-than-light worldline; LIGHTLIKE (s^2 zero) events lie exactly on
 # the light cone, connected only by a light ray; SPACELIKE (s^2 negative) events lie outside, with no causal connection.
@@ -266,13 +261,13 @@ task class-from-magnitudes
           send back
             make spacelike
     case succ
-      link time-prior, name prior
+      link time-prior
       fork case, read space-magnitude
         case zero
           send back
             make timelike
         case succ
-          link space-prior, name prior
+          link space-prior
           send back
             call class-from-magnitudes
               read time-prior

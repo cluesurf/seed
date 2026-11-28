@@ -257,7 +257,9 @@ hold flat-to-hyperbolic-is-a-clean-jump
         code 3
         code 2
     code 4
-  link is-above
+
+hold flat-to-hyperbolic-jumps-past-the-threshold
+  call is-above
     call multiply
       call subtract
         code 6
