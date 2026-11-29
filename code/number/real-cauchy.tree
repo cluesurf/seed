@@ -246,6 +246,21 @@ task cauchy-one
   like cauchy-seq
   back cauchy-const(rat-one())
 
+task cauchy-apply
+  take fn
+    like task
+      take n, like number
+      like rat-raw
+  take n, like number
+  like rat-raw
+  back fn(n)
+
+task cauchy-at
+  take f, like cauchy-seq
+  take n, like number
+  like rat-raw
+  back cauchy-apply(f/seq, n)
+
 task cauchy-neg
   take f, like cauchy-seq
   like cauchy-seq
@@ -255,7 +270,7 @@ task cauchy-neg
         task
           take n, like number
           like rat-raw
-          back rat-neg(f/seq(n))
+          back rat-neg(cauchy-at(f, n))
 
 task cauchy-add
   take f, like cauchy-seq
@@ -267,7 +282,7 @@ task cauchy-add
         task
           take n, like number
           like rat-raw
-          back rat-add(f/seq(n), g/seq(n))
+          back rat-add(cauchy-at(f, n), cauchy-at(g, n))
 
 task cauchy-mul
   take f, like cauchy-seq
@@ -279,7 +294,7 @@ task cauchy-mul
         task
           take n, like number
           like rat-raw
-          back rat-mul(f/seq(n), g/seq(n))
+          back rat-mul(cauchy-at(f, n), cauchy-at(g, n))
 
 # Pointwise Cauchy sequence equivalence `f ~ g` (at every index `n`, `f(n)` and `g(n)` are rationally equivalent).
 form cauchy-equiv
@@ -325,17 +340,25 @@ rule real-quot-sound
       read g
       read h
 
-task cauchy-at
-  take f, like cauchy-seq
-  take n, like number
-  like rat-raw
-  save s, f/seq
-  back s(n)
-
-# Constant embedding preserves rational arithmetic: `cauchy-add(const p, const q)` at `n` equals `rat-add(p, q)`!
+# Constant embedding preserves rational arithmetic definitionally: `cauchy-add(const p, const q)` at `n` equals `rat-add(p, q)`!
 rule cauchy-const-add-at
-  seat p, like rat-raw
-  seat q, like rat-raw
-  seat n, like number
-  show hold, is-equal rat-cross-diff(cauchy-at(cauchy-add(cauchy-const(p), cauchy-const(q)), n), rat-add(p, q)), 0
-  calm hold
+  take p, like rat-raw
+  take q, like rat-raw
+  take n, like number
+  like equal-hold
+    like rat-raw
+    head
+      call cauchy-at
+        call cauchy-add
+          call cauchy-const
+            read p
+          call cauchy-const
+            read q
+        read n
+    head
+      call rat-add
+        read p
+        read q
+  back
+    make equal-hold/refl
+      bind c, rat-add(p, q)

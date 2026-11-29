@@ -535,21 +535,19 @@ rule equiv-bijective
       bind inj, equiv-injective(e)
       bind surj, equiv-surjective(e)
 
-# Double symmetry of an equivalence is definitionally the original equivalence (structure eta!).
-rule equiv-symm-symm
+# Structure eta for type equivalences: reconstructing an equivalence from its projections is definitionally itself!
+rule equiv-eta
   head a
   head b
   take e, like equiv(a, b)
   like equal
     like equiv(a, b)
     head
-      call equiv-symm
-        read b
-        read a
-        call equiv-symm
-          read a
-          read b
-          read e
-    head
       read e
+    head
+      make equiv
+        bind to-fun, e/to-fun
+        bind inv-fun, e/inv-fun
+        bind left-inv, e/left-inv
+        bind right-inv, e/right-inv
   back equal-refl(e)

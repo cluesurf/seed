@@ -329,13 +329,47 @@ rule int-mul-neg-right
   show hold, is-equal int-mul(a, negate(b)), negate(int-mul(a, b))
   fold a, b
 
+rule pos-prod-pred-expanded
+  seat p, like natural
+  seat q, like natural
+  show hold, is-equal pos-prod-pred(p, q), plus(plus(p, q), times(p, q))
+  fold p
+    cite pos-prod-pred-succ-left
+    cite plus-zero-right-is-identity
+    cite plus-succ-steps-out
+    cite times-succ-left-steps-out
+    cite plus-is-associative
+    cite plus-is-commutative
+
 rule int-mul-comm
   seat a, like rung
   seat b, like rung
   show hold, is-equal int-mul(a, b), int-mul(b, a)
-  fold a, b
-    cite pos-prod-pred-assoc
-    cite pos-prod-pred-comm
+  sift a
+    case zero-int
+      sift b
+        case zero-int
+          calm hold
+        case possucc
+          calm hold
+        case negsucc
+          calm hold
+    case possucc
+      sift b
+        case zero-int
+          calm hold
+        case possucc
+          cite pos-prod-pred-comm
+        case negsucc
+          cite pos-prod-pred-comm
+    case negsucc
+      sift b
+        case zero-int
+          calm hold
+        case possucc
+          cite pos-prod-pred-comm
+        case negsucc
+          cite pos-prod-pred-comm
 
 rule int-mul-assoc
   seat a, like rung

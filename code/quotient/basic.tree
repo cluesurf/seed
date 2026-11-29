@@ -219,15 +219,15 @@ rule respects-symm-apply
       back equal-symm(f(x), f(y), pf(x, y, h))
 
 # Abstract quotient interface for a relation `rel : a -> a -> hold`:
-# packages a quotient carrier `q`, projection `mk : a -> q`, and quotient soundness.
+# packages the equivalence relation `rel`, projection `mk : a -> q`, and quotient soundness.
 form quotient-spec
   head a
-  head rel
+  head q
+  link rel
     like task
       take x, like a
       take y, like a
       like hold
-  head q
   link mk
     like task
       take x, like a
@@ -252,9 +252,10 @@ task quotient-spec-of
     like task
       take x, like a
       like q
-  like quotient-spec(a, rel, q)
+  like quotient-spec(a, q)
   back
     make quotient-spec
+      bind rel, rel
       bind mk, mk
       bind sound
         task
