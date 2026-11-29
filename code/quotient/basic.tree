@@ -2,10 +2,9 @@
 #
 # Provides:
 #   - `form setoid`: carrier paired with a `hold`-valued equivalence relation (`refl`, `symm`, `trans`)
-#   - `mask has-setoid`: law-carrying setoid typeclass (`mark hold` equivalence laws)
-#   - `eq-setoid`, `kernel-setoid`: standard equivalence constructions (definitional equality & function kernels)
-#   - `quotient-respects`: compatibility predicate for lifting operations out of a setoid
-#   - `quotient-sound-of`: quotient soundness bridge grounded in `@term/seed/axiom/base` `quotient-sound`
+#   - `discrete-setoid`, `kernel-setoid`: canonical equivalence constructions (definitional equality & function kernels)
+#   - `form respects`: compatibility predicate for lifting operations out of a setoid
+#   - `form quotient-spec` & `quotient-spec-of`: quotient soundness bridge grounded in `@term/seed/axiom/base` `quotient-sound`
 
 load @term/seed/axiom/base
   find equal-hold
@@ -18,8 +17,6 @@ load @term/seed/logic/core
 
 load @term/seed/logic/basic
   find equal-trans
-  find equal-hold-symm
-  find equal-hold-trans
 
 # Equivalence relation bundled on a carrier `a`.
 form setoid
@@ -64,14 +61,14 @@ task discrete-setoid
         task
           take x, like a
           like equal(a, x, x)
-          back equal-refl(a, x)
+          back equal-refl(x)
       bind symm
         task
           take x, like a
           take y, like a
           take h, like equal(a, x, y)
           like equal(a, y, x)
-          back equal-symm(a, x, y, h)
+          back equal-symm(x, y, h)
       bind trans
         task
           take x, like a
@@ -80,7 +77,7 @@ task discrete-setoid
           take h1, like equal(a, x, y)
           take h2, like equal(a, y, z)
           like equal(a, x, z)
-          back equal-trans(a, x, y, z, h1, h2)
+          back equal-trans(x, y, z, h1, h2)
 
 # Kernel setoid induced by a map `f : a -> b`: `x ~ y` iff `equal(b, f(x), f(y))`.
 task kernel-setoid
@@ -103,14 +100,14 @@ task kernel-setoid
         task
           take x, like a
           like equal(b, f(x), f(x))
-          back equal-refl(b, f(x))
+          back equal-refl(f(x))
       bind symm
         task
           take x, like a
           take y, like a
           take h, like equal(b, f(x), f(y))
           like equal(b, f(y), f(x))
-          back equal-symm(b, f(x), f(y), h)
+          back equal-symm(f(x), f(y), h)
       bind trans
         task
           take x, like a
@@ -119,7 +116,7 @@ task kernel-setoid
           take h1, like equal(b, f(x), f(y))
           take h2, like equal(b, f(y), f(z))
           like equal(b, f(x), f(z))
-          back equal-trans(b, f(x), f(y), f(z), h1, h2)
+          back equal-trans(f(x), f(y), f(z), h1, h2)
 
 # Compatibility proposition: a function `f : a -> b` respects setoid `s` when `s/rel x y -> f(x) = f(y)`.
 form respects
@@ -147,7 +144,7 @@ rule respects-discrete
     like task
       take x, like a
       like b
-  like respects(a, b, discrete-setoid(a), f)
+  like respects(a, b, discrete-setoid(), f)
   back
     make respects/respects-intro
       bind compat
@@ -159,9 +156,9 @@ rule respects-discrete
           back sift h
             case refl
               link c
-              back equal-refl(b, f(c))
+              back equal-refl(f(c))
 
-# A function `f : a -> b` trivially respects its own kernel setoid `kernel-setoid(a, b, f)`.
+# A function `f : a -> b` trivially respects its own kernel setoid `kernel-setoid(f)`.
 rule respects-own-kernel
   head a
   head b
@@ -169,7 +166,7 @@ rule respects-own-kernel
     like task
       take x, like a
       like b
-  like respects(a, b, kernel-setoid(a, b, f), f)
+  like respects(a, b, kernel-setoid(f), f)
   back
     make respects/respects-intro
       bind compat
@@ -181,7 +178,7 @@ rule respects-own-kernel
           back h
 
 # Abstract quotient interface for a setoid `s : setoid(a)`:
-# packages a quotient carrier `q`, projection `mk : a -> q`, soundness, and universal lifting `lift`.
+# packages a quotient carrier `q`, projection `mk : a -> q`, and quotient soundness.
 form quotient-spec
   head a
   head s, like setoid(a)
@@ -216,4 +213,4 @@ task quotient-spec-of
           take y, like a
           take h, like s/rel(x, y)
           like equal-hold(q, mk(x), mk(y))
-          back quotient-sound(a, q, s/rel, mk, x, y, h)
+          back quotient-sound(s/rel, mk, x, y, h)

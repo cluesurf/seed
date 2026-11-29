@@ -2,19 +2,15 @@
 #
 # Provides:
 #   - `id-fn`, `comp-fn` with associativity & identity laws
-#   - First-class `hold`-valued predicates `injective`, `surjective`, `bijective`, `left-inverse`, `right-inverse`
+#   - First-class `hold`-valued predicates `injective`, `surjective`, `bijective`
 #   - Composition closure of `injective`, `surjective`, and `bijective`
 #   - `form equiv` (bijection bundled with its inverse and two-sided cancellation laws)
 #   - Equivalence groupoid laws: `equiv-refl`, `equiv-symm`, `equiv-trans`, `equiv-injective`, `equiv-surjective`, `equiv-bijective`
 #   - `equiv-symm-symm`: double inversion is definitionally the identity (via structure eta!)
 
 load @term/seed/logic/core
-  find conj
   find exists
   find equal
-  find conj-intro
-  find conj-left
-  find conj-right
   find equal-refl
   find equal-symm
   find equal-cong
@@ -54,8 +50,8 @@ rule id-comp-left
       take x, like a
       like b
   take x, like a
-  like equal(b, comp-fn(a, b, b, id-fn(b), f, x), f(x))
-  back equal-refl(b, f(x))
+  like equal(b, comp-fn(id-fn, f, x), f(x))
+  back equal-refl(f(x))
 
 rule comp-assoc-at
   head a
@@ -76,7 +72,7 @@ rule comp-assoc-at
       like b
   take x, like a
   like equal(d, h(g(f(x))), h(g(f(x))))
-  back equal-refl(d, h(g(f(x))))
+  back equal-refl(h(g(f(x))))
 
 # ---- First-class `hold` predicates: injective, surjective, bijective ----
 
@@ -219,7 +215,7 @@ rule surjective-comp
                           back
                             make exists/witness-of
                               bind witness, x
-                              bind proof, equal-trans(c, g(f(x)), g(y), z, equal-cong(b, c, g, f(x), y, hx), hy)
+                              bind proof, equal-trans(g(f(x)), g(y), z, equal-cong(g, f(x), y, hx), hy)
 
 # `bijective` is closed under composition.
 rule bijective-comp
@@ -254,8 +250,8 @@ rule bijective-comp
           link hf-surj
           back
             make bijective/bij-intro
-              bind inj, injective-comp(a, b, c, g, f, hg-inj, hf-inj)
-              bind surj, surjective-comp(a, b, c, g, f, hg-surj, hf-surj)
+              bind inj, injective-comp(g, f, hg-inj, hf-inj)
+              bind surj, surjective-comp(g, f, hg-surj, hf-surj)
 
 # ---- Type Equivalences (`Mathlib.Logic.Equiv.Defs`) ----
 
@@ -299,12 +295,12 @@ task equiv-refl
         task
           take x, like a
           like equal(a, x, x)
-          back equal-refl(a, x)
+          back equal-refl(x)
       bind right-inv
         task
           take x, like a
           like equal(a, x, x)
-          back equal-refl(a, x)
+          back equal-refl(x)
 
 # Symmetric (inverse) equivalence `(a ≃ b) -> (b ≃ a)`.
 task equiv-symm
@@ -343,14 +339,14 @@ task equiv-trans
         task
           take x, like a
           like equal(a, e1/inv-fun(e2/inv-fun(e2/to-fun(e1/to-fun(x)))), x)
-          save h1, equal-cong(b, a, e1/inv-fun, e2/inv-fun(e2/to-fun(e1/to-fun(x))), e1/to-fun(x), e2/left-inv(e1/to-fun(x)))
-          back equal-trans(a, e1/inv-fun(e2/inv-fun(e2/to-fun(e1/to-fun(x)))), e1/inv-fun(e1/to-fun(x)), x, h1, e1/left-inv(x))
+          save h1, equal-cong(e1/inv-fun, e2/inv-fun(e2/to-fun(e1/to-fun(x))), e1/to-fun(x), e2/left-inv(e1/to-fun(x)))
+          back equal-trans(e1/inv-fun(e2/inv-fun(e2/to-fun(e1/to-fun(x)))), e1/inv-fun(e1/to-fun(x)), x, h1, e1/left-inv(x))
       bind right-inv
         task
           take z, like c
           like equal(c, e2/to-fun(e1/to-fun(e1/inv-fun(e2/inv-fun(z)))), z)
-          save h2, equal-cong(b, c, e2/to-fun, e1/to-fun(e1/inv-fun(e2/inv-fun(z))), e2/inv-fun(z), e1/right-inv(e2/inv-fun(z)))
-          back equal-trans(c, e2/to-fun(e1/to-fun(e1/inv-fun(e2/inv-fun(z)))), e2/to-fun(e2/inv-fun(z)), z, h2, e2/right-inv(z))
+          save h2, equal-cong(e2/to-fun, e1/to-fun(e1/inv-fun(e2/inv-fun(z))), e2/inv-fun(z), e1/right-inv(e2/inv-fun(z)))
+          back equal-trans(e2/to-fun(e1/to-fun(e1/inv-fun(e2/inv-fun(z)))), e2/to-fun(e2/inv-fun(z)), z, h2, e2/right-inv(z))
 
 # Every equivalence's forward map is injective.
 rule equiv-injective
@@ -366,10 +362,10 @@ rule equiv-injective
           take y, like a
           take h, like equal(b, e/to-fun(x), e/to-fun(y))
           like equal(a, x, y)
-          save h1, equal-symm(a, e/inv-fun(e/to-fun(x)), x, e/left-inv(x))
-          save h2, equal-cong(b, a, e/inv-fun, e/to-fun(x), e/to-fun(y), h)
-          save h3, equal-trans(a, e/inv-fun(e/to-fun(x)), e/inv-fun(e/to-fun(y)), y, h2, e/left-inv(y))
-          back equal-trans(a, x, e/inv-fun(e/to-fun(x)), y, h1, h3)
+          save h1, equal-symm(e/inv-fun(e/to-fun(x)), x, e/left-inv(x))
+          save h2, equal-cong(e/inv-fun, e/to-fun(x), e/to-fun(y), h)
+          save h3, equal-trans(e/inv-fun(e/to-fun(x)), e/inv-fun(e/to-fun(y)), y, h2, e/left-inv(y))
+          back equal-trans(x, e/inv-fun(e/to-fun(x)), y, h1, h3)
 
 # Every equivalence's forward map is surjective.
 rule equiv-surjective
@@ -402,13 +398,13 @@ rule equiv-bijective
   like bijective(a, b, e/to-fun)
   back
     make bijective/bij-intro
-      bind inj, equiv-injective(a, b, e)
-      bind surj, equiv-surjective(a, b, e)
+      bind inj, equiv-injective(e)
+      bind surj, equiv-surjective(e)
 
 # Double symmetry of an equivalence is definitionally the original equivalence (structure eta!).
 rule equiv-symm-symm
   head a
   head b
   take e, like equiv(a, b)
-  like equal(equiv(a, b), equiv-symm(b, a, equiv-symm(a, b, e)), e)
-  back equal-refl(equiv(a, b), e)
+  like equal(equiv(a, b), equiv-symm(equiv-symm(e)), e)
+  back equal-refl(e)

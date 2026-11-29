@@ -1,74 +1,56 @@
-# NEGATIVE CONTROL for code/function/equiv.tree & code/quotient/basic.tree: false function/equiv claims MUST be refused.
+# NEGATIVE CONTROL for code/function/equiv.tree & code/quotient/basic.tree: false function & equiv equations MUST be refused.
 # Expected: 4 refusals.
 
 load @term/seed/atom/flag
   find flag
+  find not-flag
 
-load @term/seed/logic/core
-  find equal
-  find equal-refl
+load @term/seed/logic/basic
+  find flag-yes
+  find flag-no
 
 load @term/seed/function/equiv
-  find injective
-  find surjective
+  find id-fn
+  find comp-fn
   find equiv
+  find equiv-refl
 
 task const-yes
   take b, like flag
   like flag
   back make yes
 
-# false: the constant function `const-yes` on `flag` is NOT injective
-rule control-const-is-injective
-  like injective(flag, flag, const-yes)
-  back
-    make injective/inj-intro
-      bind proof
-        task
-          take x, like flag
-          take y, like flag
-          take h, like equal(flag, const-yes(x), const-yes(y))
-          like equal(flag, x, y)
-          back equal-refl(flag, x)
-
-# false: the constant function `const-yes` on `flag` is NOT surjective (misses `no`)
-rule control-const-is-surjective
-  like surjective(flag, flag, const-yes)
-  back
-    make surjective/surj-intro
-      bind proof
-        task
-          take y, like flag
-          like equal(flag, const-yes(make yes), y)
-          back equal-refl(flag, make yes)
-
-# false: claiming `const-yes` forms a self-equivalence of `flag`
-rule control-const-is-equiv
-  like equiv(flag, flag)
-  back
-    make equiv
-      bind to-fun, const-yes
-      bind inv-fun, const-yes
-      bind left-inv
-        task
-          take x, like flag
-          like equal(flag, const-yes(const-yes(x)), x)
-          back equal-refl(flag, x)
-      bind right-inv
-        task
-          take y, like flag
-          like equal(flag, const-yes(const-yes(y)), y)
-          back equal-refl(flag, y)
-
-# false: claiming every function has equal outputs at distinct inputs
-rule control-all-functions-constant
+task apply-equiv
   head a
   head b
-  take f
-    like task
-      take x, like a
-      like b
+  take e, like equiv(a, b)
   take x, like a
-  take y, like a
-  like equal(b, f(x), f(y))
-  back equal-refl(b, f(x))
+  like b
+  save f, e/to-fun
+  back f(x)
+
+# false: constant-yes is not equal to identity on all flags
+rule control-const-yes-equals-id
+  seat b, like flag
+  show hold, is-equal const-yes(b), id-fn(b)
+  fold b
+
+# false: negation is not equal to identity on all flags
+rule control-not-flag-equals-id
+  seat b, like flag
+  show hold, is-equal not-flag(b), id-fn(b)
+  fold b
+
+# false: composition with const-yes does not recover arbitrary input
+rule control-comp-const-recovers-input
+  seat b, like flag
+  show hold, is-equal comp-fn(const-yes, not-flag, b), b
+  fold b
+
+task id-flag-equiv
+  like equiv(flag, flag)
+  back equiv-refl()
+
+# false: identity equivalence does not map yes to no
+rule control-equiv-refl-flips
+  show hold, is-equal apply-equiv(id-flag-equiv(), flag-yes()), flag-no()

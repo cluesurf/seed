@@ -1,62 +1,45 @@
-# NEGATIVE CONTROL for code/logic/basic.tree: false logical principles that MUST be refused by the kernel.
+# NEGATIVE CONTROL for code/logic/basic.tree: false logical & data equations MUST be refused by the kernel.
 # Expected: 5 refusals.
 
 load @term/seed/atom/flag
   find flag
 
-load @term/seed/logic/core
-  find truth
-  find falsity
-  find conj
-  find disj
-  find neg
-  find equal
-
 load @term/seed/logic/basic
+  find flag-yes
+  find flag-no
   find pair
 
-# false: deriving falsity from truth
-rule control-truth-implies-falsity
-  take ht, like truth
-  like falsity
-  back ht
-
-# false: asserting an arbitrary proposition from nothing
-rule control-any-prop-holds
-  head p, like hold
-  like p
-  back make truth/trivial
-
-# false: claiming `yes == no` in `flag`
+# false: yes == no in flag
 rule control-yes-equals-no
-  like equal(flag, make yes, make no)
-  back
-    make equal/refl
-      bind c, make yes
+  show hold, is-equal flag-yes(), flag-no()
 
-# false: affirming the consequent (`(p -> q) -> q -> p`)
-rule control-affirm-consequent
-  head p, like hold
-  head q, like hold
-  take f
-    like task
-      take hp, like p
-      like q
-  take hq, like q
-  like p
-  back hq
+# false: every flag equals yes
+rule control-all-flags-yes
+  seat b, like flag
+  show hold, is-equal b, flag-yes()
+  fold b
 
-# false: swapped pair eta (`p == pair(p/snd, p/fst)`)
+# false: every flag equals no
+rule control-all-flags-no
+  seat b, like flag
+  show hold, is-equal b, flag-no()
+  fold b
+
+# false: swapped pair equals original pair for arbitrary components
 rule control-pair-swapped-eta
-  take p, like pair(flag, flag)
-  like equal
-    like pair(flag, flag)
-    head
-      read p
-    head
+  seat a, like flag
+  seat b, like flag
+  show hold
+    is-equal
       make pair
-        bind fst, p/snd
-        bind snd, p/fst
-  back
-    make equal/refl
-      bind c, p
+        bind fst, a
+        bind snd, b
+      make pair
+        bind fst, b
+        bind snd, a
+  fold a, b
+
+# false: fst projection equals snd projection
+rule control-pair-fst-equals-snd
+  seat p, like pair(flag, flag)
+  show hold, is-equal p/fst, p/snd
