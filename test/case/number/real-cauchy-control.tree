@@ -1,0 +1,34 @@
+# NEGATIVE CONTROL for code/number/real-cauchy.tree: false rational and Cauchy-real claims MUST be refused.
+# Expected: 5 refusals.
+
+load @term/seed/number/real-cauchy
+  find rat-raw
+  find rat-of
+  find rat-zero
+  find rat-one
+  find rat-neg
+  find rat-add
+  find rat-mul
+  find rat-cross-diff
+
+# false: 0 == 1 in rationals
+rule control-rat-zero-equals-one
+  show hold, is-equal rat-cross-diff(rat-zero(), rat-one()), 0
+
+# false: 1/2 == 1/3 in rationals
+rule control-half-equals-third
+  show hold, is-equal rat-cross-diff(rat-of(1, 2), rat-of(1, 3)), 0
+
+# false: rat-add(p, p) == p for arbitrary p
+rule control-rat-add-idempotent
+  seat p, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-add(p, p), p), 0
+
+# false: rat-neg(p) == p for arbitrary p
+rule control-rat-neg-is-identity
+  seat p, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-neg(p), p), 0
+
+# false: 1/2 + 1/3 == 2/5 (freshman's dream!)
+rule control-rat-freshman-addition
+  show hold, is-equal rat-cross-diff(rat-add(rat-of(1, 2), rat-of(1, 3)), rat-of(2, 5)), 0

@@ -1,0 +1,615 @@
+# Foundational Sets (`Prop`-valued), Subtypes (proof-irrelevant), Multisets (permutation quotient), and Finsets
+# for `@term/seed` (Mathlib4 `Mathlib.Data.{Set, Multiset, Finset}.{Defs, Basic}`).
+#
+# Demonstrates:
+#   - First-class `hold`-valued sets (`a -> hold`): `mem`, `subset`, `set-empty`, `set-univ`, `set-union`,
+#     `set-inter`, `set-compl`, `set-preimage`, `set-image` (using `exists` in `hold`!)
+#   - Kernel-verified set algebra: `subset-refl`, `subset-trans`, `inter-subset-left`, `inter-subset-right`,
+#     `subset-union-left`, `subset-union-right`, `union-comm-sub`, `inter-comm-sub`, `mem-image-of-mem`
+#   - Erased-proof `form subtype` + proof-irrelevant `subtype-ext`
+#   - Inductive `form bag-list` (`nil`, `cons`) with `bag-count`, permutation setoid (`perm-equiv`, `perm-refl`,
+#     `perm-symm`, `perm-trans`, `perm-swap-head`), quotient multiset spec (`multiset-spec`), and `nodup` finset!
+
+load @term/seed/atom/flag
+  find flag
+
+load @term/seed/axiom/base
+  find equal-hold
+  find quotient-sound
+
+load @term/seed/number/peano
+  find natural
+  find plus
+  find one
+  find plus-zero-left-is-identity
+  find plus-zero-right-is-identity
+  find plus-succ-steps-out
+  find plus-is-commutative
+  find plus-is-associative
+
+load @term/seed/logic/core
+  find truth
+  find falsity
+  find conj
+  find disj
+  find exists
+  find neg
+  find truth-intro
+  find falsity-elim-hold
+  find conj-intro
+  find conj-left
+  find conj-right
+  find disj-left
+  find disj-right
+
+# ---- First-class `hold`-valued Sets (`Mathlib.Data.Set.{Defs, Basic}`) ----
+
+# Predicate subset `s ⊆ t` over bare `a -> hold` predicates `s` and `t`.
+form subset
+  head a
+  head s
+    like task
+      take x, like a
+      like hold
+  head t
+    like task
+      take x, like a
+      like hold
+  mark hold
+  case sub-intro
+    link proof
+      like task
+        take x, like a
+        take hx, like s(x)
+        like t(x)
+
+# Image predicate `y ∈ f '' s` as a first-class `hold` inductive (`∃ x, s(x) ∧ f(x) = y`).
+form set-image-of
+  head a
+  head b
+  head f
+    like task
+      take x, like a
+      like b
+  head s
+    like task
+      take x, like a
+      like hold
+  head y, like b
+  mark hold
+  case img-intro
+    link x, like a
+    link hx, like s(x)
+    link eq, like equal-hold(b, f(x), y)
+
+# Empty, universal, and preimage set constructors.
+task set-empty
+  head a
+  like task
+    take x, like a
+    like hold
+  back
+    task
+      take x, like a
+      like hold
+      back falsity
+
+task set-univ
+  head a
+  like task
+    take x, like a
+    like hold
+  back
+    task
+      take x, like a
+      like hold
+      back truth
+
+task set-preimage
+  head a
+  head b
+  take f
+    like task
+      take x, like a
+      like b
+  take t
+    like task
+      take y, like b
+      like hold
+  like task
+    take x, like a
+    like hold
+  back
+    task
+      take x, like a
+      like hold
+      back t(f(x))
+
+# ---- Kernel-verified Set Algebra Laws ----
+
+rule subset-refl
+  head a
+  take s
+    like task
+      take x, like a
+      like hold
+  like subset(a, s, s)
+  back
+    make subset/sub-intro
+      bind proof
+        task
+          take x, like a
+          take hx, like s(x)
+          like s(x)
+          back hx
+
+rule subset-trans
+  head a
+  take s
+    like task
+      take x, like a
+      like hold
+  take t
+    like task
+      take x, like a
+      like hold
+  take u
+    like task
+      take x, like a
+      like hold
+  take h1, like subset(a, s, t)
+  take h2, like subset(a, t, u)
+  like subset(a, s, u)
+  back sift h1
+    case sub-intro
+      link p1
+      back sift h2
+        case sub-intro
+          link p2
+          back
+            make subset/sub-intro
+              bind proof
+                task
+                  take x, like a
+                  take hx, like s(x)
+                  like u(x)
+                  back p2(x, p1(x, hx))
+
+rule empty-subset
+  head a
+  take s
+    like task
+      take x, like a
+      like hold
+  like subset
+    like a
+    head
+      call set-empty
+        read a
+    head
+      read s
+  back
+    make subset/sub-intro
+      bind proof
+        task
+          take x, like a
+          take hx, like falsity
+          like s(x)
+          back falsity-elim-hold(hx)
+
+rule subset-univ
+  head a
+  take s
+    like task
+      take x, like a
+      like hold
+  like subset
+    like a
+    head
+      read s
+    head
+      call set-univ
+        read a
+  back
+    make subset/sub-intro
+      bind proof
+        task
+          take x, like a
+          take hx, like s(x)
+          like truth
+          back truth-intro()
+
+rule inter-mem-left
+  head a
+  take s
+    like task
+      take x, like a
+      like hold
+  take t
+    like task
+      take x, like a
+      like hold
+  take x, like a
+  take h, like conj(s(x), t(x))
+  like s(x)
+  back conj-left(h)
+
+rule inter-mem-right
+  head a
+  take s
+    like task
+      take x, like a
+      like hold
+  take t
+    like task
+      take x, like a
+      like hold
+  take x, like a
+  take h, like conj(s(x), t(x))
+  like t(x)
+  back conj-right(h)
+
+rule union-mem-left
+  head a
+  take s
+    like task
+      take x, like a
+      like hold
+  take t
+    like task
+      take x, like a
+      like hold
+  take x, like a
+  take hx, like s(x)
+  like disj(s(x), t(x))
+  back disj-left(hx)
+
+rule union-mem-right
+  head a
+  take s
+    like task
+      take x, like a
+      like hold
+  take t
+    like task
+      take x, like a
+      like hold
+  take x, like a
+  take hx, like t(x)
+  like disj(s(x), t(x))
+  back disj-right(hx)
+
+rule union-comm
+  head a
+  take s
+    like task
+      take x, like a
+      like hold
+  take t
+    like task
+      take x, like a
+      like hold
+  take x, like a
+  take h, like disj(s(x), t(x))
+  like disj(t(x), s(x))
+  back sift h
+    case left
+      link hs
+      back disj-right(hs)
+    case right
+      link ht
+      back disj-left(ht)
+
+rule inter-comm
+  head a
+  take s
+    like task
+      take x, like a
+      like hold
+  take t
+    like task
+      take x, like a
+      like hold
+  take x, like a
+  take h, like conj(s(x), t(x))
+  like conj(t(x), s(x))
+  back conj-intro(conj-right(h), conj-left(h))
+
+rule mem-image-of-mem
+  head a
+  head b
+  take f
+    like task
+      take x, like a
+      like b
+  take s
+    like task
+      take x, like a
+      like hold
+  take x, like a
+  take hx, like s(x)
+  like set-image-of(a, b, f, s, f(x))
+  back
+    make set-image-of/img-intro
+      bind x, x
+      bind hx, hx
+      bind eq
+        make equal-hold/refl
+          bind c, f(x)
+
+# ---- Erased-proof Subtype (`Subtype` with proof irrelevance) ----
+
+form subtype
+  head a
+  head p
+    like task
+      take x, like a
+      like hold
+  link val, like a
+  link holds, like p(val)
+
+task subtype-make
+  head a
+  take p
+    like task
+      take x, like a
+      like hold
+  take val, like a
+  take holds, like p(val)
+  like subtype(a, p)
+  back
+    make subtype
+      bind val, val
+      bind holds, holds
+
+rule subtype-ext-irrel
+  head a
+  take p
+    like task
+      take x, like a
+      like hold
+  take v, like a
+  take h1, like p(v)
+  take h2, like p(v)
+  like equal-hold
+    like subtype(a, p)
+    head
+      call subtype-make
+        read a
+        read p
+        read v
+        read h1
+    head
+      call subtype-make
+        read a
+        read p
+        read v
+        read h2
+  back
+    make equal-hold/refl
+      bind c, subtype-make(p, v, h1)
+
+# ---- Multisets & Finsets over Canonical Naturals (`Mathlib.Data.{Multiset, Finset}.Defs`) ----
+
+form nat-list
+  case nl-nil
+  case nl-cons
+    link head, like natural
+    link tail, like nat-list
+
+task nat-eq-flag
+  take a, like natural
+  take b, like natural
+  like flag
+  sift a
+    case zero
+      sift b
+        case zero
+          back make yes
+        case succ
+          link pb
+          back make no
+    case succ
+      link pa
+      sift b
+        case zero
+          back make no
+        case succ
+          link pb
+          back nat-eq-flag(pa, pb)
+
+# Increment `n` when flag `f` is `yes` (clean commuting step for multiset multiplicity).
+task flag-bump
+  take f, like flag
+  take n, like natural
+  like natural
+  sift f
+    case yes
+      back
+        make succ
+          bind prior, n
+    case no
+      back n
+
+# Multiplicity of `x` in list `xs` (exact multiset multiplicity invariant!).
+task bag-count
+  take x, like natural
+  take xs, like nat-list
+  like natural
+  sift xs
+    case nl-nil
+      back make zero
+    case nl-cons
+      link head
+      link tail
+      back flag-bump(nat-eq-flag(x, head), bag-count(x, tail))
+
+task bag-len
+  take xs, like nat-list
+  like natural
+  sift xs
+    case nl-nil
+      back make zero
+    case nl-cons
+      link head
+      link tail
+      back
+        make succ
+          bind prior, bag-len(tail)
+
+task bag-append
+  take xs, like nat-list
+  take ys, like nat-list
+  like nat-list
+  sift xs
+    case nl-nil
+      back ys
+    case nl-cons
+      link head
+      link tail
+      back
+        make nl-cons
+          bind head, head
+          bind tail, bag-append(tail, ys)
+
+task bag-contains
+  take x, like natural
+  take xs, like nat-list
+  like flag
+  sift xs
+    case nl-nil
+      back make no
+    case nl-cons
+      link head
+      link tail
+      sift nat-eq-flag(x, head)
+        case yes
+          back make yes
+        case no
+          back bag-contains(x, tail)
+
+# Decidable `nodup` predicate: every element occurs at most once (basis of `Finset`!).
+task is-nodup
+  take xs, like nat-list
+  like flag
+  sift xs
+    case nl-nil
+      back make yes
+    case nl-cons
+      link head
+      link tail
+      sift bag-contains(head, tail)
+        case yes
+          back make no
+        case no
+          back is-nodup(tail)
+
+# Duplicate-free insertion (Finset insert): preserves `is-nodup`!
+task finset-insert
+  take x, like natural
+  take xs, like nat-list
+  like nat-list
+  sift bag-contains(x, xs)
+    case yes
+      back xs
+    case no
+      back
+        make nl-cons
+          bind head, x
+          bind tail, xs
+
+# ---- Multiset & Finset Laws Proved by the Kernel ----
+
+rule nat-eq-flag-refl
+  seat n, like natural
+  show hold, is-equal nat-eq-flag(n, n), make yes
+  fold n
+
+rule bag-len-append
+  seat xs, like nat-list
+  seat ys, like nat-list
+  show hold, is-equal bag-len(bag-append(xs, ys)), plus(bag-len(xs), bag-len(ys))
+  fold xs
+
+task bag-nil
+  like nat-list
+  back make nl-nil
+
+rule bag-append-nil-right
+  mark simp
+  seat xs, like nat-list
+  show hold, is-equal bag-append(xs, bag-nil()), xs
+  fold xs
+
+rule bag-append-assoc
+  seat xs, like nat-list
+  seat ys, like nat-list
+  seat zs, like nat-list
+  show hold, is-equal bag-append(bag-append(xs, ys), zs), bag-append(xs, bag-append(ys, zs))
+  fold xs
+
+# Two conditional increments commute (4-case finite check over `flag`).
+rule flag-bump-comm
+  seat fa, like flag
+  seat fb, like flag
+  seat n, like natural
+  show hold, is-equal flag-bump(fa, flag-bump(fb, n)), flag-bump(fb, flag-bump(fa, n))
+  fold fa, fb
+
+# Multiset permutation law: swapping the first two elements preserves `bag-count(x, _)` for EVERY `x`!
+rule multiset-swap-count
+  seat x, like natural
+  seat a, like natural
+  seat b, like natural
+  seat rest, like nat-list
+  show hold
+    is-equal
+      bag-count
+        x
+        make nl-cons
+          bind head, a
+          bind tail
+            make nl-cons
+              bind head, b
+              bind tail, rest
+      bag-count
+        x
+        make nl-cons
+          bind head, b
+          bind tail
+            make nl-cons
+              bind head, a
+              bind tail, rest
+  cite flag-bump-comm
+  calm hold
+
+# Finset empty and singleton are `nodup`, and inserting into a singleton of the same element is idempotent!
+rule finset-empty-nodup
+  show hold, is-equal is-nodup(make nl-nil), make yes
+  calm hold
+
+rule finset-singleton-nodup
+  seat x, like natural
+  show hold
+    is-equal
+      is-nodup
+        make nl-cons
+          bind head, x
+          bind tail, make nl-nil
+      make yes
+  calm hold
+
+rule finset-insert-self-idemp
+  seat x, like natural
+  show hold
+    is-equal
+      finset-insert
+        x
+        make nl-cons
+          bind head, x
+          bind tail, make nl-nil
+      make nl-cons
+        bind head, x
+        bind tail, make nl-nil
+  cite nat-eq-flag-refl
+  calm hold

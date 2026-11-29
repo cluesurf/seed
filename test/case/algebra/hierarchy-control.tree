@@ -1,0 +1,39 @@
+# NEGATIVE CONTROL for code/algebra/hierarchy.tree: false group, ring, and field laws MUST be refused.
+# Expected: 5 refusals.
+
+load @term/seed/algebra/hierarchy
+  find gf2
+  find gf2-zero
+  find gf2-one
+  find gf2-add
+  find gf2-mul
+  find mul-op
+  find add-op
+
+# false: in GF(2), z1 + z1 == z1 (actually z0)
+rule control-gf2-one-plus-one-is-one
+  show hold, is-equal gf2-add(gf2-one(), gf2-one()), gf2-one()
+
+# false: in GF(2), multiplication distributes over itself wrongly
+rule control-gf2-add-distributes-over-mul
+  seat a, like gf2
+  seat b, like gf2
+  seat c, like gf2
+  show hold, is-equal gf2-add(a, gf2-mul(b, c)), gf2-mul(gf2-add(a, b), gf2-add(a, c))
+  fold a, b, c
+
+# false: in GF(2), z0 is multiplicative identity
+rule control-gf2-zero-is-mul-id
+  seat a, like gf2
+  show hold, is-equal gf2-mul(gf2-zero(), a), a
+  fold a
+
+# false: add-op(a, 0) == 0 on numbers
+rule control-add-op-zero-absorbs
+  seat a, like number
+  show hold, is-equal add-op(a, 0), 0
+
+# false: mul-op(a, 1) == 1 on numbers
+rule control-mul-op-one-absorbs
+  seat a, like number
+  show hold, is-equal mul-op(a, 1), 1

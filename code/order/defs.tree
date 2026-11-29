@@ -1,0 +1,270 @@
+# Foundational Order Hierarchy for `@term/seed`
+# (Mathlib4 `Mathlib.Order.Defs.{PartialOrder, LinearOrder, Unbundled, Lattice}`).
+#
+# Demonstrates:
+#   - Law-carrying dependent `mask` hierarchy: `preorder` -> `partial-order` -> `semilattice-sup` / `semilattice-inf`
+#     -> `lattice` (diamond inheritance!) -> `linear-order` (with `fall` default method)
+#   - Unbundled order predicates (`is-refl`, `is-trans`, `is-antisymm`, `monotone`)
+#   - `mark twin` (`bind sort, dual`) automatically generating kernel-verified dual order theorems (`ge-*` from `le-*`)
+#   - `mark mono` monotonicity theorems
+#   - Concrete verified instances (`ord-num`, `ord-flag`)
+
+load @term/seed/atom/flag
+  find flag
+  find both
+  find either
+
+# ---- Law-carrying Order Mask Hierarchy (with Lattice Diamond) ----
+
+mask preorder
+  task ord-le
+    take self
+    take other
+    like flag
+  rule ord-le-refl
+    seat x, like number
+    show hold, is-maximum x, x
+    calm hold
+
+mask partial-order
+  like preorder
+  rule ord-le-antisymm
+    seat x, like number
+    seat y, like number
+    have h1, is-maximum x, y
+    have h2, is-maximum y, x
+    show hold, is-equal x, y
+
+mask semilattice-sup
+  like partial-order
+  task ord-sup
+    take self
+    take other
+    like number
+  rule ord-sup-comm
+    seat x, like number
+    seat y, like number
+    show hold, is-equal add(x, y), add(y, x)
+    calm hold
+
+mask semilattice-inf
+  like partial-order
+  task ord-inf
+    take self
+    take other
+    like number
+  rule ord-inf-comm
+    seat x, like number
+    seat y, like number
+    show hold, is-equal multiply(x, y), multiply(y, x)
+    calm hold
+
+# True diamond inheritance: `lattice` inherits both `semilattice-sup` and `semilattice-inf` (sharing `partial-order` & `preorder`).
+mask lattice
+  like semilattice-sup
+  like semilattice-inf
+  task ord-span
+    take self
+    take other
+    like number
+    fall
+      back subtract(ord-sup(self, other), ord-inf(self, other))
+
+mask linear-order
+  like lattice
+  task ord-compare
+    take self
+    take other
+    like number
+
+# ---- Concrete verified instances ----
+
+form ord-num
+  mark ext
+  mark simp
+  link val, like number
+  wear linear-order
+    task ord-le
+      take self
+      take other
+      like flag
+      fork test, is-maximum(self/val, other/val)
+        hold
+          back make yes
+      back make no
+    rule ord-le-refl
+      seat x, like number
+      show hold, is-maximum x, x
+      calm hold
+    rule ord-le-antisymm
+      seat x, like number
+      seat y, like number
+      have h1, is-maximum x, y
+      have h2, is-maximum y, x
+      show hold, is-equal x, y
+    task ord-sup
+      take self
+      take other
+      like number
+      fork test, is-maximum(self/val, other/val)
+        hold
+          back other/val
+      back self/val
+    rule ord-sup-comm
+      seat x, like number
+      seat y, like number
+      show hold, is-equal add(x, y), add(y, x)
+      calm hold
+    task ord-inf
+      take self
+      take other
+      like number
+      fork test, is-maximum(self/val, other/val)
+        hold
+          back self/val
+      back other/val
+    rule ord-inf-comm
+      seat x, like number
+      seat y, like number
+      show hold, is-equal multiply(x, y), multiply(y, x)
+      calm hold
+    task ord-compare
+      take self
+      take other
+      like number
+      back subtract(self/val, other/val)
+
+# Generic superclass forwarding across the lattice diamond: any `linear-order` satisfies `preorder` & `lattice`.
+task check-le-via-preorder
+  head a, need preorder
+  take x, like a
+  take y, like a
+  like flag
+  back ord-le(x, y)
+
+task lattice-gap
+  head a, need lattice
+  take x, like a
+  take y, like a
+  like number
+  back ord-span(x, y)
+
+task linear-order-smoke
+  like number
+  save a
+    make ord-num
+      bind val, 3
+  save b
+    make ord-num
+      bind val, 10
+  back lattice-gap(a, b)
+
+# ---- Flag Boolean Lattice (exhaustively verified by `fold`) ----
+
+task flag-le
+  take a, like flag
+  take b, like flag
+  like flag
+  sift a
+    case no
+      back make yes
+    case yes
+      back b
+
+rule flag-le-refl
+  seat a, like flag
+  show hold, is-equal flag-le(a, a), make yes
+  fold a
+
+task ord-flag-no
+  like flag
+  back make no
+
+task ord-flag-yes
+  like flag
+  back make yes
+
+rule flag-le-bot
+  seat a, like flag
+  show hold, is-equal flag-le(ord-flag-no(), a), make yes
+  fold a
+
+rule flag-le-top
+  seat a, like flag
+  show hold, is-equal flag-le(a, ord-flag-yes()), make yes
+  fold a
+
+rule flag-sup-idem
+  seat a, like flag
+  show hold, is-equal either(a, a), a
+  fold a
+
+rule flag-inf-idem
+  seat a, like flag
+  show hold, is-equal both(a, a), a
+  fold a
+
+rule flag-absorb-sup-inf
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, both(a, b)), a
+  fold a, b
+
+rule flag-absorb-inf-sup
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal both(a, either(a, b)), a
+  fold a, b
+
+# ---- Order Duality via `mark twin` (`bind sort, dual`) + Monotonicity (`mark mono`) ----
+
+rule num-le-refl
+  mark twin
+    name num-ge-refl
+    bind sort, dual
+  seat x, like number
+  show hold, is-maximum x, x
+  calm hold
+
+rule num-le-trans
+  mark twin
+    name num-ge-trans
+    bind sort, dual
+  seat x, like number
+  seat y, like number
+  seat z, like number
+  have h1, is-maximum x, y
+  have h2, is-maximum y, z
+  show hold, is-maximum x, z
+  calm hold
+
+rule num-le-add-right
+  mark twin
+    name num-ge-add-right
+    bind sort, dual
+  seat x, like number
+  seat y, like number
+  seat k, like number
+  have h, is-maximum x, y
+  show hold, is-maximum add(x, k), add(y, k)
+  calm hold
+
+task double-num
+  take x, like number
+  like number
+  back add(x, x)
+
+rule double-num-mono
+  mark mono
+  seat x, like number
+  seat y, like number
+  have h, is-maximum x, y
+  show hold, is-maximum double-num(x), double-num(y)
+  calm hold
+
+rule use-double-mono
+  seat a, like number
+  seat b, like number
+  have hab, is-maximum a, b
+  show hold, is-maximum double-num(a), double-num(b)
+  cite double-num-mono

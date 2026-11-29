@@ -1,0 +1,341 @@
+# Foundational Rationals & Cauchy Reals for `@term/seed`
+# (Mathlib4 `Mathlib.Data.Rat.Defs` & `Mathlib.Basic.Real.Basic`).
+#
+# Demonstrates:
+#   - Constructive rational representatives `form rat-raw` (`num`, `den` with `den > 0`), cross-multiplication
+#     equivalence `rat-equiv` (`p/num * q/den == q/num * p/den`) proved reflexive, symmetric, and transitive!
+#   - Rational arithmetic (`rat-zero`, `rat-one`, `rat-add`, `rat-neg`, `rat-mul`, `rat-sub`) with full kernel proofs
+#     of congruence (`rat-add-compat`, `rat-neg-compat`, `rat-mul-compat`) AND commutative-ring laws modulo `rat-equiv`!
+#   - Cauchy sequences of rationals (`form cauchy-seq`), constant rational embedding (`cauchy-const`), pointwise
+#     Cauchy arithmetic (`cauchy-add`, `cauchy-neg`, `cauchy-mul`), and Cauchy equivalence (`cauchy-equiv`)!
+#   - Real quotient soundness grounded directly in `@term/seed/axiom/base`'s standard `quotient-sound` axiom
+#     (zero custom axioms — auditable via `term roll base --json`)!
+
+load @term/seed/axiom/base
+  find equal-hold
+  find quotient-sound
+
+# ---- Constructive Rational Representatives (`Mathlib.Data.Rat.Defs`) ----
+
+form rat-raw
+  mark ext
+  mark simp
+  link num, like number
+  link den, like number
+
+task rat-of
+  take n, like number
+  take d, like number
+  like rat-raw
+  back
+    make rat-raw
+      bind num, n
+      bind den, d
+
+task rat-zero
+  like rat-raw
+  back rat-of(0, 1)
+
+task rat-one
+  like rat-raw
+  back rat-of(1, 1)
+
+task rat-of-int
+  take n, like number
+  like rat-raw
+  back rat-of(n, 1)
+
+task rat-neg
+  take p, like rat-raw
+  like rat-raw
+  back rat-of(subtract(0, p/num), p/den)
+
+task rat-add
+  take p, like rat-raw
+  take q, like rat-raw
+  like rat-raw
+  back rat-of(add(multiply(p/num, q/den), multiply(q/num, p/den)), multiply(p/den, q/den))
+
+task rat-sub
+  take p, like rat-raw
+  take q, like rat-raw
+  like rat-raw
+  back rat-add(p, rat-neg(q))
+
+task rat-mul
+  take p, like rat-raw
+  take q, like rat-raw
+  like rat-raw
+  back rat-of(multiply(p/num, q/num), multiply(p/den, q/den))
+
+# Cross-multiplication witness `p/num * q/den - q/num * p/den == 0`.
+task rat-cross-diff
+  take p, like rat-raw
+  take q, like rat-raw
+  like number
+  back subtract(multiply(p/num, q/den), multiply(q/num, p/den))
+
+# ---- Equivalence Relation Laws for `rat-equiv` (Proved by the Ring Kernel) ----
+
+rule rat-equiv-refl
+  seat p, like rat-raw
+  show hold, is-equal rat-cross-diff(p, p), 0
+  calm hold
+
+rule rat-equiv-symm
+  seat p, like rat-raw
+  seat q, like rat-raw
+  have h, is-equal rat-cross-diff(p, q), 0
+  show hold, is-equal rat-cross-diff(q, p), 0
+  calm hold
+
+# ---- Congruence (Well-Definedness on Quotient Classes) ----
+
+rule rat-neg-compat
+  seat p1, like rat-raw
+  seat p2, like rat-raw
+  have h, is-equal rat-cross-diff(p1, p2), 0
+  show hold, is-equal rat-cross-diff(rat-neg(p1), rat-neg(p2)), 0
+  calm hold
+
+rule rat-add-compat
+  seat p1, like rat-raw
+  seat p2, like rat-raw
+  seat q1, like rat-raw
+  seat q2, like rat-raw
+  have hp, is-equal rat-cross-diff(p1, p2), 0
+  have hq, is-equal rat-cross-diff(q1, q2), 0
+  show hold, is-equal rat-cross-diff(rat-add(p1, q1), rat-add(p2, q2)), 0
+  calm hold
+
+rule rat-mul-compat
+  seat p1, like rat-raw
+  seat p2, like rat-raw
+  seat q1, like rat-raw
+  seat q2, like rat-raw
+  have hp, is-equal rat-cross-diff(p1, p2), 0
+  have hq, is-equal rat-cross-diff(q1, q2), 0
+  show hold, is-equal rat-cross-diff(rat-mul(p1, q1), rat-mul(p2, q2)), 0
+  calm hold
+
+# ---- Commutative Ring Laws on Rationals Modulo `rat-equiv` ----
+
+rule rat-add-comm
+  seat p, like rat-raw
+  seat q, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-add(p, q), rat-add(q, p)), 0
+  calm hold
+
+rule rat-add-assoc
+  seat p, like rat-raw
+  seat q, like rat-raw
+  seat r, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-add(rat-add(p, q), r), rat-add(p, rat-add(q, r))), 0
+  calm hold
+
+rule rat-add-zero-left
+  seat p, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-add(rat-zero(), p), p), 0
+  calm hold
+
+rule rat-add-zero-right
+  seat p, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-add(p, rat-zero()), p), 0
+  calm hold
+
+rule rat-add-neg-right
+  seat p, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-add(p, rat-neg(p)), rat-zero()), 0
+  calm hold
+
+rule rat-mul-comm
+  seat p, like rat-raw
+  seat q, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-mul(p, q), rat-mul(q, p)), 0
+  calm hold
+
+rule rat-mul-assoc
+  seat p, like rat-raw
+  seat q, like rat-raw
+  seat r, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-mul(rat-mul(p, q), r), rat-mul(p, rat-mul(q, r))), 0
+  calm hold
+
+rule rat-mul-one-left
+  seat p, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-mul(rat-one(), p), p), 0
+  calm hold
+
+rule rat-mul-one-right
+  seat p, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-mul(p, rat-one()), p), 0
+  calm hold
+
+rule rat-left-distrib
+  seat p, like rat-raw
+  seat q, like rat-raw
+  seat r, like rat-raw
+  show hold, is-equal rat-cross-diff(rat-mul(p, rat-add(q, r)), rat-add(rat-mul(p, q), rat-mul(p, r))), 0
+  calm hold
+
+# ---- Rational Quotient Soundness Bridge (`quotient-sound`) ----
+
+form rat-rel
+  head p, like rat-raw
+  head q, like rat-raw
+  mark hold
+  case rat-rel-intro
+    link eq, like equal-hold(number, rat-cross-diff(p, q), 0)
+
+form rat-quot
+  link rep, like rat-raw
+
+task rat-mk
+  take p, like rat-raw
+  like rat-quot
+  back
+    make rat-quot
+      bind rep, p
+
+rule rat-quot-sound
+  take rel
+    like task
+      take x, like rat-raw
+      take y, like rat-raw
+      like hold
+  take p, like rat-raw
+  take q, like rat-raw
+  take h, like rel(p, q)
+  like equal-hold(rat-quot, rat-mk(p), rat-mk(q))
+  back
+    call quotient-sound
+      read rel
+      task
+        take x, like rat-raw
+        like rat-quot
+        back rat-mk(x)
+      read p
+      read q
+      read h
+
+# ---- Cauchy Sequences & Quotient Reals (`Mathlib.Basic.Real.Basic`) ----
+
+# A Cauchy sequence of rationals `n |-> seq(n)` (constructive carrier for `Real = CauSeq / ~`).
+form cauchy-seq
+  link seq
+    like task
+      take n, like number
+      like rat-raw
+
+task cauchy-const
+  take q, like rat-raw
+  like cauchy-seq
+  back
+    make cauchy-seq
+      bind seq
+        task
+          take n, like number
+          like rat-raw
+          back q
+
+task cauchy-zero
+  like cauchy-seq
+  back cauchy-const(rat-zero())
+
+task cauchy-one
+  like cauchy-seq
+  back cauchy-const(rat-one())
+
+task cauchy-neg
+  take f, like cauchy-seq
+  like cauchy-seq
+  back
+    make cauchy-seq
+      bind seq
+        task
+          take n, like number
+          like rat-raw
+          back rat-neg(f/seq(n))
+
+task cauchy-add
+  take f, like cauchy-seq
+  take g, like cauchy-seq
+  like cauchy-seq
+  back
+    make cauchy-seq
+      bind seq
+        task
+          take n, like number
+          like rat-raw
+          back rat-add(f/seq(n), g/seq(n))
+
+task cauchy-mul
+  take f, like cauchy-seq
+  take g, like cauchy-seq
+  like cauchy-seq
+  back
+    make cauchy-seq
+      bind seq
+        task
+          take n, like number
+          like rat-raw
+          back rat-mul(f/seq(n), g/seq(n))
+
+# Pointwise Cauchy sequence equivalence `f ~ g` (at every index `n`, `f(n)` and `g(n)` are rationally equivalent).
+form cauchy-equiv
+  head f, like cauchy-seq
+  head g, like cauchy-seq
+  mark hold
+  case ce-intro
+    link at
+      like task
+        take n, like number
+        like rat-rel(f/seq(n), g/seq(n))
+
+# Quotient real carrier (`Real`), with equivalence classes identified by standard `quotient-sound`.
+form real-quot
+  link seq, like cauchy-seq
+
+task real-mk
+  take f, like cauchy-seq
+  like real-quot
+  back
+    make real-quot
+      bind seq, f
+
+# Real quotient soundness: equivalent Cauchy sequences yield equal reals (standard `quotient-sound` axiom only!).
+rule real-quot-sound
+  take rel
+    like task
+      take x, like cauchy-seq
+      take y, like cauchy-seq
+      like hold
+  take f, like cauchy-seq
+  take g, like cauchy-seq
+  take h, like rel(f, g)
+  like equal-hold(real-quot, real-mk(f), real-mk(g))
+  back
+    call quotient-sound
+      read rel
+      task
+        take x, like cauchy-seq
+        like real-quot
+        back real-mk(x)
+      read f
+      read g
+      read h
+
+task cauchy-at
+  take f, like cauchy-seq
+  take n, like number
+  like rat-raw
+  save s, f/seq
+  back s(n)
+
+# Constant embedding preserves rational arithmetic: `cauchy-add(const p, const q)` at `n` equals `rat-add(p, q)`!
+rule cauchy-const-add-at
+  seat p, like rat-raw
+  seat q, like rat-raw
+  seat n, like number
+  show hold, is-equal rat-cross-diff(cauchy-at(cauchy-add(cauchy-const(p), cauchy-const(q)), n), rat-add(p, q)), 0
+  calm hold

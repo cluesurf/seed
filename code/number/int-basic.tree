@@ -1,0 +1,351 @@
+# Foundational integer ring arithmetic for `@term/seed` (Mathlib4 `Mathlib.Data.Int.Basic`).
+#
+# Reuses canonical `natural` from `@term/seed/number/peano` and signed `rung` (`negsucc`, `zero-int`, `possucc`)
+# together with its proven abelian additive group from `@term/seed/number/integer`.
+# Adds subtraction (`int-sub`), absolute value (`int-abs`), full signed multiplication (`int-mul`),
+# sign/identity/commutativity/negation laws, and embedding preservation from `natural`.
+
+load @term/seed/number/peano
+  find natural
+  find plus
+  find times
+  find one
+  find plus-zero-left-is-identity
+  find plus-zero-right-is-identity
+  find plus-succ-steps-out
+  find plus-succ-right-steps-out
+  find plus-is-associative
+  find plus-is-commutative
+  find times-zero-left-is-zero
+  find times-zero-right-is-zero
+  find times-one-left-is-identity
+  find times-one-right-is-identity
+  find times-succ-left-steps-out
+  find times-succ-right-is-plus
+  find times-is-commutative
+  find times-is-associative
+
+load @term/seed/number/integer
+  find rung
+  find negate
+  find from-natural
+  find next
+  find back
+  find combine
+  find negate-involution
+  find negate-zero-is-zero
+  find negate-negsucc-is-possucc
+  find negate-possucc-is-negsucc
+  find from-natural-zero-is-zero
+  find combine-zero-left-is-self
+  find combine-zero-right-is-self
+  find combine-is-associative
+  find combine-is-commutative
+  find combine-negate-right-is-zero
+  find back-next-cancels
+  find next-back-cancels
+
+# ---- Constants, subtraction, and absolute value ----
+
+task int-zero
+  like rung
+  back make zero-int
+
+task int-one
+  like rung
+  back
+    make possucc
+      bind prior, make zero
+
+task int-neg-one
+  like rung
+  back
+    make negsucc
+      bind prior, make zero
+
+task int-sub
+  take a, like rung
+  take b, like rung
+  like rung
+  back combine(a, negate(b))
+
+task int-abs
+  take z, like rung
+  like natural
+  sift z
+    case negsucc
+      link p
+      back
+        make succ
+          bind prior, p
+    case zero-int
+      back make zero
+    case possucc
+      link p
+      back
+        make succ
+          bind prior, p
+
+# ---- Signed multiplication via canonical `natural` multiplication ----
+
+# Positive natural `(p + 1) * (q + 1) - 1` by structural recursion on `p`:
+#   pos-prod-pred(0, q) = q
+#   pos-prod-pred(succ k, q) = succ(plus(q, pos-prod-pred(k, q)))
+task pos-prod-pred
+  take p, like natural
+  take q, like natural
+  like natural
+  sift p
+    case zero
+      back q
+    case succ
+      link k
+      back
+        make succ
+          bind prior, plus(q, pos-prod-pred(k, q))
+
+task int-mul
+  take a, like rung
+  take b, like rung
+  like rung
+  sift a
+    case zero-int
+      back make zero-int
+    case possucc
+      link pa
+      sift b
+        case zero-int
+          back make zero-int
+        case possucc
+          link pb
+          back
+            make possucc
+              bind prior, pos-prod-pred(pa, pb)
+        case negsucc
+          link pb
+          back
+            make negsucc
+              bind prior, pos-prod-pred(pa, pb)
+    case negsucc
+      link pa
+      sift b
+        case zero-int
+          back make zero-int
+        case possucc
+          link pb
+          back
+            make negsucc
+              bind prior, pos-prod-pred(pa, pb)
+        case negsucc
+          link pb
+          back
+            make possucc
+              bind prior, pos-prod-pred(pa, pb)
+
+# ---- Additive group & subtraction laws ----
+
+rule int-add-neg-left
+  mark simp
+  seat z, like rung
+  show hold, is-equal combine(negate(z), z), int-zero()
+  cite combine-is-commutative
+  cite combine-negate-right-is-zero
+
+rule int-sub-self
+  mark simp
+  seat z, like rung
+  show hold, is-equal int-sub(z, z), int-zero()
+  cite combine-negate-right-is-zero
+
+rule int-sub-zero
+  mark simp
+  seat z, like rung
+  show hold, is-equal int-sub(z, int-zero()), z
+  cite negate-zero-is-zero
+  cite combine-zero-right-is-self
+
+rule int-zero-sub
+  mark simp
+  seat z, like rung
+  show hold, is-equal int-sub(int-zero(), z), negate(z)
+  cite combine-zero-left-is-self
+
+rule int-abs-neg
+  mark simp
+  seat z, like rung
+  show hold, is-equal int-abs(negate(z)), int-abs(z)
+  fold z
+
+rule int-abs-of-nat
+  mark simp
+  seat n, like natural
+  show hold, is-equal int-abs(from-natural(n)), n
+  fold n
+
+# ---- Multiplication laws (zero, one, negation, commutativity) ----
+
+rule pos-prod-pred-zero-left
+  seat q, like natural
+  show hold
+    call is-equal
+      call pos-prod-pred
+        make zero
+        read q
+      read q
+  calm hold
+
+rule pos-prod-pred-zero-right
+  seat p, like natural
+  show hold
+    call is-equal
+      call pos-prod-pred
+        read p
+        make zero
+      read p
+  fold p
+
+rule pos-prod-pred-succ-left
+  seat p, like natural
+  seat q, like natural
+  show hold
+    call is-equal
+      call pos-prod-pred
+        make succ
+          bind prior, read p
+        read q
+      make succ
+        bind prior
+          call plus
+            read q
+            call pos-prod-pred
+              read p
+              read q
+  calm hold
+
+rule pos-prod-pred-succ-right
+  seat p, like natural
+  seat q, like natural
+  show hold
+    call is-equal
+      call pos-prod-pred
+        read p
+        make succ
+          bind prior, read q
+      make succ
+        bind prior
+          call plus
+            read p
+            call pos-prod-pred
+              read p
+              read q
+  fold p
+    cite pos-prod-pred-succ-left
+    cite plus-succ-steps-out
+    cite plus-succ-right-steps-out
+    cite plus-is-associative
+    cite plus-is-commutative
+
+rule pos-prod-pred-comm
+  seat p, like natural
+  seat q, like natural
+  show hold, is-equal pos-prod-pred(p, q), pos-prod-pred(q, p)
+  fold p
+    cite pos-prod-pred-zero-right
+    cite pos-prod-pred-succ-left
+    cite pos-prod-pred-succ-right
+
+rule pos-prod-pred-succ-plus-left
+  seat a, like natural
+  seat b, like natural
+  seat c, like natural
+  show hold
+    call is-equal
+      call pos-prod-pred
+        make succ
+          bind prior
+            call plus
+              read a
+              read b
+        read c
+      make succ
+        bind prior
+          call plus
+            call pos-prod-pred
+              read a
+              read c
+            call pos-prod-pred
+              read b
+              read c
+  fold a
+    cite pos-prod-pred-succ-left
+    cite plus-succ-steps-out
+    cite plus-succ-right-steps-out
+    cite plus-is-associative
+    cite plus-is-commutative
+
+rule pos-prod-pred-assoc
+  seat a, like natural
+  seat b, like natural
+  seat c, like natural
+  show hold, is-equal pos-prod-pred(pos-prod-pred(a, b), c), pos-prod-pred(a, pos-prod-pred(b, c))
+  fold a
+    cite pos-prod-pred-succ-plus-left
+    cite pos-prod-pred-succ-left
+
+rule int-mul-zero-left
+  mark simp
+  seat z, like rung
+  show hold, is-equal int-mul(int-zero(), z), int-zero()
+  calm hold
+
+rule int-mul-zero-right
+  mark simp
+  seat z, like rung
+  show hold, is-equal int-mul(z, int-zero()), int-zero()
+  fold z
+
+rule int-mul-one-left
+  mark simp
+  seat z, like rung
+  show hold, is-equal int-mul(int-one(), z), z
+  fold z
+
+rule int-mul-one-right
+  mark simp
+  seat z, like rung
+  show hold, is-equal int-mul(z, int-one()), z
+  fold z
+    cite pos-prod-pred-zero-right
+
+rule int-mul-neg-left
+  seat a, like rung
+  seat b, like rung
+  show hold, is-equal int-mul(negate(a), b), negate(int-mul(a, b))
+  fold a, b
+
+rule int-mul-neg-right
+  seat a, like rung
+  seat b, like rung
+  show hold, is-equal int-mul(a, negate(b)), negate(int-mul(a, b))
+  fold a, b
+
+rule int-mul-comm
+  seat a, like rung
+  seat b, like rung
+  show hold, is-equal int-mul(a, b), int-mul(b, a)
+  fold a, b
+    cite pos-prod-pred-assoc
+    cite pos-prod-pred-comm
+
+rule int-mul-assoc
+  seat a, like rung
+  seat b, like rung
+  seat c, like rung
+  show hold, is-equal int-mul(int-mul(a, b), c), int-mul(a, int-mul(b, c))
+  fold a, b, c
+    cite pos-prod-pred-assoc
+
+rule int-mul-neg-one-left
+  seat z, like rung
+  show hold, is-equal int-mul(int-neg-one(), z), negate(z)
+  fold z

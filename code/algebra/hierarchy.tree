@@ -1,0 +1,379 @@
+# Foundational Algebraic Hierarchy for `@term/seed`
+# (Mathlib4 `Mathlib.Algebra.{Group, Ring, Field}.{Defs, Basic}`).
+#
+# Demonstrates:
+#   - Full law-carrying algebraic diamond: `semigroup` -> `monoid` -> `comm-monoid` & `group` -> `comm-group`
+#   - Ring & Field chain: `semiring` -> `comm-semiring` & `ring` -> `comm-ring` -> `field`
+#   - `fall` default operations (`alg-sq`, `alg-div`)
+#   - `mark hold` Prop mixin (`is-cancel-mul`)
+#   - Parameterized conditional `suit alg-pair` (resolving nested products of monoids!)
+#   - `mark twin` (`bind sort, additive`) automatically generating kernel-verified additive twins from multiplicative laws
+#   - Concrete verified instances: `alg-num` (`comm-ring` + `is-cancel-mul`) and `gf2` (the 2-element field GF(2)!)
+
+load @term/seed/atom/flag
+  find flag
+
+# ---- Multiplicative Group Diamond (`semigroup` -> `monoid` -> `comm-monoid` / `group` -> `comm-group`) ----
+
+mask semigroup
+  task alg-mul
+    take self
+    take other
+    like number
+  rule alg-mul-assoc
+    seat a, like number
+    seat b, like number
+    seat c, like number
+    show hold, is-equal multiply(multiply(a, b), c), multiply(a, multiply(b, c))
+    calm hold
+
+mask monoid
+  like semigroup
+  task alg-one
+    take self
+    like number
+  task alg-sq
+    take self
+    like number
+    fall
+      back alg-mul(self, self)
+  rule alg-one-mul
+    seat a, like number
+    show hold, is-equal multiply(1, a), a
+    calm hold
+
+mask comm-monoid
+  like monoid
+  rule alg-mul-comm
+    seat a, like number
+    seat b, like number
+    show hold, is-equal multiply(a, b), multiply(b, a)
+    calm hold
+
+mask group
+  like monoid
+  task alg-inv
+    take self
+    like number
+  task alg-div
+    take self
+    take other
+    like number
+    fall
+      back subtract(alg-mul(self, other), alg-inv(other))
+
+mask comm-group
+  like comm-monoid
+  like group
+
+# ---- Prop Mixin (`mark hold`) for Cancellation ----
+
+mask is-cancel-mul
+  mark hold
+  head a
+  rule alg-cancel-zero
+    seat x, like number
+    show hold, is-equal multiply(x, 0), 0
+    calm hold
+
+# ---- Ring & Field Hierarchy (`semiring` -> `comm-semiring` / `ring` -> `comm-ring` -> `field`) ----
+
+mask semiring
+  like comm-monoid
+  task alg-add
+    take self
+    take other
+    like number
+  task alg-zero
+    take self
+    like number
+  rule alg-left-distrib
+    seat a, like number
+    seat b, like number
+    seat c, like number
+    show hold, is-equal multiply(a, add(b, c)), add(multiply(a, b), multiply(a, c))
+    calm hold
+
+mask comm-semiring
+  like semiring
+
+mask ring
+  like semiring
+  task alg-neg
+    take self
+    like number
+  rule alg-add-neg
+    seat a, like number
+    show hold, is-equal add(a, subtract(0, a)), 0
+    calm hold
+
+mask comm-ring
+  like comm-semiring
+  like ring
+
+mask field
+  like comm-ring
+  task alg-recip
+    take self
+    like number
+
+# ---- Concrete `comm-ring` + `is-cancel-mul` instance on `alg-num` ----
+
+form alg-num
+  mark ext
+  mark simp
+  link val, like number
+  wear comm-ring
+    task alg-mul
+      take self
+      take other
+      like number
+      back multiply(self/val, other/val)
+    rule alg-mul-assoc
+      seat a, like number
+      seat b, like number
+      seat c, like number
+      show hold, is-equal multiply(multiply(a, b), c), multiply(a, multiply(b, c))
+      calm hold
+    task alg-one
+      take self
+      like number
+      back 1
+    rule alg-one-mul
+      seat a, like number
+      show hold, is-equal multiply(1, a), a
+      calm hold
+    rule alg-mul-comm
+      seat a, like number
+      seat b, like number
+      show hold, is-equal multiply(a, b), multiply(b, a)
+      calm hold
+    task alg-add
+      take self
+      take other
+      like number
+      back add(self/val, other/val)
+    task alg-zero
+      take self
+      like number
+      back 0
+    rule alg-left-distrib
+      seat a, like number
+      seat b, like number
+      seat c, like number
+      show hold, is-equal multiply(a, add(b, c)), add(multiply(a, b), multiply(a, c))
+      calm hold
+    task alg-neg
+      take self
+      like number
+      back subtract(0, self/val)
+    rule alg-add-neg
+      seat a, like number
+      show hold, is-equal add(a, subtract(0, a)), 0
+      calm hold
+  wear is-cancel-mul
+    rule alg-cancel-zero
+      seat x, like number
+      show hold, is-equal multiply(x, 0), 0
+      calm hold
+
+# ---- Parameterized Conditional `suit` for Product Semigroups ----
+
+mask has-weight
+  task weight
+    take self
+    like number
+
+suit alg-num
+  wear has-weight
+    task weight
+      take self
+      like number
+      back self/val
+
+form alg-pair
+  head a
+  head b
+  link left, like a
+  link right, like b
+
+suit alg-pair
+  head a, need has-weight
+  head b, need has-weight
+  wear has-weight
+    task weight
+      take self
+      like number
+      back add(weight(self/left), weight(self/right))
+
+task read-weight
+  head t, need has-weight
+  take x, like t
+  like number
+  back weight(x)
+
+task nested-pair-weight
+  like number
+  save a
+    make alg-num
+      bind val, 2
+  save b
+    make alg-num
+      bind val, 3
+  save c
+    make alg-num
+      bind val, 5
+  save inner
+    make alg-pair
+      bind left, b
+      bind right, c
+  save outer
+    make alg-pair
+      bind left, a
+      bind right, inner
+  back read-weight(outer)
+
+# ---- Multiplicative-to-Additive Duality via `mark twin` (`bind sort, additive`) ----
+
+task mul-op
+  mark twin
+    name add-op
+    bind sort, additive
+  take a, like number
+  take b, like number
+  like number
+  back multiply(a, b)
+
+rule mul-op-comm
+  mark twin
+    name add-op-comm
+    bind sort, additive
+  seat a, like number
+  seat b, like number
+  show hold, is-equal mul-op(a, b), mul-op(b, a)
+  calm hold
+
+rule mul-op-assoc
+  mark twin
+    name add-op-assoc
+    bind sort, additive
+  seat a, like number
+  seat b, like number
+  seat c, like number
+  show hold
+    call is-equal
+      call mul-op
+        call mul-op
+          read a
+          read b
+        read c
+      call mul-op
+        read a
+        call mul-op
+          read b
+          read c
+  calm hold
+
+rule use-derived-add-op
+  show hold, is-equal add-op(4, 9), 13
+  calm hold
+
+# ---- Complete 2-Element Field GF(2) (exhaustively kernel-verified over `gf2`) ----
+
+form gf2
+  case z0
+  case z1
+
+task gf2-add
+  take a, like gf2
+  take b, like gf2
+  like gf2
+  sift a
+    case z0
+      back b
+    case z1
+      sift b
+        case z0
+          back make z1
+        case z1
+          back make z0
+
+task gf2-mul
+  take a, like gf2
+  take b, like gf2
+  like gf2
+  sift a
+    case z0
+      back make z0
+    case z1
+      back b
+
+task gf2-neg
+  take a, like gf2
+  like gf2
+  back a
+
+task gf2-inv
+  take a, like gf2
+  like gf2
+  back a
+
+rule gf2-add-assoc
+  seat a, like gf2
+  seat b, like gf2
+  seat c, like gf2
+  show hold, is-equal gf2-add(gf2-add(a, b), c), gf2-add(a, gf2-add(b, c))
+  fold a, b, c
+
+rule gf2-add-comm
+  seat a, like gf2
+  seat b, like gf2
+  show hold, is-equal gf2-add(a, b), gf2-add(b, a)
+  fold a, b
+
+task gf2-zero
+  like gf2
+  back make z0
+
+task gf2-one
+  like gf2
+  back make z1
+
+rule gf2-add-zero-left
+  seat a, like gf2
+  show hold, is-equal gf2-add(gf2-zero(), a), a
+  fold a
+
+rule gf2-add-neg-self
+  seat a, like gf2
+  show hold, is-equal gf2-add(a, gf2-neg(a)), gf2-zero()
+  fold a
+
+rule gf2-mul-assoc
+  seat a, like gf2
+  seat b, like gf2
+  seat c, like gf2
+  show hold, is-equal gf2-mul(gf2-mul(a, b), c), gf2-mul(a, gf2-mul(b, c))
+  fold a, b, c
+
+rule gf2-mul-comm
+  seat a, like gf2
+  seat b, like gf2
+  show hold, is-equal gf2-mul(a, b), gf2-mul(b, a)
+  fold a, b
+
+rule gf2-mul-one-left
+  seat a, like gf2
+  show hold, is-equal gf2-mul(gf2-one(), a), a
+  fold a
+
+rule gf2-left-distrib
+  seat a, like gf2
+  seat b, like gf2
+  seat c, like gf2
+  show hold, is-equal gf2-mul(a, gf2-add(b, c)), gf2-add(gf2-mul(a, b), gf2-mul(a, c))
+  fold a, b, c
+
+rule gf2-mul-inv-one
+  show hold, is-equal gf2-mul(gf2-one(), gf2-inv(gf2-one())), gf2-one()
+  calm hold

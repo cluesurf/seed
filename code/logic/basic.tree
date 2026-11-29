@@ -378,8 +378,6 @@ form either-sum
 form pair
   head a
   head b
-  mark ext
-  mark simp
   link fst, like a
   link snd, like b
 
@@ -399,6 +397,70 @@ rule pair-eta
     make equal/refl
       bind c, p
 
+task pair-with-fst
+  head a
+  head b
+  take y, like b
+  take x, like a
+  like pair(a, b)
+  back
+    make pair
+      bind fst, x
+      bind snd, y
+
+task pair-with-snd
+  head a
+  head b
+  take x, like a
+  take y, like b
+  like pair(a, b)
+  back
+    make pair
+      bind fst, x
+      bind snd, y
+
+rule pair-ext
+  head a
+  head b
+  take p, like pair(a, b)
+  take q, like pair(a, b)
+  take h1, like equal(a, p/fst, q/fst)
+  take h2, like equal(b, p/snd, q/snd)
+  like equal(pair(a, b), p, q)
+  back
+    call equal-trans
+      make pair
+        bind fst, p/fst
+        bind snd, p/snd
+      make pair
+        bind fst, q/fst
+        bind snd, p/snd
+      make pair
+        bind fst, q/fst
+        bind snd, q/snd
+      call equal-cong
+        task
+          take x, like a
+          like pair(a, b)
+          back
+            make pair
+              bind fst, x
+              bind snd, p/snd
+        p/fst
+        q/fst
+        h1
+      call equal-cong
+        task
+          take y, like b
+          like pair(a, b)
+          back
+            make pair
+              bind fst, q/fst
+              bind snd, y
+        p/snd
+        q/snd
+        h2
+
 # ---- Flag helpers (shared by Diaconescu's theorem & downstream tests) ----
 
 task flag-yes
@@ -409,24 +471,52 @@ task flag-no
   like flag
   back make no
 
-task flag-is-yes
+task flag-eq-prop
+  take a, like flag
   take b, like flag
   like hold
-  sift b
+  sift a
     case yes
-      back truth
+      sift b
+        case yes
+          back truth
+        case no
+          back falsity
     case no
-      back falsity
+      sift b
+        case yes
+          back falsity
+        case no
+          back truth
+
+rule flag-eq-prop-refl
+  take c, like flag
+  like flag-eq-prop(c, c)
+  back sift c
+    case yes
+      back truth-intro()
+    case no
+      back truth-intro()
+
+rule flag-eq-to-prop
+  take a, like flag
+  take b, like flag
+  take h, like equal-hold(flag, a, b)
+  like flag-eq-prop(a, b)
+  back sift h
+    case refl
+      link c
+      back flag-eq-prop-refl(c)
 
 rule yes-ne-no
   take h, like equal-hold(flag, flag-yes(), flag-no())
   like falsity
-  back equal-hold-subst(flag-is-yes, flag-yes(), flag-no(), h, truth-intro())
+  back flag-eq-to-prop(flag-yes(), flag-no(), h)
 
 rule no-ne-yes
   take h, like equal-hold(flag, flag-no(), flag-yes())
   like falsity
-  back yes-ne-no(equal-hold-symm(flag-no(), flag-yes(), h))
+  back flag-eq-to-prop(flag-no(), flag-yes(), h)
 
 # ---- Classical Logic via Diaconescu's Theorem (`{prop-ext, choice}`) ----
 
@@ -440,11 +530,11 @@ form flag-pred
   case on-yes
     link hy, like py
     head
-      call flag-yes
+      make yes
   case on-no
     link hn, like pn
     head
-      call flag-no
+      make no
 
 # Subtype of `flag` satisfying `flag-pred(py, pn, val)`.
 form flag-sub
@@ -475,35 +565,16 @@ task diac-v-nonempty
           bind hn, truth-intro()
   back nonempty-of(w)
 
-task diac-pick
-  head py, like hold
-  head pn, like hold
-  take hq, like nonempty(flag-sub(py, pn))
-  like flag
-  save s, choice(hq)
-  back s/val
-
-# When `eq : equal-hold(hold, truth, p)` holds (from `hp : p` via `prop-ext`),
-# `flag-sub(truth, p)` and `flag-sub(p, truth)` both reduce to `flag-sub(w, w)`,
-# so proof irrelevance on `nonempty(flag-sub(w, w))` makes the two chosen flags equal!
-rule diac-pick-same
-  head p, like hold
-  take eq, like equal-hold(hold, truth, p)
-  take hu, like nonempty(flag-sub(truth, p))
-  take hv, like nonempty(flag-sub(p, truth))
-  like equal-hold(flag, diac-pick(hu), diac-pick(hv))
-  back sift eq
-    case refl
-      link w
-      back
-        make equal-hold/refl
-          bind c, diac-pick(hu)
-
 # Under `hp : p`, `truth` equals `p` by `prop-ext`.
 rule truth-eq-of-holds
   head p, like hold
   take hp, like p
-  like equal-hold(hold, truth, p)
+  like equal-hold
+    like hold
+    head
+      read truth
+    head
+      read p
   back
     call prop-ext
       make iff-hold/intro
@@ -518,27 +589,77 @@ rule truth-eq-of-holds
             like truth
             back truth-intro()
 
-# Extract `p` when `flag-pred(truth, p, no)` holds.
-rule extract-from-u-no
-  head p, like hold
-  take h, like flag-pred(truth, p, flag-no())
-  like p
-  back sift h
-    case on-no
-      link hn
-      back hn
+# Exhaustive dependent extractors from `flag-pred` (cover both constructors cleanly).
+task u-extract-target
+  take p, like hold
+  take b, like flag
+  like hold
+  sift b
+    case yes
+      back truth
+    case no
+      back p
 
-# Extract `p` when `flag-pred(p, truth, yes)` holds.
-rule extract-from-v-yes
+rule extract-from-u
   head p, like hold
-  take h, like flag-pred(p, truth, flag-yes())
-  like p
+  take b, like flag
+  take h, like flag-pred(truth, p, b)
+  like u-extract-target(p, b)
   back sift h
     case on-yes
       link hy
       back hy
+    case on-no
+      link hn
+      back hn
 
-# Case split on the two chosen flags `bu` and `bv` to discharge `p \/ ~p`.
+task v-extract-target
+  take p, like hold
+  take b, like flag
+  like hold
+  sift b
+    case yes
+      back p
+    case no
+      back truth
+
+rule extract-from-v
+  head p, like hold
+  take b, like flag
+  take h, like flag-pred(p, truth, b)
+  like v-extract-target(p, b)
+  back sift h
+    case on-yes
+      link hy
+      back hy
+    case on-no
+      link hn
+      back hn
+
+# Second half of Diaconescu case split (when `bu = yes`): split on `bv`.
+rule diac-branch-v
+  head p, like hold
+  take bv, like flag
+  take hv-val, like flag-pred(p, truth, bv)
+  take h-yes-v
+    like task
+      take hp, like p
+      like equal-hold(flag, flag-yes(), bv)
+  like disj(p, neg(p))
+  back sift bv
+    case yes
+      back disj-left(extract-from-v(flag-yes(), hv-val))
+    case no
+      back
+        call disj-right
+          make neg/absurd-of
+            bind absurd
+              task
+                take hp, like p
+                like falsity
+                back yes-ne-no(h-yes-v(hp))
+
+# First half of Diaconescu case split: split on `bu`, delegating `case yes` to `diac-branch-v`.
 rule diac-branch
   head p, like hold
   take bu, like flag
@@ -552,35 +673,92 @@ rule diac-branch
   like disj(p, neg(p))
   back sift bu
     case no
-      back disj-left(extract-from-u-no(hu-val))
+      back disj-left(extract-from-u(flag-no(), hu-val))
     case yes
-      back sift bv
-        case yes
-          back disj-left(extract-from-v-yes(hv-val))
-        case no
-          back
-            call disj-right
-              make neg/absurd-of
-                bind absurd
-                  task
-                    take hp, like p
-                    like falsity
-                    back yes-ne-no(h-same(hp))
+      back diac-branch-v(bv, hv-val, h-same)
 
-# Helper running the two Diaconescu `choice` witnesses and invoking `diac-branch`.
+# Transparent choice projection over `flag-sub(py, pn)` (no local `save`, so it reduces directly to `(choice h)/val`).
+task flag-sub-val
+  head py, like hold
+  head pn, like hold
+  take s, like flag-sub(py, pn)
+  like flag
+  back s/val
+
+task diac-pick
+  head py, like hold
+  head pn, like hold
+  take h, like nonempty(flag-sub(py, pn))
+  like flag
+  back flag-sub-val(choice(h))
+
+# Under `eq : equal-hold(hold, a, b)`, `diac-pick(a, b, ha) = diac-pick(b, a, hb)` by `sift eq` + `hold` proof irrelevance.
+rule diac-pick-same
+  head a, like hold
+  head b, like hold
+  take eq
+    like equal-hold
+      like hold
+      head
+        read a
+      head
+        read b
+  take ha, like nonempty(flag-sub(a, b))
+  take hb, like nonempty(flag-sub(b, a))
+  like equal-hold
+    like flag
+    head
+      call diac-pick
+        read a
+        read b
+        read ha
+    head
+      call diac-pick
+        read b
+        read a
+        read hb
+  back sift eq
+    case refl
+      link w
+      back
+        make equal-hold/refl
+          bind c, diac-pick(ha)
+
+# Unpack `su : flag-sub(truth, p)` and `sv : flag-sub(p, truth)` directly into `diac-branch`.
+rule diac-branch-on-sub
+  head p, like hold
+  take su, like flag-sub(truth, p)
+  take sv, like flag-sub(p, truth)
+  take h-same
+    like task
+      take hp, like p
+      like equal-hold(flag, su/val, sv/val)
+  like disj(p, neg(p))
+  back diac-branch(su/val, su/holds, sv/val, sv/holds, h-same)
+
+# Helper running the two Diaconescu `choice` witnesses and invoking `diac-branch-on-sub`.
 task diac-run
   head p, like hold
   like disj(p, neg(p))
   save hu, diac-u-nonempty()
   save hv, diac-v-nonempty()
-  save su, choice(hu)
-  save sv, choice(hv)
   save h-same
     task
       take hp, like p
-      like equal-hold(flag, su/val, sv/val)
+      like equal-hold
+        like flag
+        head
+          call diac-pick
+            read truth
+            read p
+            read hu
+        head
+          call diac-pick
+            read p
+            read truth
+            read hv
       back diac-pick-same(truth-eq-of-holds(hp), hu, hv)
-  back diac-branch(su/val, su/holds, sv/val, sv/holds, h-same)
+  back diac-branch-on-sub(choice(hu), choice(hv), h-same)
 
 # DIACONESCU'S THEOREM (`Classical.em`): every proposition `p : hold` satisfies `p \/ ~p`.
 # Derived purely from `{prop-ext, choice}` with zero extra axioms!

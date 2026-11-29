@@ -1,0 +1,64 @@
+# NEGATIVE CONTROL for code/set/finset.tree: false set, multiset, and finset claims MUST be refused.
+# Expected: 5 refusals.
+
+load @term/seed/number/peano
+  find natural
+  find one
+
+load @term/seed/set/finset
+  find nat-list
+  find nat-eq-flag
+  find bag-len
+  find bag-append
+  find is-nodup
+  find finset-insert
+
+task nl-empty
+  like nat-list
+  back make nl-nil
+
+task n-zero
+  like natural
+  back make zero
+
+# false: all naturals equal zero
+rule control-nat-eq-zero-always
+  seat n, like natural
+  show hold, is-equal nat-eq-flag(n, n-zero()), make yes
+  fold n
+
+# false: appending a non-empty singleton leaves length unchanged
+rule control-append-keeps-length
+  seat xs, like nat-list
+  seat a, like natural
+  show hold
+    is-equal
+      bag-len
+        bag-append
+          xs
+          make nl-cons
+            bind head, a
+            bind tail, nl-empty()
+      bag-len(xs)
+  fold xs
+
+# false: duplicate pair `[0, 0]` is nodup
+rule control-dup-pair-is-nodup
+  show hold
+    is-equal
+      is-nodup
+        make nl-cons
+          bind head, n-zero()
+          bind tail
+            make nl-cons
+              bind head, n-zero()
+              bind tail, nl-empty()
+      make yes
+
+# false: empty list has length 1
+rule control-nil-len-is-one
+  show hold, is-equal bag-len(nl-empty()), one()
+
+# false: finset-insert of `0` into empty list returns empty list
+rule control-finset-insert-drops-elem
+  show hold, is-equal finset-insert(n-zero(), nl-empty()), nl-empty()

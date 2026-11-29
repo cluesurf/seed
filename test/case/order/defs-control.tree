@@ -1,0 +1,52 @@
+# NEGATIVE CONTROL for code/order/defs.tree: false order and lattice laws MUST be refused.
+# Expected: 5 refusals.
+
+load @term/seed/atom/flag
+  find flag
+  find both
+  find either
+
+load @term/seed/order/defs
+  find flag-le
+  find double-num
+
+task ctrl-flag-no
+  like flag
+  back make no
+
+task ctrl-flag-yes
+  like flag
+  back make yes
+
+# false: top <= a for all flags
+rule control-flag-top-le-all
+  seat a, like flag
+  show hold, is-equal flag-le(ctrl-flag-yes(), a), make yes
+  fold a
+
+# false: a <= bot for all flags
+rule control-flag-all-le-bot
+  seat a, like flag
+  show hold, is-equal flag-le(a, ctrl-flag-no()), make yes
+  fold a
+
+# false: flag-le is symmetric (`flag-le(a, b) == flag-le(b, a)`)
+rule control-flag-le-symmetric
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal flag-le(a, b), flag-le(b, a)
+  fold a, b
+
+# false: x <= y implies y <= x on numbers
+rule control-num-le-symmetric
+  seat x, like number
+  seat y, like number
+  have h, is-maximum x, y
+  show hold, is-maximum y, x
+
+# false: double-num reverses order
+rule control-double-antitone
+  seat x, like number
+  seat y, like number
+  have h, is-maximum x, y
+  show hold, is-maximum double-num(y), double-num(x)

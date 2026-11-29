@@ -44,7 +44,12 @@ rule prop-ext
   head p, like hold
   head q, like hold
   take h, like iff-hold(p, q)
-  like equal-hold(hold, p, q)
+  like equal-hold
+    like hold
+    head
+      read p
+    head
+      read q
   base true
 
 # 2. Quotient soundness (Lean 4 `Quot.sound`)

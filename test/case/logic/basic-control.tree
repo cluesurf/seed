@@ -39,7 +39,19 @@ rule control-pair-swapped-eta
         bind snd, a
   fold a, b
 
-# false: fst projection equals snd projection
+task pair-fst
+  take a, like flag
+  take b, like flag
+  like flag
+  save p
+    make pair
+      bind fst, a
+      bind snd, b
+  back p/fst
+
+# false: fst projection equals second component for arbitrary flags
 rule control-pair-fst-equals-snd
-  seat p, like pair(flag, flag)
-  show hold, is-equal p/fst, p/snd
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal pair-fst(a, b), b
+  fold a, b

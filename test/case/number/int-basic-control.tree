@@ -1,0 +1,42 @@
+# NEGATIVE CONTROL for code/number/int-basic.tree: false integer laws MUST be refused.
+# Expected: 5 refusals.
+
+load @term/seed/number/integer
+  find rung
+  find negate
+  find combine
+
+load @term/seed/number/int-basic
+  find int-zero
+  find int-one
+  find int-neg-one
+  find int-sub
+  find int-mul
+
+# false: z - z == 1
+rule control-int-sub-self-is-one
+  seat z, like rung
+  show hold, is-equal int-sub(z, z), int-one()
+  fold z
+
+# false: (-1) * z == z
+rule control-neg-one-mul-is-self
+  seat z, like rung
+  show hold, is-equal int-mul(int-neg-one(), z), z
+  fold z
+
+# false: 0 - z == z
+rule control-zero-sub-is-self
+  seat z, like rung
+  show hold, is-equal int-sub(int-zero(), z), z
+  fold z
+
+# false: 1 * z == 0
+rule control-one-mul-is-zero
+  seat z, like rung
+  show hold, is-equal int-mul(int-one(), z), int-zero()
+  fold z
+
+# false: (-1) * (-1) == -1
+rule control-neg-times-neg-is-neg
+  show hold, is-equal int-mul(int-neg-one(), int-neg-one()), int-neg-one()

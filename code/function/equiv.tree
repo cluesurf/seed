@@ -42,6 +42,27 @@ task comp-fn
   like c
   back g(f(x))
 
+task compose
+  head a
+  head b
+  head c
+  take g
+    like task
+      take y, like b
+      like c
+  take f
+    like task
+      take x, like a
+      like b
+  like task
+    take x, like a
+    like c
+  back
+    task
+      take x, like a
+      like c
+      back g(f(x))
+
 rule id-comp-left
   head a
   head b
@@ -50,7 +71,16 @@ rule id-comp-left
       take x, like a
       like b
   take x, like a
-  like equal(b, comp-fn(id-fn, f, x), f(x))
+  like equal
+    like b
+    head
+      call id-fn
+        read b
+        call f
+          read x
+    head
+      call f
+        read x
   back equal-refl(f(x))
 
 rule comp-assoc-at
@@ -71,7 +101,34 @@ rule comp-assoc-at
       take x, like a
       like b
   take x, like a
-  like equal(d, h(g(f(x))), h(g(f(x))))
+  like equal
+    like d
+    head
+      call comp-fn
+        read a
+        read c
+        read d
+        read h
+        call compose
+          read a
+          read b
+          read c
+          read g
+          read f
+        read x
+    head
+      call comp-fn
+        read a
+        read b
+        read d
+        call compose
+          read b
+          read c
+          read d
+          read h
+          read g
+        read f
+        read x
   back equal-refl(h(g(f(x))))
 
 # ---- First-class `hold` predicates: injective, surjective, bijective ----
@@ -104,13 +161,9 @@ form surjective
     link proof
       like task
         take y, like b
-        like exists
-          head a
-          head
-            task
-              take x, like a
-              like hold
-              back equal(b, f(x), y)
+        like hold
+          find x, like a
+          like equal(b, f(x), y)
 
 form bijective
   head a
@@ -140,13 +193,15 @@ rule injective-comp
   take hg, like injective(b, c, g)
   take hf, like injective(a, b, f)
   like injective
-    head a
-    head c
+    like a
+    like c
     head
-      task
-        take x, like a
-        like c
-        back g(f(x))
+      call compose
+        read a
+        read b
+        read c
+        read g
+        read f
   back sift hg
     case inj-intro
       link pg
@@ -179,13 +234,15 @@ rule surjective-comp
   take hg, like surjective(b, c, g)
   take hf, like surjective(a, b, f)
   like surjective
-    head a
-    head c
+    like a
+    like c
     head
-      task
-        take x, like a
-        like c
-        back g(f(x))
+      call compose
+        read a
+        read b
+        read c
+        read g
+        read f
   back sift hg
     case surj-intro
       link pg
@@ -197,13 +254,9 @@ rule surjective-comp
               bind proof
                 task
                   take z, like c
-                  like exists
-                    head a
-                    head
-                      task
-                        take x, like a
-                        like hold
-                        back equal(c, g(f(x)), z)
+                  like hold
+                    find x, like a
+                    like equal(c, g(f(x)), z)
                   back sift pg(z)
                     case witness-of
                       link y
@@ -215,7 +268,18 @@ rule surjective-comp
                           back
                             make exists/witness-of
                               bind witness, x
-                              bind proof, equal-trans(g(f(x)), g(y), z, equal-cong(g, f(x), y, hx), hy)
+                              bind proof
+                                call equal-trans
+                                  g(f(x))
+                                  g(y)
+                                  z
+                                  call equal-cong
+                                    read g
+                                    call f
+                                      read x
+                                    read y
+                                    read hx
+                                  read hy
 
 # `bijective` is closed under composition.
 rule bijective-comp
@@ -233,13 +297,15 @@ rule bijective-comp
   take hg, like bijective(b, c, g)
   take hf, like bijective(a, b, f)
   like bijective
-    head a
-    head c
+    like a
+    like c
     head
-      task
-        take x, like a
-        like c
-        back g(f(x))
+      call compose
+        read a
+        read b
+        read c
+        read g
+        read f
   back sift hg
     case bij-intro
       link hg-inj
@@ -269,11 +335,25 @@ form equiv
   link left-inv
     like task
       take x, like a
-      like equal(a, inv-fun(to-fun(x)), x)
+      like equal
+        like a
+        head
+          call inv-fun
+            call to-fun
+              read x
+        head
+          read x
   link right-inv
     like task
       take y, like b
-      like equal(b, to-fun(inv-fun(y)), y)
+      like equal
+        like b
+        head
+          call to-fun
+            call inv-fun
+              read y
+        head
+          read y
 
 # Identity equivalence `a ≃ a`.
 task equiv-refl
@@ -348,24 +428,93 @@ task equiv-trans
           save h2, equal-cong(e2/to-fun, e1/to-fun(e1/inv-fun(e2/inv-fun(z))), e2/inv-fun(z), e1/right-inv(e2/inv-fun(z)))
           back equal-trans(e2/to-fun(e1/to-fun(e1/inv-fun(e2/inv-fun(z)))), e2/to-fun(e2/inv-fun(z)), z, h2, e2/right-inv(z))
 
-# Every equivalence's forward map is injective.
-rule equiv-injective
+# Pure component helpers for `equiv-injective` and `equiv-surjective` (avoiding record-field calls in proof bodies).
+rule equiv-injective-of
   head a
   head b
-  take e, like equiv(a, b)
-  like injective(a, b, e/to-fun)
+  take f
+    like task
+      take x, like a
+      like b
+  take g
+    like task
+      take y, like b
+      like a
+  take left-inv
+    like task
+      take x, like a
+      like equal
+        like a
+        head
+          call g
+            call f
+              read x
+        head
+          read x
+  like injective(a, b, f)
   back
     make injective/inj-intro
       bind proof
         task
           take x, like a
           take y, like a
-          take h, like equal(b, e/to-fun(x), e/to-fun(y))
+          take h, like equal(b, f(x), f(y))
           like equal(a, x, y)
-          save h1, equal-symm(e/inv-fun(e/to-fun(x)), x, e/left-inv(x))
-          save h2, equal-cong(e/inv-fun, e/to-fun(x), e/to-fun(y), h)
-          save h3, equal-trans(e/inv-fun(e/to-fun(x)), e/inv-fun(e/to-fun(y)), y, h2, e/left-inv(y))
-          back equal-trans(x, e/inv-fun(e/to-fun(x)), y, h1, h3)
+          save h1, equal-symm(g(f(x)), x, left-inv(x))
+          save h2
+            call equal-cong
+              read g
+              call f
+                read x
+              call f
+                read y
+              read h
+          save h3, equal-trans(g(f(x)), g(f(y)), y, h2, left-inv(y))
+          back equal-trans(x, g(f(x)), y, h1, h3)
+
+rule equiv-surjective-of
+  head a
+  head b
+  take f
+    like task
+      take x, like a
+      like b
+  take g
+    like task
+      take y, like b
+      like a
+  take right-inv
+    like task
+      take y, like b
+      like equal
+        like b
+        head
+          call f
+            call g
+              read y
+        head
+          read y
+  like surjective(a, b, f)
+  back
+    make surjective/surj-intro
+      bind proof
+        task
+          take y, like b
+          like hold
+            find x, like a
+            like equal(b, f(x), y)
+          back
+            make exists/witness-of
+              bind witness, g(y)
+              bind proof, right-inv(y)
+
+# Every equivalence's forward map is injective.
+rule equiv-injective
+  head a
+  head b
+  take e, like equiv(a, b)
+  like injective(a, b, e/to-fun)
+  back equiv-injective-of(e/to-fun, e/inv-fun, e/left-inv)
 
 # Every equivalence's forward map is surjective.
 rule equiv-surjective
@@ -373,22 +522,7 @@ rule equiv-surjective
   head b
   take e, like equiv(a, b)
   like surjective(a, b, e/to-fun)
-  back
-    make surjective/surj-intro
-      bind proof
-        task
-          take y, like b
-          like exists
-            head a
-            head
-              task
-                take x, like a
-                like hold
-                back equal(b, e/to-fun(x), y)
-          back
-            make exists/witness-of
-              bind witness, e/inv-fun(y)
-              bind proof, e/right-inv(y)
+  back equiv-surjective-of(e/to-fun, e/inv-fun, e/right-inv)
 
 # Every equivalence's forward map is bijective.
 rule equiv-bijective
@@ -406,5 +540,16 @@ rule equiv-symm-symm
   head a
   head b
   take e, like equiv(a, b)
-  like equal(equiv(a, b), equiv-symm(equiv-symm(e)), e)
+  like equal
+    like equiv(a, b)
+    head
+      call equiv-symm
+        read b
+        read a
+        call equiv-symm
+          read a
+          read b
+          read e
+    head
+      read e
   back equal-refl(e)

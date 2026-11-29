@@ -1,0 +1,295 @@
+# Foundational natural-number arithmetic, order, simplification, and well-founded `gcd` for `@term/seed`
+# (Mathlib4 `Mathlib.Data.Nat.Basic`).
+#
+# Reuses canonical `natural`, `plus`, `times`, `power` from `@term/seed/number/peano`.
+# Adds predecessor, truncated subtraction (`monus`), decidable order (`nat-le`, `nat-lt`), `nat-max`, `nat-min`,
+# `mark simp` rewrites, injectivity/disjointness of `succ`, left cancellation of `plus`, and well-founded `down`
+# Euclidean `nat-gcd`.
+
+load @term/seed/atom/flag
+  find flag
+
+load @term/seed/number/peano
+  find natural
+  find plus
+  find times
+  find one
+  find two
+  find plus-zero-left-is-identity
+  find plus-zero-right-is-identity
+  find plus-succ-steps-out
+  find plus-succ-right-steps-out
+  find plus-is-associative
+  find plus-is-commutative
+  find times-zero-left-is-zero
+  find times-zero-right-is-zero
+  find times-one-left-is-identity
+  find times-one-right-is-identity
+  find times-is-associative
+  find times-is-commutative
+
+load @term/seed/axiom/base
+  find equal-hold
+
+load @term/seed/logic/core
+  find truth
+  find falsity
+  find neg
+  find truth-intro
+
+# ---- Constructors & elementary operations ----
+
+task nat-zero
+  like natural
+  back make zero
+
+task nat-succ
+  take n, like natural
+  like natural
+  back
+    make succ
+      bind prior, n
+
+task nat-pred
+  take n, like natural
+  like natural
+  sift n
+    case zero
+      back make zero
+    case succ
+      link prior
+      back prior
+
+# Truncated subtraction: `0 - b = 0`, `a - 0 = a`, `(succ a) - (succ b) = a - b`.
+task nat-monus
+  take a, like natural
+  take b, like natural
+  like natural
+  sift a
+    case zero
+      back make zero
+    case succ
+      link pa
+      sift b
+        case zero
+          back nat-succ(pa)
+        case succ
+          link pb
+          back nat-monus(pa, pb)
+
+# Decidable order `a <= b` on canonical Peano naturals.
+task nat-le
+  take a, like natural
+  take b, like natural
+  like flag
+  sift a
+    case zero
+      back make yes
+    case succ
+      link pa
+      sift b
+        case zero
+          back make no
+        case succ
+          link pb
+          back nat-le(pa, pb)
+
+# Strict order `a < b` defined as `succ a <= b`.
+task nat-lt
+  take a, like natural
+  take b, like natural
+  like flag
+  back nat-le(nat-succ(a), b)
+
+task nat-max
+  take a, like natural
+  take b, like natural
+  like natural
+  sift nat-le(a, b)
+    case yes
+      back b
+    case no
+      back a
+
+task nat-min
+  take a, like natural
+  take b, like natural
+  like natural
+  sift nat-le(a, b)
+    case yes
+      back a
+    case no
+      back b
+
+# ---- `mark simp` identities ----
+
+rule nat-pred-zero
+  mark simp
+  show hold, is-equal nat-pred(nat-zero()), nat-zero()
+  calm hold
+
+rule nat-pred-succ
+  mark simp
+  seat n, like natural
+  show hold, is-equal nat-pred(nat-succ(n)), n
+  calm hold
+
+rule nat-monus-zero-left
+  mark simp
+  seat n, like natural
+  show hold, is-equal nat-monus(nat-zero(), n), nat-zero()
+  calm hold
+
+rule nat-monus-zero-right
+  mark simp
+  seat n, like natural
+  show hold, is-equal nat-monus(n, nat-zero()), n
+  fold n
+
+rule nat-monus-self
+  mark simp
+  seat n, like natural
+  show hold, is-equal nat-monus(n, n), nat-zero()
+  fold n
+
+rule nat-plus-zero-r
+  mark simp
+  seat n, like natural
+  show hold, is-equal plus(n, nat-zero()), n
+  cite plus-zero-right-is-identity
+
+rule nat-times-zero-r
+  mark simp
+  seat n, like natural
+  show hold, is-equal times(n, nat-zero()), nat-zero()
+  cite times-zero-right-is-zero
+
+rule nat-times-one-r
+  mark simp
+  seat n, like natural
+  show hold, is-equal times(n, one()), n
+  cite times-one-right-is-identity
+
+# Simplification smoke check using `melt` over `@[simp]` rules.
+rule nat-simp-nested-zero
+  seat n, like natural
+  show hold, is-equal plus(nat-monus(n, nat-zero()), nat-zero()), n
+  melt
+
+# ---- Peano injectivity, disjointness, and cancellation ----
+
+rule equal-hold-cong-nat
+  take f
+    like task
+      take x, like natural
+      like natural
+  take x, like natural
+  take y, like natural
+  take h, like equal-hold(natural, x, y)
+  like equal-hold(natural, f(x), f(y))
+  back sift h
+    case refl
+      link c
+      back
+        make equal-hold/refl
+          bind c, f(c)
+
+rule nat-succ-inj
+  take a, like natural
+  take b, like natural
+  take h, like equal-hold(natural, nat-succ(a), nat-succ(b))
+  like equal-hold(natural, a, b)
+  back equal-hold-cong-nat(nat-pred, nat-succ(a), nat-succ(b), h)
+
+task nat-is-zero-prop
+  take n, like natural
+  like hold
+  sift n
+    case zero
+      back truth
+    case succ
+      link prior
+      back falsity
+
+rule nat-zero-eq-to-prop
+  take a, like natural
+  take b, like natural
+  take h, like equal-hold(natural, a, b)
+  take ha, like nat-is-zero-prop(a)
+  like nat-is-zero-prop(b)
+  back sift h
+    case refl
+      link c
+      back ha
+
+rule nat-zero-ne-succ
+  take n, like natural
+  take h, like equal-hold(natural, nat-zero(), nat-succ(n))
+  like falsity
+  back nat-zero-eq-to-prop(nat-zero(), nat-succ(n), h, truth-intro())
+
+# ---- Order laws on `nat-le`, `nat-max`, `nat-min` ----
+
+rule nat-zero-le
+  seat n, like natural
+  show hold, is-equal nat-le(nat-zero(), n), make yes
+  calm hold
+
+rule nat-le-refl
+  seat n, like natural
+  show hold, is-equal nat-le(n, n), make yes
+  fold n
+
+rule nat-le-succ-self
+  seat n, like natural
+  show hold, is-equal nat-le(n, nat-succ(n)), make yes
+  fold n
+
+rule nat-lt-irrefl
+  seat n, like natural
+  show hold, is-equal nat-lt(n, n), make no
+  fold n
+
+rule nat-max-idem
+  seat n, like natural
+  show hold, is-equal nat-max(n, n), n
+  cite nat-le-refl
+  calm hold
+
+rule nat-min-idem
+  seat n, like natural
+  show hold, is-equal nat-min(n, n), n
+  cite nat-le-refl
+  calm hold
+
+# ---- Well-founded `down` Euclidean `nat-gcd` & monotonicity ----
+
+task nat-gcd
+  take a, like number
+  take b, like number
+  like number
+  have is-minimum(a, 0)
+  have is-minimum(b, 0)
+  down b
+  fork test, is-maximum(b, 0)
+    hold
+      back a
+  back nat-gcd(b, modulo(a, b))
+
+rule nat-plus-zero-both
+  seat n, like natural
+  show hold, is-equal plus(nat-zero(), plus(n, nat-zero())), n
+  melt
+
+task nat-shift
+  take x, like number
+  like number
+  back add(x, 1)
+
+rule nat-shift-mono
+  mark mono
+  seat x, like number
+  seat y, like number
+  have h, is-maximum(x, y)
+  show hold, is-maximum nat-shift(x), nat-shift(y)
+  calm hold

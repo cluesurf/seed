@@ -1,0 +1,44 @@
+# NEGATIVE CONTROL for code/number/nat-basic.tree: false natural-number laws MUST be refused.
+# Expected: 5 refusals.
+
+load @term/seed/number/peano
+  find natural
+  find plus
+  find one
+
+load @term/seed/number/nat-basic
+  find nat-zero
+  find nat-succ
+  find nat-pred
+  find nat-monus
+  find nat-le
+  find nat-lt
+  find nat-gcd
+
+# false: succ(n) == n
+rule control-succ-equals-self
+  seat n, like natural
+  show hold, is-equal nat-succ(n), n
+  fold n
+
+# false: pred(succ(n)) == succ(n)
+rule control-pred-succ-is-succ
+  seat n, like natural
+  show hold, is-equal nat-pred(nat-succ(n)), nat-succ(n)
+  fold n
+
+# false: n - n == 1
+rule control-monus-self-is-one
+  seat n, like natural
+  show hold, is-equal nat-monus(n, n), one()
+  fold n
+
+# false: n < n holds
+rule control-lt-is-reflexive
+  seat n, like natural
+  show hold, is-equal nat-lt(n, n), make yes
+  fold n
+
+# false: gcd(48, 18) == 12
+rule control-gcd-wrong-value
+  show hold, is-equal nat-gcd(48, 18), 12
