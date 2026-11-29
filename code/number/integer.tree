@@ -6,10 +6,8 @@
 # Successor / predecessor and addition need case analysis on a constructor's FIELD (a sub-term split beyond `fold z`,
 # which only splits the top constructor), so they await a field-case tactic; negation needs no such split.
 
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 form rung
   case negsucc

@@ -1,0 +1,749 @@
+# Foundational constructive and classical logic for `@term/seed` (Mathlib4 `Mathlib.Basic.Logic.Basic`).
+#
+# Reuses `@term/seed/logic/core` (`truth`, `falsity`, `conj`, `disj`, `exists`, `neg`, `iff`, `equal`) and
+# `@term/seed/axiom/base` (`prop-ext`, `quotient-sound`, `choice`, `nonempty`).
+#
+# Every constructive theorem below is 100% axiom-free. Classical logic (`excluded-middle`, `double-neg-elim`,
+# `by-contradiction`, `de-morgan-not-and`, `imp-iff-not-or`) is DERIVED from first principles via Diaconescu's
+# theorem using only the three standard Mathlib4 axioms `{prop-ext, quotient-sound, choice}` — zero extra axioms.
+
+load @term/seed/atom/flag
+  find flag
+
+load @term/seed/axiom/base
+  find equal-hold
+  find iff-hold
+  find nonempty
+  find prop-ext
+  find quotient-sound
+  find choice
+  find nonempty-of
+
+load @term/seed/logic/core
+  find truth
+  find falsity
+  find conj
+  find disj
+  find exists
+  find neg
+  find iff
+  find equal
+  find truth-intro
+  find falsity-elim
+  find falsity-elim-hold
+  find conj-intro
+  find conj-left
+  find conj-right
+  find conj-symm
+  find disj-left
+  find disj-right
+  find disj-symm
+  find disj-elim
+  find neg-elim
+  find iff-mp
+  find iff-mpr
+  find iff-symm
+  find equal-refl
+  find equal-symm
+  find equal-cong
+
+# ---- Implication & negation (constructive, axiom-free) ----
+
+rule imp-refl
+  head p, like hold
+  take hp, like p
+  like p
+  back hp
+
+rule imp-trans
+  head p, like hold
+  head q, like hold
+  head r, like hold
+  take f
+    like task
+      take hp, like p
+      like q
+  take g
+    like task
+      take hq, like q
+      like r
+  take hp, like p
+  like r
+  back g(f(hp))
+
+rule absurd-hold
+  head p, like hold
+  head q, like hold
+  take hp, like p
+  take hnp, like neg(p)
+  like q
+  back falsity-elim-hold(q, neg-elim(p, hnp, hp))
+
+rule neg-intro
+  head p, like hold
+  take f
+    like task
+      take hp, like p
+      like falsity
+  like neg(p)
+  back
+    make neg/absurd-of
+      bind absurd, f
+
+rule double-neg-intro
+  head p, like hold
+  take hp, like p
+  like neg(neg(p))
+  back
+    make neg/absurd-of
+      bind absurd
+        task
+          take hnp, like neg(p)
+          like falsity
+          back neg-elim(p, hnp, hp)
+
+rule contrapositive
+  head p, like hold
+  head q, like hold
+  take f
+    like task
+      take hp, like p
+      like q
+  take hnq, like neg(q)
+  like neg(p)
+  back
+    make neg/absurd-of
+      bind absurd
+        task
+          take hp, like p
+          like falsity
+          back neg-elim(q, hnq, f(hp))
+
+rule not-false
+  like neg(falsity)
+  back
+    make neg/absurd-of
+      bind absurd
+        task
+          take h, like falsity
+          like falsity
+          back h
+
+# ---- Conjunction & disjunction algebra (constructive, axiom-free) ----
+
+rule conj-assoc-mp
+  head p, like hold
+  head q, like hold
+  head r, like hold
+  take h, like conj(conj(p, q), r)
+  like conj(p, conj(q, r))
+  back conj-intro(p, conj(q, r), conj-left(p, q, conj-left(conj(p, q), r, h)), conj-intro(q, r, conj-right(p, q, conj-left(conj(p, q), r, h)), conj-right(conj(p, q), r, h)))
+
+rule conj-assoc-mpr
+  head p, like hold
+  head q, like hold
+  head r, like hold
+  take h, like conj(p, conj(q, r))
+  like conj(conj(p, q), r)
+  back conj-intro(conj(p, q), r, conj-intro(p, q, conj-left(p, conj(q, r), h), conj-left(q, r, conj-right(p, conj(q, r), h))), conj-right(q, r, conj-right(p, conj(q, r), h)))
+
+rule conj-idemp
+  head p, like hold
+  take hp, like p
+  like conj(p, p)
+  back conj-intro(p, p, hp, hp)
+
+rule disj-assoc-mp
+  head p, like hold
+  head q, like hold
+  head r, like hold
+  take h, like disj(disj(p, q), r)
+  like disj(p, disj(q, r))
+  back sift h
+    case left
+      link hpq
+      back sift hpq
+        case left
+          link hp
+          back disj-left(p, disj(q, r), hp)
+        case right
+          link hq
+          back disj-right(p, disj(q, r), disj-left(q, r, hq))
+    case right
+      link hr
+      back disj-right(p, disj(q, r), disj-right(q, r, hr))
+
+rule disj-idemp
+  head p, like hold
+  take h, like disj(p, p)
+  like p
+  back sift h
+    case left
+      link hp
+      back hp
+    case right
+      link hp
+      back hp
+
+rule de-morgan-not-or-mp
+  head p, like hold
+  head q, like hold
+  take h, like neg(disj(p, q))
+  like conj(neg(p), neg(q))
+  save hnp
+    make neg/absurd-of
+      bind absurd
+        task
+          take hp, like p
+          like falsity
+          back neg-elim(disj(p, q), h, disj-left(p, q, hp))
+  save hnq
+    make neg/absurd-of
+      bind absurd
+        task
+          take hq, like q
+          like falsity
+          back neg-elim(disj(p, q), h, disj-right(p, q, hq))
+  back conj-intro(neg(p), neg(q), hnp, hnq)
+
+rule de-morgan-not-or-mpr
+  head p, like hold
+  head q, like hold
+  take h, like conj(neg(p), neg(q))
+  like neg(disj(p, q))
+  back
+    make neg/absurd-of
+      bind absurd
+        task
+          take hpq, like disj(p, q)
+          like falsity
+          back sift hpq
+            case left
+              link hp
+              back neg-elim(p, conj-left(neg(p), neg(q), h), hp)
+            case right
+              link hq
+              back neg-elim(q, conj-right(neg(p), neg(q), h), hq)
+
+# ---- Biconditional & equality transport (constructive, axiom-free) ----
+
+rule iff-refl
+  head p, like hold
+  like iff(p, p)
+  back
+    make iff/iff-of
+      bind mp
+        task
+          take hp, like p
+          like p
+          back hp
+      bind mpr
+        task
+          take hp, like p
+          like p
+          back hp
+
+rule iff-trans
+  head p, like hold
+  head q, like hold
+  head r, like hold
+  take h1, like iff(p, q)
+  take h2, like iff(q, r)
+  like iff(p, r)
+  back
+    make iff/iff-of
+      bind mp
+        task
+          take hp, like p
+          like r
+          back iff-mp(q, r, h2, iff-mp(p, q, h1, hp))
+      bind mpr
+        task
+          take hr, like r
+          like p
+          back iff-mpr(p, q, h1, iff-mpr(q, r, h2, hr))
+
+rule equal-trans
+  head a
+  take x, like a
+  take y, like a
+  take z, like a
+  take h1, like equal(a, x, y)
+  take h2, like equal(a, y, z)
+  like equal(a, x, z)
+  back sift h1
+    case refl
+      link c
+      back h2
+
+rule equal-subst
+  head a
+  take p
+    like task
+      take x, like a
+      like hold
+  take x, like a
+  take y, like a
+  take h, like equal(a, x, y)
+  take hx, like p(x)
+  like p(y)
+  back sift h
+    case refl
+      link c
+      back hx
+
+rule equal-hold-symm
+  head a
+  take x, like a
+  take y, like a
+  take h, like equal-hold(a, x, y)
+  like equal-hold(a, y, x)
+  back sift h
+    case refl
+      link c
+      back
+        make equal-hold/refl
+          bind c, c
+
+rule equal-hold-trans
+  head a
+  take x, like a
+  take y, like a
+  take z, like a
+  take h1, like equal-hold(a, x, y)
+  take h2, like equal-hold(a, y, z)
+  like equal-hold(a, x, z)
+  back sift h1
+    case refl
+      link c
+      back h2
+
+rule equal-hold-subst
+  head a
+  take p
+    like task
+      take x, like a
+      like hold
+  take x, like a
+  take y, like a
+  take h, like equal-hold(a, x, y)
+  take hx, like p(x)
+  like p(y)
+  back sift h
+    case refl
+      link c
+      back hx
+
+rule equal-to-hold
+  head a
+  take x, like a
+  take y, like a
+  take h, like equal(a, x, y)
+  like equal-hold(a, x, y)
+  back sift h
+    case refl
+      link c
+      back
+        make equal-hold/refl
+          bind c, c
+
+rule hold-to-equal
+  head a
+  take x, like a
+  take y, like a
+  take h, like equal-hold(a, x, y)
+  like equal(a, x, y)
+  back sift h
+    case refl
+      link c
+      back
+        make equal/refl
+          bind c, c
+
+# ---- Core algebraic data types: option, either-sum, pair (with definitional eta) ----
+
+form maybe
+  head a
+  case none
+  case some
+    link val, like a
+
+form either-sum
+  head a
+  head b
+  case in-left
+    link left, like a
+  case in-right
+    link right, like b
+
+form pair
+  head a
+  head b
+  mark ext
+  mark simp
+  link fst, like a
+  link snd, like b
+
+rule pair-eta
+  head a
+  head b
+  take p, like pair(a, b)
+  like equal
+    like pair(a, b)
+    head
+      read p
+    head
+      make pair
+        bind fst, p/fst
+        bind snd, p/snd
+  back
+    make equal/refl
+      bind c, p
+
+# ---- Classical Logic via Diaconescu's Theorem (`{prop-ext, quotient-sound, choice}`) ----
+
+# Pointwise equality relation on functions, powering `funext-hold` via `quotient-sound`.
+form pointwise-eq
+  head a
+  head b
+  head f
+    like task
+      take x, like a
+      like b
+  head g
+    like task
+      take x, like a
+      like b
+  mark hold
+  case pw-intro
+    link at
+      like task
+        take x, like a
+        like equal-hold(b, f(x), g(x))
+
+rule funext-hold
+  head a
+  head b
+  take f
+    like task
+      take x, like a
+      like b
+  take g
+    like task
+      take x, like a
+      like b
+  take h
+    like task
+      take x, like a
+      like equal-hold(b, f(x), g(x))
+  like equal-hold
+    like task
+      take x, like a
+      like b
+    head
+      read f
+    head
+      read g
+  save r
+    task
+      take u
+        like task
+          take x, like a
+          like b
+      take v
+        like task
+          take x, like a
+          like b
+      like hold
+      back pointwise-eq(a, b, u, v)
+  save mk
+    task
+      take u
+        like task
+          take x, like a
+          like b
+      like task
+        take x, like a
+        like b
+      back u
+  save hp
+    make pointwise-eq/pw-intro
+      bind at, h
+  back
+    call quotient-sound
+      head
+        like task
+          take x, like a
+          like b
+      head
+        like task
+          take x, like a
+          like b
+      read r
+      read mk
+      read f
+      read g
+      read hp
+
+# Helper: `yes != no` in `flag`.
+task flag-is-yes
+  take b, like flag
+  like hold
+  sift b
+    case yes
+      back truth
+    case no
+      back falsity
+
+rule yes-ne-no
+  take h, like equal-hold(flag, make yes, make no)
+  like falsity
+  back equal-hold-subst(flag, flag-is-yes, make yes, make no, h, truth-intro())
+
+rule no-ne-yes
+  take h, like equal-hold(flag, make no, make yes)
+  like falsity
+  back yes-ne-no(equal-hold-symm(flag, make no, make yes, h))
+
+# Subtype of `flag` satisfying predicate `q : flag -> hold`.
+form flag-sub
+  head q
+    like task
+      take b, like flag
+      like hold
+  link val, like flag
+  link holds, like q(val)
+
+task diac-u-pred
+  take p, like hold
+  like task
+    take b, like flag
+    like hold
+  back
+    task
+      take b, like flag
+      like hold
+      back disj(equal-hold(flag, b, make yes), p)
+
+task diac-v-pred
+  take p, like hold
+  like task
+    take b, like flag
+    like hold
+  back
+    task
+      take b, like flag
+      like hold
+      back disj(equal-hold(flag, b, make no), p)
+
+task diac-u-nonempty
+  take p, like hold
+  like nonempty(flag-sub(diac-u-pred(p)))
+  save eq-yes
+    make equal-hold/refl
+      bind c, make yes
+  save w
+    make flag-sub
+      bind val, make yes
+      bind holds, disj-left(equal-hold(flag, make yes, make yes), p, eq-yes)
+  back nonempty-of(flag-sub(diac-u-pred(p)), w)
+
+task diac-v-nonempty
+  take p, like hold
+  like nonempty(flag-sub(diac-v-pred(p)))
+  save eq-no
+    make equal-hold/refl
+      bind c, make no
+  save w
+    make flag-sub
+      bind val, make no
+      bind holds, disj-left(equal-hold(flag, make no, make no), p, eq-no)
+  back nonempty-of(flag-sub(diac-v-pred(p)), w)
+
+task diac-pick
+  take q
+    like task
+      take b, like flag
+      like hold
+  take hq, like nonempty(flag-sub(q))
+  like flag
+  save s, choice(flag-sub(q), hq)
+  back s/val
+
+# Proof irrelevance on `nonempty(flag-sub(q))` makes `diac-pick` respect equality of predicates `q1 = q2`.
+rule diac-pick-cong
+  take q1
+    like task
+      take b, like flag
+      like hold
+  take q2
+    like task
+      take b, like flag
+      like hold
+  take eq
+    like equal-hold
+      like task
+        take b, like flag
+        like hold
+      head
+        read q1
+      head
+        read q2
+  take h1, like nonempty(flag-sub(q1))
+  take h2, like nonempty(flag-sub(q2))
+  like equal-hold(flag, diac-pick(q1, h1), diac-pick(q2, h2))
+  back sift eq
+    case refl
+      link w
+      back
+        make equal-hold/refl
+          bind c, diac-pick(w, h1)
+
+# Under `hp : p`, the two predicates `diac-u-pred(p)` and `diac-v-pred(p)` are equal by `prop-ext` + `funext-hold`.
+rule diac-pred-eq
+  take p, like hold
+  take hp, like p
+  like equal-hold
+    like task
+      take b, like flag
+      like hold
+    head
+      call diac-u-pred
+        read p
+    head
+      call diac-v-pred
+        read p
+  save hpw
+    task
+      take b, like flag
+      like equal-hold(hold, disj(equal-hold(flag, b, make yes), p), disj(equal-hold(flag, b, make no), p))
+      save hiff
+        make iff-hold/intro
+          bind mp
+            task
+              take hu, like disj(equal-hold(flag, b, make yes), p)
+              like disj(equal-hold(flag, b, make no), p)
+              back disj-right(equal-hold(flag, b, make no), p, hp)
+          bind mpr
+            task
+              take hv, like disj(equal-hold(flag, b, make no), p)
+              like disj(equal-hold(flag, b, make yes), p)
+              back disj-right(equal-hold(flag, b, make yes), p, hp)
+      back prop-ext(disj(equal-hold(flag, b, make yes), p), disj(equal-hold(flag, b, make no), p), hiff)
+  back funext-hold(flag, hold, diac-u-pred(p), diac-v-pred(p), hpw)
+
+# Case split on the two chosen flags `bu` and `bv` to discharge `p \/ ~p`.
+rule diac-branch
+  take p, like hold
+  take bu, like flag
+  take hu-val, like disj(equal-hold(flag, bu, make yes), p)
+  take bv, like flag
+  take hv-val, like disj(equal-hold(flag, bv, make no), p)
+  take h-same
+    like task
+      take hp, like p
+      like equal-hold(flag, bu, bv)
+  like disj(p, neg(p))
+  back sift bu
+    case no
+      back sift hu-val
+        case left
+          link eq
+          back falsity-elim-hold(disj(p, neg(p)), no-ne-yes(eq))
+        case right
+          link hp
+          back disj-left(p, neg(p), hp)
+    case yes
+      back sift bv
+        case yes
+          back sift hv-val
+            case left
+              link eq
+              back falsity-elim-hold(disj(p, neg(p)), yes-ne-no(eq))
+            case right
+              link hp
+              back disj-left(p, neg(p), hp)
+        case no
+          save hnp
+            make neg/absurd-of
+              bind absurd
+                task
+                  take hp, like p
+                  like falsity
+                  back yes-ne-no(h-same(hp))
+          back disj-right(p, neg(p), hnp)
+
+# DIACONESCU'S THEOREM (`Classical.em`): every proposition `p : hold` satisfies `p \/ ~p`.
+# Derived purely from `{prop-ext, quotient-sound, choice}` with zero extra axioms!
+rule excluded-middle
+  head p, like hold
+  like disj(p, neg(p))
+  save su, choice(flag-sub(diac-u-pred(p)), diac-u-nonempty(p))
+  save sv, choice(flag-sub(diac-v-pred(p)), diac-v-nonempty(p))
+  save h-same
+    task
+      take hp, like p
+      like equal-hold(flag, su/val, sv/val)
+      back diac-pick-cong(diac-u-pred(p), diac-v-pred(p), diac-pred-eq(p, hp), diac-u-nonempty(p), diac-v-nonempty(p))
+  back diac-branch(p, su/val, su/holds, sv/val, sv/holds, h-same)
+
+# Classical double negation elimination (`~~p -> p`).
+rule double-neg-elim
+  head p, like hold
+  take hnnp, like neg(neg(p))
+  like p
+  back sift excluded-middle(p)
+    case left
+      link hp
+      back hp
+    case right
+      link hnp
+      back falsity-elim-hold(p, neg-elim(neg(p), hnnp, hnp))
+
+# Proof by contradiction (`(~p -> falsity) -> p`).
+rule by-contradiction
+  head p, like hold
+  take h
+    like task
+      take hnp, like neg(p)
+      like falsity
+  like p
+  back double-neg-elim(p, neg-intro(neg(p), h))
+
+# Classical De Morgan law: `~(p /\ q) -> ~p \/ ~q`.
+rule de-morgan-not-and
+  head p, like hold
+  head q, like hold
+  take h, like neg(conj(p, q))
+  like disj(neg(p), neg(q))
+  back sift excluded-middle(p)
+    case left
+      link hp
+      save hnq
+        make neg/absurd-of
+          bind absurd
+            task
+              take hq, like q
+              like falsity
+              back neg-elim(conj(p, q), h, conj-intro(p, q, hp, hq))
+      back disj-right(neg(p), neg(q), hnq)
+    case right
+      link hnp
+      back disj-left(neg(p), neg(q), hnp)
+
+# Classical implication as disjunction: `(p -> q) -> (~p \/ q)`.
+rule imp-to-not-or
+  head p, like hold
+  head q, like hold
+  take f
+    like task
+      take hp, like p
+      like q
+  like disj(neg(p), q)
+  back sift excluded-middle(p)
+    case left
+      link hp
+      back disj-right(neg(p), q, f(hp))
+    case right
+      link hnp
+      back disj-left(neg(p), q, hnp)

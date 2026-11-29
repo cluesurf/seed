@@ -32,8 +32,10 @@
 load @term/seed/atom/flag
   find flag
 
-load @term/seed/number/integer
+load @term/seed/number/peano
   find natural
+
+load @term/seed/number/integer
   find rung
   find from-natural
   find negate

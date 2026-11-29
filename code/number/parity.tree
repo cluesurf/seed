@@ -4,6 +4,9 @@
 # a double is even, its successor is odd -- are proved by induction, chaining the parity and addition step lemmas and
 # the involution `flip (flip b) = b`.
 
+load @term/seed/number/peano
+  find natural
+
 form bit
   case off
   case on
@@ -18,11 +21,6 @@ task flip
     case on
       send back
         make off
-
-form natural
-  case zero
-  case succ
-    link prior, like natural
 
 task plus
   take a, like natural

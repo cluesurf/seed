@@ -8,10 +8,8 @@
 # makes consecutive Fibonacci convergents best approximations.
 
 # A natural number, zero or a successor.
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # Addition, to sum consecutive convergent numerators.
 task plus

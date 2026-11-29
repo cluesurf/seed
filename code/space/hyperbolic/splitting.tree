@@ -22,10 +22,8 @@ load @term/seed/atom/flag
   find both
 
 # A natural number, the population counts and Fibonacci values.
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # Addition by recursion on the first argument.
 task plus

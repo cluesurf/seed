@@ -9,10 +9,8 @@
 # facts, so the growth rate is a determined algebraic number.
 
 # A natural number, zero or a successor.
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # Addition, to sum the two previous Lucas numbers.
 task plus

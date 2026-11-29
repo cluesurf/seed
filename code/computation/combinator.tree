@@ -11,6 +11,9 @@
 # TWO constants S and K to be complete. This file proves S K K a = a by direct computation, alongside the I and K rules,
 # and shows the church booleans (true = K, false = K I) selecting correctly, the smallest program the calculus can run.
 
+load @term/seed/number/peano
+  find natural
+
 # A combinator term: one of the three constants, or an application of one term to another (a binary tree).
 form term
   case s
@@ -19,12 +22,6 @@ form term
   case app
     link left, like term
     link right, like term
-
-# A natural number, used as the reduction fuel: zero, or the successor of a natural.
-form natural
-  case zero
-  case succ
-    link prior, like natural
 
 # ONE leftmost-outermost head reduction step. It walks down the left spine of an application to find the head constant,
 # then fires the matching rule once the constant has enough arguments: I needs one, K needs two, S needs three. A constant

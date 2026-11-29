@@ -5,6 +5,9 @@
 # the field names colliding. This is the order the type-systems plan calls the arrow of time: the one-way order the
 # naturals carry. Reflexivity and idempotence are proved by induction; the step and absorber laws are definitional.
 
+load @term/seed/number/peano
+  find natural
+
 form bit
   case off
   case on
@@ -21,11 +24,6 @@ task some
     case on
       send back
         make on
-
-form natural
-  case zero
-  case succ
-    link prior, like natural
 
 # at-most a b = on iff a <= b. Recurses on BOTH arguments (the field-rename binding lets the nested match name each
 # predecessor without collision), so it is the recursive order of the elementary number theory libraries.

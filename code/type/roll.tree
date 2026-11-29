@@ -6,10 +6,8 @@
 # The recursions descend on the matched tail, so they are verified terminating and the kernel unfolds them transparently.
 
 # A natural number: zero, or the successor of a natural.
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # Addition by recursion on the first argument, needed to state the length homomorphism below.
 task plus

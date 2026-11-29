@@ -6,10 +6,8 @@
 # {5,3,4}, the 4D substrate {3,4,3,4} whose cell is the 24-cell {3,4,3} and whose cusp is our 3D space, and a 5D case.
 # These are the four dimensions the substrate theory spans, two through five, where regular hyperbolic honeycombs live.
 
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # A Schlafli symbol: an ordered list of entries (each a polygon/cell size), nil or an entry consed onto the rest.
 form tiling

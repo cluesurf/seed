@@ -18,10 +18,8 @@
 # kernel and discharges by induction (`fold`) or definitional computation (`calm hold`). False laws are refuted (`calm miss`).
 
 # A natural number: the highest-weight label n, and the count of rungs on the ladder. Zero, or the successor of a natural.
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # Addition of naturals by recursion on the first argument, the dimension-counting arithmetic. 0 + b = b, (succ a) + b =
 # succ (a + b). The recursion descends on the matched predecessor, so the kernel verifies it terminating and unfolds it.

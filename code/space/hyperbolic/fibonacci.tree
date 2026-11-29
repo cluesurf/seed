@@ -7,10 +7,8 @@
 # sum, so the proof closes by rewriting modulo associativity-commutativity (AC matching): the induction hypothesis fires
 # inside a larger sum than a syntactic match could reach.
 
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 task plus
   take a, like natural

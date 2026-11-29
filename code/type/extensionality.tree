@@ -6,10 +6,8 @@
 # kernel (judge.ts) showing through into form.tree, not just a value-level fact. (Pointwise equalities that are not
 # definitional are proved as `mark`-quantified value laws and lifted by funext once the surface exposes a funext tactic.)
 
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 task plus
   take a, like natural

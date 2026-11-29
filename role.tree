@@ -3,11 +3,14 @@
 # See note/project/term/mill/lean.md.
 role code
   mark lean
+  take @/code/logic/basic.tree
   take @/code/logic/boolean.tree
   take @/code/logic/propositional.tree
   take @/code/logic/soundness.tree
+  take @/code/quotient/basic.tree
   take @/code/set/base.tree
   take @/code/set/cardinal.tree
+  take @/code/function/equiv.tree
   take @/code/function/property.tree
   take @/code/relation/base.tree
   take @/code/relation/closure.tree

@@ -17,10 +17,8 @@
 # the separation, and that causal precedence is transitive and one-way, the partial order of a causal set.
 
 # The natural numbers, the coordinate magnitudes.
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # A three-way comparison result: the first is below, the same as, or above the second.
 form order

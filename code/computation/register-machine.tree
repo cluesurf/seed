@@ -6,10 +6,8 @@
 # it, so the knit on the mesh runs a register machine and is therefore universal. Here the machine's runs are checked by
 # direct computation.
 
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # The add-program's run: while the second counter is nonzero, move one unit from it to the first. Halts when the second is
 # zero, with the first holding the sum.

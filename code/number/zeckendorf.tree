@@ -16,10 +16,8 @@
 # what is proven is marked plainly below, and nothing is claimed that the kernel did not check.
 
 # A natural number: zero, or the successor of a natural.
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # A truth value used as the result of the validity scan and the equality test.
 form flag

@@ -3,10 +3,8 @@
 # as the bottom. Proving these laws certifies `max` is THE maximum on ALL naturals, not merely at sample points (the
 # strongest form of correctness, an induction theorem). Self-contained per the kernel's one-file constraint.
 
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 task max
   take a, like natural

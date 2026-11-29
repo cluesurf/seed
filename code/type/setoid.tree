@@ -12,10 +12,8 @@
 # universal (over every element), discharged by computation and by the hypothesis-discharge path that assumes each
 # antecedent on its branch.
 
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # The fingerprint. `double n` counts each step of n twice, so it separates the naturals into the same blocks equality
 # does (it is injective here), but in general a fingerprint collapses distinct inputs to one block. The relation reads

@@ -32,10 +32,8 @@
 # exact discrete surrogate, and we say so rather than fake the real-valued S.
 
 # THE NATURALS, self-contained for the support and entropy bookkeeping. Zero, or the successor of a natural.
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # Bits, the yes/no answers the purity and support checks return.
 form bit

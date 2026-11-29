@@ -5,10 +5,8 @@
 # Fibonacci numbers, the basis of FIBONACCI ADDRESSING of the hyperbolic tessellation). The ratio of consecutive terms
 # approaches the golden ratio phi, the root of x^2 = x + 1, which is also the growth rate of the heptagrid {7,3}.
 
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 task plus
   take a, like natural

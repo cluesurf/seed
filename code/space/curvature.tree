@@ -5,10 +5,8 @@
 # below, equal to, or above four. This file DEFINES that classifier on the actual naturals and PROVES the geometry of
 # representative tilings by computation. The substrate {3,4,3,4} is the four-dimensional hyperbolic case.
 
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 form curvature
   case sphere

@@ -3,10 +3,8 @@
 # the lattice (max), addition, and truncated subtraction (monus), proved by simultaneous induction on a and b. It is the
 # arithmetic content of "max is the join", and the companion `min a b = a - (a - b)` reads the same way from the meet.
 
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 task plus
   take a, like natural

@@ -22,10 +22,8 @@
 # combinator.tree's `reduce`, and it lets every law below check by the kernel reducing both sides to one normal form.
 
 # A natural number: zero, or the successor of a natural. Used for de Bruijn indices AND for reduction fuel.
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # A lambda term in de Bruijn form: a variable (an index counting enclosing lambdas), a lambda (an anonymous one-argument
 # function wrapping a body term), or an application of a function term to an argument term.

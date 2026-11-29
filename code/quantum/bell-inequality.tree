@@ -17,6 +17,9 @@
 load @term/seed/atom/flag
   find flag
 
+load @term/seed/number/peano
+  find natural
+
 # A bit, the value of a question or an answer, off or on.
 form bit
   case off
@@ -133,12 +136,6 @@ task wins
       call and-bit
         read x
         read y
-
-# The win count is a Peano natural, zero through four, counting how many of the four questions a strategy pair wins.
-form natural
-  case zero
-  case succ
-    link prior, like natural
 
 # Score one round: a win contributes one, a loss contributes zero, added on top of the running count. This folds the
 # yes / no of `wins` into the natural total.

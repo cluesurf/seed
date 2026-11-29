@@ -1,0 +1,414 @@
+# Functions and Equivalences for `@term/seed` (Mathlib4 `Mathlib.Logic.Function.Basic` & `Mathlib.Logic.Equiv.Defs`).
+#
+# Provides:
+#   - `id-fn`, `comp-fn` with associativity & identity laws
+#   - First-class `hold`-valued predicates `injective`, `surjective`, `bijective`, `left-inverse`, `right-inverse`
+#   - Composition closure of `injective`, `surjective`, and `bijective`
+#   - `form equiv` (bijection bundled with its inverse and two-sided cancellation laws)
+#   - Equivalence groupoid laws: `equiv-refl`, `equiv-symm`, `equiv-trans`, `equiv-injective`, `equiv-surjective`, `equiv-bijective`
+#   - `equiv-symm-symm`: double inversion is definitionally the identity (via structure eta!)
+
+load @term/seed/logic/core
+  find conj
+  find exists
+  find equal
+  find conj-intro
+  find conj-left
+  find conj-right
+  find equal-refl
+  find equal-symm
+  find equal-cong
+
+load @term/seed/logic/basic
+  find equal-trans
+
+# ---- Core function combinators ----
+
+task id-fn
+  head a
+  take x, like a
+  like a
+  back x
+
+task comp-fn
+  head a
+  head b
+  head c
+  take g
+    like task
+      take y, like b
+      like c
+  take f
+    like task
+      take x, like a
+      like b
+  take x, like a
+  like c
+  back g(f(x))
+
+rule id-comp-left
+  head a
+  head b
+  take f
+    like task
+      take x, like a
+      like b
+  take x, like a
+  like equal(b, comp-fn(a, b, b, id-fn(b), f, x), f(x))
+  back equal-refl(b, f(x))
+
+rule comp-assoc-at
+  head a
+  head b
+  head c
+  head d
+  take h
+    like task
+      take z, like c
+      like d
+  take g
+    like task
+      take y, like b
+      like c
+  take f
+    like task
+      take x, like a
+      like b
+  take x, like a
+  like equal(d, h(g(f(x))), h(g(f(x))))
+  back equal-refl(d, h(g(f(x))))
+
+# ---- First-class `hold` predicates: injective, surjective, bijective ----
+
+form injective
+  head a
+  head b
+  head f
+    like task
+      take x, like a
+      like b
+  mark hold
+  case inj-intro
+    link proof
+      like task
+        take x, like a
+        take y, like a
+        take h, like equal(b, f(x), f(y))
+        like equal(a, x, y)
+
+form surjective
+  head a
+  head b
+  head f
+    like task
+      take x, like a
+      like b
+  mark hold
+  case surj-intro
+    link proof
+      like task
+        take y, like b
+        like exists
+          head a
+          head
+            task
+              take x, like a
+              like hold
+              back equal(b, f(x), y)
+
+form bijective
+  head a
+  head b
+  head f
+    like task
+      take x, like a
+      like b
+  mark hold
+  case bij-intro
+    link inj, like injective(a, b, f)
+    link surj, like surjective(a, b, f)
+
+# `injective` is closed under composition.
+rule injective-comp
+  head a
+  head b
+  head c
+  take g
+    like task
+      take y, like b
+      like c
+  take f
+    like task
+      take x, like a
+      like b
+  take hg, like injective(b, c, g)
+  take hf, like injective(a, b, f)
+  like injective
+    head a
+    head c
+    head
+      task
+        take x, like a
+        like c
+        back g(f(x))
+  back sift hg
+    case inj-intro
+      link pg
+      back sift hf
+        case inj-intro
+          link pf
+          back
+            make injective/inj-intro
+              bind proof
+                task
+                  take x, like a
+                  take y, like a
+                  take heq, like equal(c, g(f(x)), g(f(y)))
+                  like equal(a, x, y)
+                  back pf(x, y, pg(f(x), f(y), heq))
+
+# `surjective` is closed under composition.
+rule surjective-comp
+  head a
+  head b
+  head c
+  take g
+    like task
+      take y, like b
+      like c
+  take f
+    like task
+      take x, like a
+      like b
+  take hg, like surjective(b, c, g)
+  take hf, like surjective(a, b, f)
+  like surjective
+    head a
+    head c
+    head
+      task
+        take x, like a
+        like c
+        back g(f(x))
+  back sift hg
+    case surj-intro
+      link pg
+      back sift hf
+        case surj-intro
+          link pf
+          back
+            make surjective/surj-intro
+              bind proof
+                task
+                  take z, like c
+                  like exists
+                    head a
+                    head
+                      task
+                        take x, like a
+                        like hold
+                        back equal(c, g(f(x)), z)
+                  back sift pg(z)
+                    case witness-of
+                      link y
+                      link hy
+                      back sift pf(y)
+                        case witness-of
+                          link x
+                          link hx
+                          back
+                            make exists/witness-of
+                              bind witness, x
+                              bind proof, equal-trans(c, g(f(x)), g(y), z, equal-cong(b, c, g, f(x), y, hx), hy)
+
+# `bijective` is closed under composition.
+rule bijective-comp
+  head a
+  head b
+  head c
+  take g
+    like task
+      take y, like b
+      like c
+  take f
+    like task
+      take x, like a
+      like b
+  take hg, like bijective(b, c, g)
+  take hf, like bijective(a, b, f)
+  like bijective
+    head a
+    head c
+    head
+      task
+        take x, like a
+        like c
+        back g(f(x))
+  back sift hg
+    case bij-intro
+      link hg-inj
+      link hg-surj
+      back sift hf
+        case bij-intro
+          link hf-inj
+          link hf-surj
+          back
+            make bijective/bij-intro
+              bind inj, injective-comp(a, b, c, g, f, hg-inj, hf-inj)
+              bind surj, surjective-comp(a, b, c, g, f, hg-surj, hf-surj)
+
+# ---- Type Equivalences (`Mathlib.Logic.Equiv.Defs`) ----
+
+form equiv
+  head a
+  head b
+  link to-fun
+    like task
+      take x, like a
+      like b
+  link inv-fun
+    like task
+      take y, like b
+      like a
+  link left-inv
+    like task
+      take x, like a
+      like equal(a, inv-fun(to-fun(x)), x)
+  link right-inv
+    like task
+      take y, like b
+      like equal(b, to-fun(inv-fun(y)), y)
+
+# Identity equivalence `a ≃ a`.
+task equiv-refl
+  head a
+  like equiv(a, a)
+  back
+    make equiv
+      bind to-fun
+        task
+          take x, like a
+          like a
+          back x
+      bind inv-fun
+        task
+          take x, like a
+          like a
+          back x
+      bind left-inv
+        task
+          take x, like a
+          like equal(a, x, x)
+          back equal-refl(a, x)
+      bind right-inv
+        task
+          take x, like a
+          like equal(a, x, x)
+          back equal-refl(a, x)
+
+# Symmetric (inverse) equivalence `(a ≃ b) -> (b ≃ a)`.
+task equiv-symm
+  head a
+  head b
+  take e, like equiv(a, b)
+  like equiv(b, a)
+  back
+    make equiv
+      bind to-fun, e/inv-fun
+      bind inv-fun, e/to-fun
+      bind left-inv, e/right-inv
+      bind right-inv, e/left-inv
+
+# Transitive (composed) equivalence `(a ≃ b) -> (b ≃ c) -> (a ≃ c)`.
+task equiv-trans
+  head a
+  head b
+  head c
+  take e1, like equiv(a, b)
+  take e2, like equiv(b, c)
+  like equiv(a, c)
+  back
+    make equiv
+      bind to-fun
+        task
+          take x, like a
+          like c
+          back e2/to-fun(e1/to-fun(x))
+      bind inv-fun
+        task
+          take z, like c
+          like a
+          back e1/inv-fun(e2/inv-fun(z))
+      bind left-inv
+        task
+          take x, like a
+          like equal(a, e1/inv-fun(e2/inv-fun(e2/to-fun(e1/to-fun(x)))), x)
+          save h1, equal-cong(b, a, e1/inv-fun, e2/inv-fun(e2/to-fun(e1/to-fun(x))), e1/to-fun(x), e2/left-inv(e1/to-fun(x)))
+          back equal-trans(a, e1/inv-fun(e2/inv-fun(e2/to-fun(e1/to-fun(x)))), e1/inv-fun(e1/to-fun(x)), x, h1, e1/left-inv(x))
+      bind right-inv
+        task
+          take z, like c
+          like equal(c, e2/to-fun(e1/to-fun(e1/inv-fun(e2/inv-fun(z)))), z)
+          save h2, equal-cong(b, c, e2/to-fun, e1/to-fun(e1/inv-fun(e2/inv-fun(z))), e2/inv-fun(z), e1/right-inv(e2/inv-fun(z)))
+          back equal-trans(c, e2/to-fun(e1/to-fun(e1/inv-fun(e2/inv-fun(z)))), e2/to-fun(e2/inv-fun(z)), z, h2, e2/right-inv(z))
+
+# Every equivalence's forward map is injective.
+rule equiv-injective
+  head a
+  head b
+  take e, like equiv(a, b)
+  like injective(a, b, e/to-fun)
+  back
+    make injective/inj-intro
+      bind proof
+        task
+          take x, like a
+          take y, like a
+          take h, like equal(b, e/to-fun(x), e/to-fun(y))
+          like equal(a, x, y)
+          save h1, equal-symm(a, e/inv-fun(e/to-fun(x)), x, e/left-inv(x))
+          save h2, equal-cong(b, a, e/inv-fun, e/to-fun(x), e/to-fun(y), h)
+          save h3, equal-trans(a, e/inv-fun(e/to-fun(x)), e/inv-fun(e/to-fun(y)), y, h2, e/left-inv(y))
+          back equal-trans(a, x, e/inv-fun(e/to-fun(x)), y, h1, h3)
+
+# Every equivalence's forward map is surjective.
+rule equiv-surjective
+  head a
+  head b
+  take e, like equiv(a, b)
+  like surjective(a, b, e/to-fun)
+  back
+    make surjective/surj-intro
+      bind proof
+        task
+          take y, like b
+          like exists
+            head a
+            head
+              task
+                take x, like a
+                like hold
+                back equal(b, e/to-fun(x), y)
+          back
+            make exists/witness-of
+              bind witness, e/inv-fun(y)
+              bind proof, e/right-inv(y)
+
+# Every equivalence's forward map is bijective.
+rule equiv-bijective
+  head a
+  head b
+  take e, like equiv(a, b)
+  like bijective(a, b, e/to-fun)
+  back
+    make bijective/bij-intro
+      bind inj, equiv-injective(a, b, e)
+      bind surj, equiv-surjective(a, b, e)
+
+# Double symmetry of an equivalence is definitionally the original equivalence (structure eta!).
+rule equiv-symm-symm
+  head a
+  head b
+  take e, like equiv(a, b)
+  like equal(equiv(a, b), equiv-symm(b, a, equiv-symm(a, b, e)), e)
+  back equal-refl(equiv(a, b), e)

@@ -22,10 +22,8 @@
 
 # A natural number: zero, or the successor of a natural. Reused as both the epoch (cosmic time) and the magnitudes of
 # the scale factor and distances.
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # A truth bit, the result of the order comparison. on means the comparison holds.
 form bit

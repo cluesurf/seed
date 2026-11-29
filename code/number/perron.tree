@@ -9,10 +9,8 @@
 # obey is recorded as machine-integer facts on the measured counts.
 
 # A natural number, zero or a successor.
-form natural
-  case zero
-  case succ
-    link prior, like natural
+load @term/seed/number/peano
+  find natural
 
 # Addition, used to sum the two previous Fibonacci numbers.
 task plus
