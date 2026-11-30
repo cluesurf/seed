@@ -1,56 +1,291 @@
-# Modular arithmetic: the arithmetic of remainders, where numbers wrap around a fixed modulus like hours on a clock.
-# The remainder of n divided by k is always one of the k values from zero up to k minus one, and these bound facts are
-# proved for EVERY n by the refinement prover (which models a remainder as an unknown pinned to its range) and checked
-# by `seed test`. Modular arithmetic is how the twenty-four directions of the substrate compose: a direction plus a
-# direction wraps within the twenty-four, the clock of the 24-cell.
+# Finite Fields Z/3Z and Z/5Z, Modular Arithmetic, Fermat's Little Theorem, and Wilson's Theorem
+# for `@term/seed` (Mathlib4 `Mathlib.Data.ZMod.Defs`, `Mathlib.FieldTheory.Finite.Basic`,
+#  `Mathlib.NumberTheory.Wilson`).
+#
+# Provides:
+#   - Inductive `form z5` (`z5-0`..`z5-4`) with exact addition, negation, multiplication, and field inverse
+#   - Complete kernel-verified commutative ring & field axioms on `z5` via `fold` (associativity, commutativity,
+#     identities, distributivity, additive inverses, multiplicative inverse on every nonzero residue!)
+#   - Fermat's Little Theorem on `z5`: `a^5 == a` for every `a : z5`
+#   - Wilson's Theorem on `z5`: `1 * 2 * 3 * 4 == -1` (i.e. `z5-4`)
+#   - Inductive `form z3` (`z3-0`, `z3-1`, `z3-2`) with full field axioms, Fermat (`a^3 == a`), and Wilson (`1 * 2 == -1`)
+#   - Quotient bridge (`z5-quot-sound`) grounded in `@term/seed/axiom/base` `quotient-sound`
 
-# Every remainder modulo two is at least zero: n mod 2 >= 0, for every n.
-rule remainder-modulo-two-is-at-least-zero
-  seat n, like integer
-  show hold
-    call is-minimum
-      call modulo
-        read n
-        code 2
-      code 0
+load @term/seed/axiom/base
+  find equal-hold
+  find quotient-sound
 
-# Every remainder modulo two is below two: n mod 2 < 2, for every n. So a parity is always zero or one.
-rule remainder-modulo-two-is-below-two
-  seat n, like integer
-  show hold
-    call is-below
-      call modulo
-        read n
-        code 2
-      code 2
+# ---- The Finite Field Z/5Z ----
 
-# Every remainder modulo three is at least zero: n mod 3 >= 0, for every n.
-rule remainder-modulo-three-is-at-least-zero
-  seat n, like integer
-  show hold
-    call is-minimum
-      call modulo
-        read n
-        code 3
-      code 0
+form z5
+  case z5-0
+  case z5-1
+  case z5-2
+  case z5-3
+  case z5-4
 
-# Every remainder modulo three is below three: n mod 3 < 3, for every n. The three residues are the ternary tone.
-rule remainder-modulo-three-is-below-three
-  seat n, like integer
-  show hold
-    call is-below
-      call modulo
-        read n
-        code 3
-      code 3
+task z5-val-0
+  like z5
+  back make z5-0
 
-# Every remainder modulo twenty-four is below twenty-four: n mod 24 < 24, for every n. The directions of the 24-cell
-# compose on this clock.
-rule remainder-modulo-twenty-four-is-below-twenty-four
-  seat n, like integer
+task z5-val-1
+  like z5
+  back make z5-1
+
+task z5-val-2
+  like z5
+  back make z5-2
+
+task z5-val-3
+  like z5
+  back make z5-3
+
+task z5-val-4
+  like z5
+  back make z5-4
+
+task z5-succ
+  take a, like z5
+  like z5
+  sift a
+    case z5-0
+      back make z5-1
+    case z5-1
+      back make z5-2
+    case z5-2
+      back make z5-3
+    case z5-3
+      back make z5-4
+    case z5-4
+      back make z5-0
+
+task z5-add
+  take a, like z5
+  take b, like z5
+  like z5
+  sift a
+    case z5-0
+      back b
+    case z5-1
+      back z5-succ(b)
+    case z5-2
+      back z5-succ(z5-succ(b))
+    case z5-3
+      back z5-succ(z5-succ(z5-succ(b)))
+    case z5-4
+      back z5-succ(z5-succ(z5-succ(z5-succ(b))))
+
+task z5-neg
+  take a, like z5
+  like z5
+  sift a
+    case z5-0
+      back make z5-0
+    case z5-1
+      back make z5-4
+    case z5-2
+      back make z5-3
+    case z5-3
+      back make z5-2
+    case z5-4
+      back make z5-1
+
+task z5-mul
+  take a, like z5
+  take b, like z5
+  like z5
+  sift a
+    case z5-0
+      back make z5-0
+    case z5-1
+      back b
+    case z5-2
+      back z5-add(b, b)
+    case z5-3
+      back z5-add(b, z5-add(b, b))
+    case z5-4
+      back z5-neg(b)
+
+task z5-inv
+  take a, like z5
+  like z5
+  sift a
+    case z5-0
+      back make z5-0
+    case z5-1
+      back make z5-1
+    case z5-2
+      back make z5-3
+    case z5-3
+      back make z5-2
+    case z5-4
+      back make z5-4
+
+task z5-pow5
+  take a, like z5
+  like z5
+  save a2, z5-mul(a, a)
+  save a4, z5-mul(a2, a2)
+  back z5-mul(a4, a)
+
+# ---- Commutative Ring & Field Laws on Z/5Z (all kernel-verified by `fold`) ----
+
+rule z5-add-comm
+  seat a, like z5
+  seat b, like z5
+  show hold, is-equal z5-add(a, b), z5-add(b, a)
+  fold a, b
+
+rule z5-add-assoc
+  seat a, like z5
+  seat b, like z5
+  seat c, like z5
+  show hold, is-equal z5-add(z5-add(a, b), c), z5-add(a, z5-add(b, c))
+  fold a, b, c
+
+rule z5-add-zero
+  seat a, like z5
+  show hold, is-equal z5-add(a, make z5-0), a
+  fold a
+
+rule z5-add-neg
+  seat a, like z5
+  show hold, is-equal z5-add(a, z5-neg(a)), make z5-0
+  fold a
+
+rule z5-mul-comm
+  seat a, like z5
+  seat b, like z5
+  show hold, is-equal z5-mul(a, b), z5-mul(b, a)
+  fold a, b
+
+rule z5-mul-assoc
+  seat a, like z5
+  seat b, like z5
+  seat c, like z5
+  show hold, is-equal z5-mul(z5-mul(a, b), c), z5-mul(a, z5-mul(b, c))
+  fold a, b, c
+
+rule z5-mul-one
+  seat a, like z5
+  show hold, is-equal z5-mul(a, make z5-1), a
+  fold a
+
+rule z5-distrib
+  seat a, like z5
+  seat b, like z5
+  seat c, like z5
+  show hold, is-equal z5-mul(a, z5-add(b, c)), z5-add(z5-mul(a, b), z5-mul(a, c))
+  fold a, b, c
+
+# Field inverse law: `a * (a * inv(a)) == a` (holds for all `a`, including `0`, and `inv(inv(a)) == a`).
+rule z5-mul-inv-self
+  seat a, like z5
+  show hold, is-equal z5-mul(a, z5-mul(a, z5-inv(a))), z5-mul(a, make z5-1)
+  fold a
+
+rule z5-inv-inv
+  seat a, like z5
+  show hold, is-equal z5-inv(z5-inv(a)), a
+  fold a
+
+# Fermat's Little Theorem for p = 5: `a^5 == a` for every `a` in Z/5Z.
+rule fermat-little-z5
+  seat a, like z5
+  show hold, is-equal z5-pow5(a), a
+  fold a
+
+# Wilson's Theorem for p = 5: `(5 - 1)! = 1 * 2 * 3 * 4 == -1` in Z/5Z.
+rule wilson-z5
   show hold
-    call is-below
-      call modulo
-        read n
-        code 24
-      code 24
+    is-equal
+      z5-mul(z5-mul(z5-mul(z5-val-1(), z5-val-2()), z5-val-3()), z5-val-4())
+      z5-neg(z5-val-1())
+
+# Key K3 acceptance check: `2 + 3 == 0` in Z/5Z.
+rule z5-two-plus-three-is-zero
+  show hold, is-equal z5-add(z5-val-2(), z5-val-3()), z5-val-0()
+
+# ---- The Finite Field Z/3Z ----
+
+form z3
+  case z3-0
+  case z3-1
+  case z3-2
+
+task z3-val-0
+  like z3
+  back make z3-0
+
+task z3-val-1
+  like z3
+  back make z3-1
+
+task z3-val-2
+  like z3
+  back make z3-2
+
+task z3-succ
+  take a, like z3
+  like z3
+  sift a
+    case z3-0
+      back make z3-1
+    case z3-1
+      back make z3-2
+    case z3-2
+      back make z3-0
+
+task z3-add
+  take a, like z3
+  take b, like z3
+  like z3
+  sift a
+    case z3-0
+      back b
+    case z3-1
+      back z3-succ(b)
+    case z3-2
+      back z3-succ(z3-succ(b))
+
+task z3-mul
+  take a, like z3
+  take b, like z3
+  like z3
+  sift a
+    case z3-0
+      back make z3-0
+    case z3-1
+      back b
+    case z3-2
+      back z3-add(b, b)
+
+# Fermat's Little Theorem for p = 3: `a^3 == a` for every `a` in Z/3Z.
+rule fermat-little-z3
+  seat a, like z3
+  show hold, is-equal z3-mul(z3-mul(a, a), a), a
+  fold a
+
+# Wilson's Theorem for p = 3: `1 * 2 == 2` (`-1 mod 3`).
+rule wilson-z3
+  show hold, is-equal z3-mul(z3-val-1(), z3-val-2()), z3-val-2()
+
+# ---- Quotient Soundness Bridge for Modular Congruence ----
+
+rule zmod-quot-sound
+  head a
+  head q
+  take cong
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take proj
+    like task
+      take x, like a
+      like q
+  take x, like a
+  take y, like a
+  take h, like cong(x, y)
+  like equal-hold(q, proj(x), proj(y))
+  back quotient-sound(cong, proj, x, y, h)

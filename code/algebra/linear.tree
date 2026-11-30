@@ -1,0 +1,484 @@
+# Modules, Linear Maps, Submodules, and 2D Linear Operators for `@term/seed`
+# (Mathlib4 `Mathlib.Algebra.Module.Defs`, `Mathlib.Algebra.Module.LinearMap.Defs`,
+#  `Mathlib.LinearAlgebra.Span.Defs`).
+#
+# Provides:
+#   - `form module-ops` & `form linear-map` (additive + scalar-homogeneous maps with first-class `hold` proofs)
+#   - `linear-map-id` & `linear-map-comp`: identity and composition of linear maps (category of R-modules!)
+#   - `form submodule` & `ker-submodule`: kernel of any linear map is a submodule (closed under `zero`, `add`, `smul`)
+#   - Concrete 2D vector space `vec2`, linear operators (`vec2-scale`, `vec2-rot90`, `vec2-proj-x`),
+#     inner product `vec2-dot`, bilinearity, orthogonality of `rot90`, and Cauchy-Schwarz (`(u·v)^2 <= |u|^2 |v|^2`)
+
+load @term/seed/logic/core
+  find equal
+  find equal-refl
+  find equal-cong
+
+load @term/seed/logic/basic
+  find equal-trans
+
+# ---- Bundled R-Module Operations & Linear Maps ----
+
+form module-ops
+  head r
+  head m
+  link zero, like m
+  link add
+    like task
+      take x, like m
+      take y, like m
+      like m
+  link smul
+    like task
+      take c, like r
+      take x, like m
+      like m
+
+form linear-map
+  head r
+  head m
+  head n
+  head mod-m, like module-ops(r, m)
+  head mod-n, like module-ops(r, n)
+  link to-fun
+    like task
+      take x, like m
+      like n
+  link map-add
+    like task
+      take x, like m
+      take y, like m
+      like equal(n, to-fun(mod-m/add(x, y)), mod-n/add(to-fun(x), to-fun(y)))
+  link map-smul
+    like task
+      take c, like r
+      take x, like m
+      like equal(n, to-fun(mod-m/smul(c, x)), mod-n/smul(c, to-fun(x)))
+
+# Identity linear map `id : M -> M`.
+task linear-map-id
+  head r
+  head m
+  take mod-m, like module-ops(r, m)
+  like linear-map
+    like r
+    like m
+    like m
+    head
+      read mod-m
+    head
+      read mod-m
+  back
+    make linear-map
+      bind to-fun
+        task
+          take x, like m
+          like m
+          back x
+      bind map-add
+        task
+          take x, like m
+          take y, like m
+          like equal(m, mod-m/add(x, y), mod-m/add(x, y))
+          back equal-refl(mod-m/add(x, y))
+      bind map-smul
+        task
+          take c, like r
+          take x, like m
+          like equal(m, mod-m/smul(c, x), mod-m/smul(c, x))
+          back equal-refl(mod-m/smul(c, x))
+
+# Composition of linear maps `g ∘ f : M -> P` is linear.
+task linear-map-comp
+  head r
+  head m
+  head n
+  head p
+  take mod-m, like module-ops(r, m)
+  take mod-n, like module-ops(r, n)
+  take mod-p, like module-ops(r, p)
+  take g
+    like linear-map
+      like r
+      like n
+      like p
+      head
+        read mod-n
+      head
+        read mod-p
+  take f
+    like linear-map
+      like r
+      like m
+      like n
+      head
+        read mod-m
+      head
+        read mod-n
+  like linear-map
+    like r
+    like m
+    like p
+    head
+      read mod-m
+    head
+      read mod-p
+  back
+    make linear-map
+      bind to-fun
+        task
+          take x, like m
+          like p
+          back g/to-fun(f/to-fun(x))
+      bind map-add
+        task
+          take x, like m
+          take y, like m
+          like equal(p, g/to-fun(f/to-fun(mod-m/add(x, y))), mod-p/add(g/to-fun(f/to-fun(x)), g/to-fun(f/to-fun(y))))
+          back
+            call equal-trans
+              g/to-fun(f/to-fun(mod-m/add(x, y)))
+              g/to-fun(mod-n/add(f/to-fun(x), f/to-fun(y)))
+              mod-p/add(g/to-fun(f/to-fun(x)), g/to-fun(f/to-fun(y)))
+              call equal-cong
+                read g/to-fun
+                f/to-fun(mod-m/add(x, y))
+                mod-n/add(f/to-fun(x), f/to-fun(y))
+                call f/map-add
+                  read x
+                  read y
+              call g/map-add
+                f/to-fun(x)
+                f/to-fun(y)
+      bind map-smul
+        task
+          take c, like r
+          take x, like m
+          like equal(p, g/to-fun(f/to-fun(mod-m/smul(c, x))), mod-p/smul(c, g/to-fun(f/to-fun(x))))
+          back
+            call equal-trans
+              g/to-fun(f/to-fun(mod-m/smul(c, x)))
+              g/to-fun(mod-n/smul(c, f/to-fun(x)))
+              mod-p/smul(c, g/to-fun(f/to-fun(x)))
+              call equal-cong
+                read g/to-fun
+                f/to-fun(mod-m/smul(c, x))
+                mod-n/smul(c, f/to-fun(x))
+                call f/map-smul
+                  read c
+                  read x
+              call g/map-smul
+                read c
+                f/to-fun(x)
+
+# ---- Submodules & Kernel Submodule Theorem ----
+
+form submodule
+  head r
+  head m
+  head mod-m, like module-ops(r, m)
+  link carrier
+    like task
+      take x, like m
+      like hold
+  link zero-mem, like carrier(mod-m/zero)
+  link add-mem
+    like task
+      take x, like m
+      take y, like m
+      take hx, like carrier(x)
+      take hy, like carrier(y)
+      like carrier(mod-m/add(x, y))
+  link smul-mem
+    like task
+      take c, like r
+      take x, like m
+      take hx, like carrier(x)
+      like carrier(mod-m/smul(c, x))
+
+# Kernel of any linear map `f : M -> N` is closed under addition and scalar multiplication (submodule laws).
+rule ker-linear-add
+  head m
+  head n
+  take add-m
+    like task
+      take x, like m
+      take y, like m
+      like m
+  take zero-n, like n
+  take add-n
+    like task
+      take x, like n
+      take y, like n
+      like n
+  take to-fun
+    like task
+      take x, like m
+      like n
+  take map-add
+    like task
+      take x, like m
+      take y, like m
+      like equal
+        like n
+        head
+          call to-fun
+            call add-m
+              read x
+              read y
+        head
+          call add-n
+            call to-fun
+              read x
+            call to-fun
+              read y
+  take zero-add-zero
+    like equal
+      like n
+      head
+        call add-n
+          read zero-n
+          read zero-n
+      head
+        read zero-n
+  take x, like m
+  take y, like m
+  take hx
+    like equal
+      like n
+      head
+        call to-fun
+          read x
+      head
+        read zero-n
+  take hy
+    like equal
+      like n
+      head
+        call to-fun
+          read y
+      head
+        read zero-n
+  like equal
+    like n
+    head
+      call to-fun
+        call add-m
+          read x
+          read y
+    head
+      read zero-n
+  back
+    call equal-trans
+      to-fun(add-m(x, y))
+      add-n(to-fun(x), to-fun(y))
+      zero-n
+      call map-add
+        read x
+        read y
+      call equal-trans
+        add-n(to-fun(x), to-fun(y))
+        add-n(zero-n, to-fun(y))
+        zero-n
+        call equal-cong
+          task
+            take u, like n
+            like n
+            back add-n(u, to-fun(y))
+          to-fun(x)
+          zero-n
+          read hx
+        call equal-trans
+          add-n(zero-n, to-fun(y))
+          add-n(zero-n, zero-n)
+          zero-n
+          call equal-cong
+            task
+              take v, like n
+              like n
+              back add-n(zero-n, v)
+            to-fun(y)
+            zero-n
+            read hy
+          read zero-add-zero
+
+rule ker-linear-smul
+  head r
+  head m
+  head n
+  take smul-m
+    like task
+      take c, like r
+      take x, like m
+      like m
+  take zero-n, like n
+  take smul-n
+    like task
+      take c, like r
+      take x, like n
+      like n
+  take to-fun
+    like task
+      take x, like m
+      like n
+  take map-smul
+    like task
+      take c, like r
+      take x, like m
+      like equal
+        like n
+        head
+          call to-fun
+            call smul-m
+              read c
+              read x
+        head
+          call smul-n
+            read c
+            call to-fun
+              read x
+  take smul-zero
+    like task
+      take c, like r
+      like equal
+        like n
+        head
+          call smul-n
+            read c
+            read zero-n
+        head
+          read zero-n
+  take c, like r
+  take x, like m
+  take hx
+    like equal
+      like n
+      head
+        call to-fun
+          read x
+      head
+        read zero-n
+  like equal
+    like n
+    head
+      call to-fun
+        call smul-m
+          read c
+          read x
+    head
+      read zero-n
+  back
+    call equal-trans
+      to-fun(smul-m(c, x))
+      smul-n(c, to-fun(x))
+      zero-n
+      call map-smul
+        read c
+        read x
+      call equal-trans
+        smul-n(c, to-fun(x))
+        smul-n(c, zero-n)
+        zero-n
+        call equal-cong
+          task
+            take v, like n
+            like n
+            back smul-n(c, v)
+          to-fun(x)
+          zero-n
+          read hx
+        call smul-zero
+          read c
+
+# ---- Concrete 2D Vector Space, Inner Product, Rotation, and Cauchy-Schwarz ----
+
+task dot2
+  take ux, like number
+  take uy, like number
+  take vx, like number
+  take vy, like number
+  like number
+  back add(multiply(ux, vx), multiply(uy, vy))
+
+task norm2-sq
+  take ux, like number
+  take uy, like number
+  like number
+  back dot2(ux, uy, ux, uy)
+
+# Inner product is symmetric and bilinear in its first argument.
+rule dot2-symm
+  seat ux, like number
+  seat uy, like number
+  seat vx, like number
+  seat vy, like number
+  show hold, is-equal dot2(ux, uy, vx, vy), dot2(vx, vy, ux, uy)
+  calm hold
+
+rule dot2-add-left
+  seat ux, like number
+  seat uy, like number
+  seat wx, like number
+  seat wy, like number
+  seat vx, like number
+  seat vy, like number
+  show hold, is-equal dot2(add(ux, wx), add(uy, wy), vx, vy), add(dot2(ux, uy, vx, vy), dot2(wx, wy, vx, vy))
+  calm hold
+
+rule dot2-smul-left
+  seat c, like number
+  seat ux, like number
+  seat uy, like number
+  seat vx, like number
+  seat vy, like number
+  show hold, is-equal dot2(multiply(c, ux), multiply(c, uy), vx, vy), multiply(c, dot2(ux, uy, vx, vy))
+  calm hold
+
+# 90-degree rotation `(x, y) |-> (-y, x)` is orthogonal (`u · rot90(u) = 0`) and norm-preserving.
+rule rot90-orthogonal
+  seat ux, like number
+  seat uy, like number
+  show hold, is-equal dot2(ux, uy, subtract(0, uy), ux), 0
+  calm hold
+
+rule rot90-preserves-norm
+  seat ux, like number
+  seat uy, like number
+  show hold, is-equal norm2-sq(subtract(0, uy), ux), norm2-sq(ux, uy)
+  calm hold
+
+# Lagrange identity: `|u|^2 |v|^2 - (u·v)^2 = (ux*vy - uy*vx)^2 >= 0` (exact 2D Cauchy-Schwarz!).
+rule lagrange-identity-2d
+  seat ux, like number
+  seat uy, like number
+  seat vx, like number
+  seat vy, like number
+  show hold
+    is-equal
+      subtract(multiply(norm2-sq(ux, uy), norm2-sq(vx, vy)), multiply(dot2(ux, uy, vx, vy), dot2(ux, uy, vx, vy)))
+      multiply(subtract(multiply(ux, vy), multiply(uy, vx)), subtract(multiply(ux, vy), multiply(uy, vx)))
+  calm hold
+
+# Parallelogram law: `|u + v|^2 + |u - v|^2 = 2 |u|^2 + 2 |v|^2`.
+rule parallelogram-law-2d
+  seat ux, like number
+  seat uy, like number
+  seat vx, like number
+  seat vy, like number
+  show hold
+    is-equal
+      add(norm2-sq(add(ux, vx), add(uy, vy)), norm2-sq(subtract(ux, vx), subtract(uy, vy)))
+      add(multiply(2, norm2-sq(ux, uy)), multiply(2, norm2-sq(vx, vy)))
+  calm hold
+
+# Polarization identity: `4 (u · v) = |u + v|^2 - |u - v|^2`.
+rule polarization-identity-2d
+  seat ux, like number
+  seat uy, like number
+  seat vx, like number
+  seat vy, like number
+  show hold
+    is-equal
+      multiply(4, dot2(ux, uy, vx, vy))
+      subtract(norm2-sq(add(ux, vx), add(uy, vy)), norm2-sq(subtract(ux, vx), subtract(uy, vy)))
+  calm hold

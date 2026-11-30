@@ -1,0 +1,35 @@
+# NEGATIVE CONTROL for code/algebra/hom.tree: false homomorphism and absorption claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/atom/flag
+  find flag
+  find both
+  find either
+  find not-flag
+
+load @term/seed/algebra/hom
+  find num-double
+
+# false: squaring is not additive (`(x + y)^2 != x^2 + y^2`)
+rule control-square-additive
+  seat x, like number
+  seat y, like number
+  show hold, is-equal multiply(add(x, y), add(x, y)), add(multiply(x, x), multiply(y, y))
+
+# false: num-double is not multiplicative (`2 * (x * y) != (2 * x) * (2 * y)`)
+rule control-double-multiplicative
+  seat x, like number
+  seat y, like number
+  show hold, is-equal num-double(multiply(x, y)), multiply(num-double(x), num-double(y))
+
+# false: not-flag does not preserve `both` (`not(a && b) != not(a) && not(b)`)
+rule control-not-preserves-both
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal not-flag(both(a, b)), both(not-flag(a), not-flag(b))
+  fold a, b
+
+# false: num-double does not equal identity on numbers
+rule control-double-is-id
+  seat x, like number
+  show hold, is-equal num-double(x), x

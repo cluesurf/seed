@@ -1,0 +1,923 @@
+# Foundational Category Theory for `@term/seed`
+# (Mathlib4 `Mathlib.CategoryTheory.Category.Basic`, `Mathlib.CategoryTheory.Functor.Basic`,
+#  `Mathlib.CategoryTheory.NatTrans`).
+#
+# Provides:
+#   - `form category`: objects `obj`, hom family `hom`, `id`, `comp`, and first-class `hold` proofs of
+#     `id-comp`, `comp-id`, and `assoc`
+#   - `form functor`: object map, hom map, and `hold` proofs of `map-id` and `map-comp`
+#   - `functor-id` & `functor-comp`: identity functor and functor composition preserving `map-id` and `map-comp`
+#   - `form nat-trans`: component family + `hold` naturality square
+#   - `nat-trans-id` & `nat-trans-vcomp`: identity and vertical composition of natural transformations
+#   - Concrete endomorphism monoid `flag-end-comp` with verified laws
+
+load @term/seed/atom/flag
+  find flag
+
+load @term/seed/logic/core
+  find equal
+  find equal-refl
+  find equal-symm
+  find equal-cong
+
+load @term/seed/logic/basic
+  find equal-trans
+
+# ---- Categories (indexed by object type `obj` and hom family `hom`) ----
+
+form category
+  head obj
+  head hom
+    like task
+      take x, like obj
+      take y, like obj
+      like type
+  link id
+    like task
+      take x, like obj
+      like hom(x, x)
+  link comp
+    like task
+      take x, like obj
+      take y, like obj
+      take z, like obj
+      take g, like hom(y, z)
+      take f, like hom(x, y)
+      like hom(x, z)
+  link id-comp
+    like task
+      take x, like obj
+      take y, like obj
+      take f, like hom(x, y)
+      like equal(hom(x, y), comp(x, y, y, id(y), f), f)
+  link comp-id
+    like task
+      take x, like obj
+      take y, like obj
+      take f, like hom(x, y)
+      like equal(hom(x, y), comp(x, x, y, f, id(x)), f)
+  link assoc
+    like task
+      take w, like obj
+      take x, like obj
+      take y, like obj
+      take z, like obj
+      take h, like hom(y, z)
+      take g, like hom(x, y)
+      take f, like hom(w, x)
+      like equal(hom(w, z), comp(w, y, z, h, comp(w, x, y, g, f)), comp(w, x, z, comp(x, y, z, h, g), f))
+
+# ---- Functors ----
+
+form functor
+  head a
+  head b
+  head hom-a
+    like task
+      take x, like a
+      take y, like a
+      like type
+  head hom-b
+    like task
+      take x, like b
+      take y, like b
+      like type
+  head ca, like category(a, hom-a)
+  head cb, like category(b, hom-b)
+  link obj-map
+    like task
+      take x, like a
+      like b
+  link map
+    like task
+      take x, like a
+      take y, like a
+      take f, like hom-a(x, y)
+      like hom-b(obj-map(x), obj-map(y))
+  link map-id
+    like task
+      take x, like a
+      like equal(hom-b(obj-map(x), obj-map(x)), map(x, x, ca/id(x)), cb/id(obj-map(x)))
+  link map-comp
+    like task
+      take x, like a
+      take y, like a
+      take z, like a
+      take g, like hom-a(y, z)
+      take f, like hom-a(x, y)
+      like equal(hom-b(obj-map(x), obj-map(z)), map(x, z, ca/comp(x, y, z, g, f)), cb/comp(obj-map(x), obj-map(y), obj-map(z), map(y, z, g), map(x, y, f)))
+
+# Identity functor `Id_C : C -> C`.
+task functor-id
+  head a
+  head hom-a
+    like task
+      take x, like a
+      take y, like a
+      like type
+  take ca, like category(a, hom-a)
+  like functor
+    like a
+    like a
+    like hom-a
+    like hom-a
+    head
+      read ca
+    head
+      read ca
+  back
+    make functor
+      bind obj-map
+        task
+          take x, like a
+          like a
+          back x
+      bind map
+        task
+          take x, like a
+          take y, like a
+          take f, like hom-a(x, y)
+          like hom-a(x, y)
+          back f
+      bind map-id
+        task
+          take x, like a
+          like equal(hom-a(x, x), ca/id(x), ca/id(x))
+          back equal-refl(ca/id(x))
+      bind map-comp
+        task
+          take x, like a
+          take y, like a
+          take z, like a
+          take g, like hom-a(y, z)
+          take f, like hom-a(x, y)
+          like equal(hom-a(x, z), ca/comp(x, y, z, g, f), ca/comp(x, y, z, g, f))
+          back equal-refl(ca/comp(x, y, z, g, f))
+
+# Composition of functors `G ∘ F : A -> C` preserves `map-id` and `map-comp`.
+task functor-comp
+  head a
+  head b
+  head c
+  head hom-a
+    like task
+      take x, like a
+      take y, like a
+      like type
+  head hom-b
+    like task
+      take x, like b
+      take y, like b
+      like type
+  head hom-c
+    like task
+      take x, like c
+      take y, like c
+      like type
+  take ca, like category(a, hom-a)
+  take cb, like category(b, hom-b)
+  take cc, like category(c, hom-c)
+  take g
+    like functor
+      like b
+      like c
+      like hom-b
+      like hom-c
+      head
+        read cb
+      head
+        read cc
+  take f
+    like functor
+      like a
+      like b
+      like hom-a
+      like hom-b
+      head
+        read ca
+      head
+        read cb
+  like functor
+    like a
+    like c
+    like hom-a
+    like hom-c
+    head
+      read ca
+    head
+      read cc
+  back
+    make functor
+      bind obj-map
+        task
+          take x, like a
+          like c
+          back g/obj-map(f/obj-map(x))
+      bind map
+        task
+          take x, like a
+          take y, like a
+          take m, like hom-a(x, y)
+          like hom-c(g/obj-map(f/obj-map(x)), g/obj-map(f/obj-map(y)))
+          back g/map(f/obj-map(x), f/obj-map(y), f/map(x, y, m))
+      bind map-id
+        task
+          take x, like a
+          like equal(hom-c(g/obj-map(f/obj-map(x)), g/obj-map(f/obj-map(x))), g/map(f/obj-map(x), f/obj-map(x), f/map(x, x, ca/id(x))), cc/id(g/obj-map(f/obj-map(x))))
+          back
+            call equal-trans
+              g/map(f/obj-map(x), f/obj-map(x), f/map(x, x, ca/id(x)))
+              g/map(f/obj-map(x), f/obj-map(x), cb/id(f/obj-map(x)))
+              cc/id(g/obj-map(f/obj-map(x)))
+              call equal-cong
+                task
+                  take m, like hom-b(f/obj-map(x), f/obj-map(x))
+                  like hom-c(g/obj-map(f/obj-map(x)), g/obj-map(f/obj-map(x)))
+                  back g/map(f/obj-map(x), f/obj-map(x), m)
+                f/map(x, x, ca/id(x))
+                cb/id(f/obj-map(x))
+                call f/map-id
+                  read x
+              call g/map-id
+                f/obj-map(x)
+      bind map-comp
+        task
+          take x, like a
+          take y, like a
+          take z, like a
+          take m2, like hom-a(y, z)
+          take m1, like hom-a(x, y)
+          like equal(hom-c(g/obj-map(f/obj-map(x)), g/obj-map(f/obj-map(z))), g/map(f/obj-map(x), f/obj-map(z), f/map(x, z, ca/comp(x, y, z, m2, m1))), cc/comp(g/obj-map(f/obj-map(x)), g/obj-map(f/obj-map(y)), g/obj-map(f/obj-map(z)), g/map(f/obj-map(y), f/obj-map(z), f/map(y, z, m2)), g/map(f/obj-map(x), f/obj-map(y), f/map(x, y, m1))))
+          back
+            call equal-trans
+              g/map(f/obj-map(x), f/obj-map(z), f/map(x, z, ca/comp(x, y, z, m2, m1)))
+              g/map(f/obj-map(x), f/obj-map(z), cb/comp(f/obj-map(x), f/obj-map(y), f/obj-map(z), f/map(y, z, m2), f/map(x, y, m1)))
+              cc/comp(g/obj-map(f/obj-map(x)), g/obj-map(f/obj-map(y)), g/obj-map(f/obj-map(z)), g/map(f/obj-map(y), f/obj-map(z), f/map(y, z, m2)), g/map(f/obj-map(x), f/obj-map(y), f/map(x, y, m1)))
+              call equal-cong
+                task
+                  take m, like hom-b(f/obj-map(x), f/obj-map(z))
+                  like hom-c(g/obj-map(f/obj-map(x)), g/obj-map(f/obj-map(z)))
+                  back g/map(f/obj-map(x), f/obj-map(z), m)
+                f/map(x, z, ca/comp(x, y, z, m2, m1))
+                cb/comp(f/obj-map(x), f/obj-map(y), f/obj-map(z), f/map(y, z, m2), f/map(x, y, m1))
+                call f/map-comp
+                  read x
+                  read y
+                  read z
+                  read m2
+                  read m1
+              call g/map-comp
+                f/obj-map(x)
+                f/obj-map(y)
+                f/obj-map(z)
+                f/map(y, z, m2)
+                f/map(x, y, m1)
+
+# ---- Natural Transformations ----
+
+form nat-trans
+  head a
+  head b
+  head hom-a
+    like task
+      take x, like a
+      take y, like a
+      like type
+  head hom-b
+    like task
+      take x, like b
+      take y, like b
+      like type
+  head ca, like category(a, hom-a)
+  head cb, like category(b, hom-b)
+  head f
+    like functor
+      like a
+      like b
+      like hom-a
+      like hom-b
+      head
+        read ca
+      head
+        read cb
+  head g
+    like functor
+      like a
+      like b
+      like hom-a
+      like hom-b
+      head
+        read ca
+      head
+        read cb
+  link app
+    like task
+      take x, like a
+      like hom-b(f/obj-map(x), g/obj-map(x))
+  link naturality
+    like task
+      take x, like a
+      take y, like a
+      take m, like hom-a(x, y)
+      like equal(hom-b(f/obj-map(x), g/obj-map(y)), cb/comp(f/obj-map(x), f/obj-map(y), g/obj-map(y), app(y), f/map(x, y, m)), cb/comp(f/obj-map(x), g/obj-map(x), g/obj-map(y), g/map(x, y, m), app(x)))
+
+# Dependent hom-set equality combinators (symmetry, transitivity, whiskering) specialized to `hom-b(u, v)`.
+rule hom-eq-symm
+  head b
+  take hom-b
+    like task
+      take x, like b
+      take y, like b
+      like type
+  take u, like b
+  take v, like b
+  take p, like hom-b(u, v)
+  take q, like hom-b(u, v)
+  take h, like equal(hom-b(u, v), p, q)
+  like equal(hom-b(u, v), q, p)
+  back sift h
+    case refl
+      link c
+      back
+        make equal/refl
+          bind c, c
+
+rule hom-eq-trans
+  head b
+  take hom-b
+    like task
+      take x, like b
+      take y, like b
+      like type
+  take u, like b
+  take v, like b
+  take p, like hom-b(u, v)
+  take q, like hom-b(u, v)
+  take r, like hom-b(u, v)
+  take h1, like equal(hom-b(u, v), p, q)
+  take h2, like equal(hom-b(u, v), q, r)
+  like equal(hom-b(u, v), p, r)
+  back sift h1
+    case refl
+      link c
+      back h2
+
+rule hom-eq-cong
+  head b
+  take hom-b
+    like task
+      take x, like b
+      take y, like b
+      like type
+  take u1, like b
+  take v1, like b
+  take u2, like b
+  take v2, like b
+  take fn
+    like task
+      take m, like hom-b(u1, v1)
+      like hom-b(u2, v2)
+  take p, like hom-b(u1, v1)
+  take q, like hom-b(u1, v1)
+  take h, like equal(hom-b(u1, v1), p, q)
+  like equal
+    like hom-b(u2, v2)
+    head
+      call fn
+        read p
+    head
+      call fn
+        read q
+  back sift h
+    case refl
+      link c
+      back
+        make equal/refl
+          bind c, fn(c)
+
+# Naturality of the identity natural transformation `id_F : F => F` (kernel-verified rule).
+rule nat-trans-id-naturality
+  head a
+  head b
+  take hom-a
+    like task
+      take x, like a
+      take y, like a
+      like type
+  take hom-b
+    like task
+      take x, like b
+      take y, like b
+      like type
+  take id-b
+    like task
+      take x, like b
+      like hom-b(x, x)
+  take comp-b
+    like task
+      take x, like b
+      take y, like b
+      take z, like b
+      take g, like hom-b(y, z)
+      take f, like hom-b(x, y)
+      like hom-b(x, z)
+  take id-comp-b
+    like task
+      take x, like b
+      take y, like b
+      take f, like hom-b(x, y)
+      like equal
+        like hom-b(x, y)
+        head
+          call comp-b
+            read x
+            read y
+            read y
+            call id-b
+              read y
+            read f
+        head
+          read f
+  take comp-id-b
+    like task
+      take x, like b
+      take y, like b
+      take f, like hom-b(x, y)
+      like equal
+        like hom-b(x, y)
+        head
+          call comp-b
+            read x
+            read x
+            read y
+            read f
+            call id-b
+              read x
+        head
+          read f
+  take f-obj
+    like task
+      take x, like a
+      like b
+  take f-map
+    like task
+      take x, like a
+      take y, like a
+      take m, like hom-a(x, y)
+      like hom-b
+        head
+          call f-obj
+            read x
+        head
+          call f-obj
+            read y
+  take x, like a
+  take y, like a
+  take m, like hom-a(x, y)
+  like equal
+    like hom-b
+      head
+        call f-obj
+          read x
+      head
+        call f-obj
+          read y
+    head
+      call comp-b
+        call f-obj
+          read x
+        call f-obj
+          read y
+        call f-obj
+          read y
+        call id-b
+          call f-obj
+            read y
+        call f-map
+          read x
+          read y
+          read m
+    head
+      call comp-b
+        call f-obj
+          read x
+        call f-obj
+          read x
+        call f-obj
+          read y
+        call f-map
+          read x
+          read y
+          read m
+        call id-b
+          call f-obj
+            read x
+  back
+    call hom-eq-trans
+      read hom-b
+      f-obj(x)
+      f-obj(y)
+      comp-b(f-obj(x), f-obj(y), f-obj(y), id-b(f-obj(y)), f-map(x, y, m))
+      f-map(x, y, m)
+      comp-b(f-obj(x), f-obj(x), f-obj(y), f-map(x, y, m), id-b(f-obj(x)))
+      call id-comp-b
+        f-obj(x)
+        f-obj(y)
+        f-map(x, y, m)
+      call hom-eq-symm
+        read hom-b
+        f-obj(x)
+        f-obj(y)
+        comp-b(f-obj(x), f-obj(x), f-obj(y), f-map(x, y, m), id-b(f-obj(x)))
+        f-map(x, y, m)
+        call comp-id-b
+          f-obj(x)
+          f-obj(y)
+          f-map(x, y, m)
+
+# Vertical composition naturality square for `beta ∘ alpha : F => H` (kernel-verified rule).
+rule nat-trans-vcomp-naturality
+  head a
+  head b
+  take hom-a
+    like task
+      take x, like a
+      take y, like a
+      like type
+  take hom-b
+    like task
+      take x, like b
+      take y, like b
+      like type
+  take comp-b
+    like task
+      take x, like b
+      take y, like b
+      take z, like b
+      take g, like hom-b(y, z)
+      take f, like hom-b(x, y)
+      like hom-b(x, z)
+  take assoc-b
+    like task
+      take w, like b
+      take x, like b
+      take y, like b
+      take z, like b
+      take h, like hom-b(y, z)
+      take g, like hom-b(x, y)
+      take f, like hom-b(w, x)
+      like equal
+        like hom-b(w, z)
+        head
+          call comp-b
+            read w
+            read y
+            read z
+            read h
+            call comp-b
+              read w
+              read x
+              read y
+              read g
+              read f
+        head
+          call comp-b
+            read w
+            read x
+            read z
+            call comp-b
+              read x
+              read y
+              read z
+              read h
+              read g
+            read f
+  take f-obj
+    like task
+      take x, like a
+      like b
+  take g-obj
+    like task
+      take x, like a
+      like b
+  take h-obj
+    like task
+      take x, like a
+      like b
+  take f-map
+    like task
+      take x, like a
+      take y, like a
+      take m, like hom-a(x, y)
+      like hom-b
+        head
+          call f-obj
+            read x
+        head
+          call f-obj
+            read y
+  take g-map
+    like task
+      take x, like a
+      take y, like a
+      take m, like hom-a(x, y)
+      like hom-b
+        head
+          call g-obj
+            read x
+        head
+          call g-obj
+            read y
+  take h-map
+    like task
+      take x, like a
+      take y, like a
+      take m, like hom-a(x, y)
+      like hom-b
+        head
+          call h-obj
+            read x
+        head
+          call h-obj
+            read y
+  take alpha-app
+    like task
+      take x, like a
+      like hom-b
+        head
+          call f-obj
+            read x
+        head
+          call g-obj
+            read x
+  take alpha-nat
+    like task
+      take x, like a
+      take y, like a
+      take m, like hom-a(x, y)
+      like equal
+        like hom-b
+          head
+            call f-obj
+              read x
+          head
+            call g-obj
+              read y
+        head
+          call comp-b
+            call f-obj
+              read x
+            call f-obj
+              read y
+            call g-obj
+              read y
+            call alpha-app
+              read y
+            call f-map
+              read x
+              read y
+              read m
+        head
+          call comp-b
+            call f-obj
+              read x
+            call g-obj
+              read x
+            call g-obj
+              read y
+            call g-map
+              read x
+              read y
+              read m
+            call alpha-app
+              read x
+  take beta-app
+    like task
+      take x, like a
+      like hom-b
+        head
+          call g-obj
+            read x
+        head
+          call h-obj
+            read x
+  take beta-nat
+    like task
+      take x, like a
+      take y, like a
+      take m, like hom-a(x, y)
+      like equal
+        like hom-b
+          head
+            call g-obj
+              read x
+          head
+            call h-obj
+              read y
+        head
+          call comp-b
+            call g-obj
+              read x
+            call g-obj
+              read y
+            call h-obj
+              read y
+            call beta-app
+              read y
+            call g-map
+              read x
+              read y
+              read m
+        head
+          call comp-b
+            call g-obj
+              read x
+            call h-obj
+              read x
+            call h-obj
+              read y
+            call h-map
+              read x
+              read y
+              read m
+            call beta-app
+              read x
+  take x, like a
+  take y, like a
+  take m, like hom-a(x, y)
+  like equal
+    like hom-b
+      head
+        call f-obj
+          read x
+      head
+        call h-obj
+          read y
+    head
+      call comp-b
+        call f-obj
+          read x
+        call f-obj
+          read y
+        call h-obj
+          read y
+        call comp-b
+          call f-obj
+            read y
+          call g-obj
+            read y
+          call h-obj
+            read y
+          call beta-app
+            read y
+          call alpha-app
+            read y
+        call f-map
+          read x
+          read y
+          read m
+    head
+      call comp-b
+        call f-obj
+          read x
+        call h-obj
+          read x
+        call h-obj
+          read y
+        call h-map
+          read x
+          read y
+          read m
+        call comp-b
+          call f-obj
+            read x
+          call g-obj
+            read x
+          call h-obj
+            read x
+          call beta-app
+            read x
+          call alpha-app
+            read x
+  back
+    call hom-eq-trans
+      read hom-b
+      f-obj(x)
+      h-obj(y)
+      comp-b(f-obj(x), f-obj(y), h-obj(y), comp-b(f-obj(y), g-obj(y), h-obj(y), beta-app(y), alpha-app(y)), f-map(x, y, m))
+      comp-b(f-obj(x), g-obj(y), h-obj(y), beta-app(y), comp-b(f-obj(x), f-obj(y), g-obj(y), alpha-app(y), f-map(x, y, m)))
+      comp-b(f-obj(x), h-obj(x), h-obj(y), h-map(x, y, m), comp-b(f-obj(x), g-obj(x), h-obj(x), beta-app(x), alpha-app(x)))
+      call hom-eq-symm
+        read hom-b
+        f-obj(x)
+        h-obj(y)
+        comp-b(f-obj(x), g-obj(y), h-obj(y), beta-app(y), comp-b(f-obj(x), f-obj(y), g-obj(y), alpha-app(y), f-map(x, y, m)))
+        comp-b(f-obj(x), f-obj(y), h-obj(y), comp-b(f-obj(y), g-obj(y), h-obj(y), beta-app(y), alpha-app(y)), f-map(x, y, m))
+        call assoc-b
+          f-obj(x)
+          f-obj(y)
+          g-obj(y)
+          h-obj(y)
+          beta-app(y)
+          alpha-app(y)
+          f-map(x, y, m)
+      call hom-eq-trans
+        read hom-b
+        f-obj(x)
+        h-obj(y)
+        comp-b(f-obj(x), g-obj(y), h-obj(y), beta-app(y), comp-b(f-obj(x), f-obj(y), g-obj(y), alpha-app(y), f-map(x, y, m)))
+        comp-b(f-obj(x), g-obj(y), h-obj(y), beta-app(y), comp-b(f-obj(x), g-obj(x), g-obj(y), g-map(x, y, m), alpha-app(x)))
+        comp-b(f-obj(x), h-obj(x), h-obj(y), h-map(x, y, m), comp-b(f-obj(x), g-obj(x), h-obj(x), beta-app(x), alpha-app(x)))
+        call hom-eq-cong
+          read hom-b
+          f-obj(x)
+          g-obj(y)
+          f-obj(x)
+          h-obj(y)
+          task
+            take u, like hom-b(f-obj(x), g-obj(y))
+            like hom-b(f-obj(x), h-obj(y))
+            back comp-b(f-obj(x), g-obj(y), h-obj(y), beta-app(y), u)
+          comp-b(f-obj(x), f-obj(y), g-obj(y), alpha-app(y), f-map(x, y, m))
+          comp-b(f-obj(x), g-obj(x), g-obj(y), g-map(x, y, m), alpha-app(x))
+          call alpha-nat
+            read x
+            read y
+            read m
+        call hom-eq-trans
+          read hom-b
+          f-obj(x)
+          h-obj(y)
+          comp-b(f-obj(x), g-obj(y), h-obj(y), beta-app(y), comp-b(f-obj(x), g-obj(x), g-obj(y), g-map(x, y, m), alpha-app(x)))
+          comp-b(f-obj(x), g-obj(x), h-obj(y), comp-b(g-obj(x), g-obj(y), h-obj(y), beta-app(y), g-map(x, y, m)), alpha-app(x))
+          comp-b(f-obj(x), h-obj(x), h-obj(y), h-map(x, y, m), comp-b(f-obj(x), g-obj(x), h-obj(x), beta-app(x), alpha-app(x)))
+          call assoc-b
+            f-obj(x)
+            g-obj(x)
+            g-obj(y)
+            h-obj(y)
+            beta-app(y)
+            g-map(x, y, m)
+            alpha-app(x)
+          call hom-eq-trans
+            read hom-b
+            f-obj(x)
+            h-obj(y)
+            comp-b(f-obj(x), g-obj(x), h-obj(y), comp-b(g-obj(x), g-obj(y), h-obj(y), beta-app(y), g-map(x, y, m)), alpha-app(x))
+            comp-b(f-obj(x), g-obj(x), h-obj(y), comp-b(g-obj(x), h-obj(x), h-obj(y), h-map(x, y, m), beta-app(x)), alpha-app(x))
+            comp-b(f-obj(x), h-obj(x), h-obj(y), h-map(x, y, m), comp-b(f-obj(x), g-obj(x), h-obj(x), beta-app(x), alpha-app(x)))
+            call hom-eq-cong
+              read hom-b
+              g-obj(x)
+              h-obj(y)
+              f-obj(x)
+              h-obj(y)
+              task
+                take u, like hom-b(g-obj(x), h-obj(y))
+                like hom-b(f-obj(x), h-obj(y))
+                back comp-b(f-obj(x), g-obj(x), h-obj(y), u, alpha-app(x))
+              comp-b(g-obj(x), g-obj(y), h-obj(y), beta-app(y), g-map(x, y, m))
+              comp-b(g-obj(x), h-obj(x), h-obj(y), h-map(x, y, m), beta-app(x))
+              call beta-nat
+                read x
+                read y
+                read m
+            call hom-eq-symm
+              read hom-b
+              f-obj(x)
+              h-obj(y)
+              comp-b(f-obj(x), h-obj(x), h-obj(y), h-map(x, y, m), comp-b(f-obj(x), g-obj(x), h-obj(x), beta-app(x), alpha-app(x)))
+              comp-b(f-obj(x), g-obj(x), h-obj(y), comp-b(g-obj(x), h-obj(x), h-obj(y), h-map(x, y, m), beta-app(x)), alpha-app(x))
+              call assoc-b
+                f-obj(x)
+                g-obj(x)
+                h-obj(x)
+                h-obj(y)
+                h-map(x, y, m)
+                beta-app(x)
+                alpha-app(x)
+
+# ---- Concrete Endomorphism Monoid of `flag` ----
+
+task flag-end-comp
+  take g
+    like task
+      take x, like flag
+      like flag
+  take f
+    like task
+      take x, like flag
+      like flag
+  take x, like flag
+  like flag
+  back g(f(x))
+
+task flag-id-end
+  take x, like flag
+  like flag
+  back x
+
+rule flag-end-left-id
+  seat x, like flag
+  show hold, is-equal flag-end-comp(flag-id-end, flag-id-end, x), x
+  fold x

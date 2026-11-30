@@ -39,13 +39,14 @@ DECL_RE = re.compile(
 )
 ATTR_RE = re.compile(r"@\[([^\]]+)\]")
 
-# Known @term/seed target mapping for Tier-1 foundational Mathlib4 modules
+# Known @term/seed target mapping for Tier-1 & Tier-2 foundational Mathlib4 modules
 SEED_MAP: dict[str, tuple[str, str]] = {
-    "Mathlib.Basic.Logic.Basic": ("code/logic/basic.tree", "ported"),
-    "Mathlib.Logic.Basic": ("code/logic/basic.tree", "ported"),
+    # Phase 3 (Tier-1 Core Foundations)
+    "Mathlib.Basic.Logic.Basic": ("code/logic/basic.tree, code/logic/mathlib-emitted.tree", "ported + emitted"),
+    "Mathlib.Logic.Basic": ("code/logic/basic.tree, code/logic/mathlib-emitted.tree", "ported + emitted"),
     "Mathlib.Data.Quot": ("code/quotient/basic.tree", "ported"),
     "Mathlib.Logic.Function.Basic": ("code/function/equiv.tree", "ported"),
-    "Mathlib.Logic.Function.Defs": ("code/function/property.tree", "existing"),
+    "Mathlib.Logic.Function.Defs": ("code/function/property.tree, code/logic/mathlib-emitted.tree", "existing + emitted"),
     "Mathlib.Logic.Equiv.Defs": ("code/function/equiv.tree", "ported"),
     "Mathlib.Logic.Relation": ("code/relation/base.tree", "existing"),
     "Mathlib.Data.Nat.Basic": ("code/number/nat-basic.tree", "ported"),
@@ -67,6 +68,27 @@ SEED_MAP: dict[str, tuple[str, str]] = {
     "Mathlib.Data.Finset.Defs": ("code/set/finset.tree", "ported"),
     "Mathlib.Basic.Real.Basic": ("code/number/real-cauchy.tree", "ported"),
     "Mathlib.Data.Rat.Defs": ("code/number/real-cauchy.tree", "ported"),
+    # Phase 4B (Tier-2 Homomorphisms, Linear Algebra, Category Theory, Topology, Modular Number Theory)
+    "Mathlib.Algebra.Group.Hom.Defs": ("code/algebra/hom.tree", "ported"),
+    "Mathlib.Algebra.Ring.Hom.Defs": ("code/algebra/hom.tree", "ported"),
+    "Mathlib.Algebra.Group.Submonoid.Defs": ("code/algebra/hom.tree", "ported"),
+    "Mathlib.Algebra.Group.Subgroup.Defs": ("code/algebra/hom.tree", "ported"),
+    "Mathlib.RingTheory.Ideal.Defs": ("code/algebra/hom.tree", "ported"),
+    "Mathlib.Algebra.Module.Defs": ("code/algebra/linear.tree", "ported"),
+    "Mathlib.Algebra.Module.LinearMap.Defs": ("code/algebra/linear.tree", "ported"),
+    "Mathlib.Algebra.Module.Submodule.Defs": ("code/algebra/linear.tree", "ported"),
+    "Mathlib.CategoryTheory.Category.Basic": ("code/category/basic.tree", "ported"),
+    "Mathlib.CategoryTheory.Functor.Basic": ("code/category/basic.tree", "ported"),
+    "Mathlib.CategoryTheory.NatTrans": ("code/category/basic.tree", "ported"),
+    "Mathlib.Topology.Defs.Basic": ("code/topology/metric.tree", "ported"),
+    "Mathlib.Topology.Continuous": ("code/topology/metric.tree", "ported"),
+    "Mathlib.Topology.ContinuousMap.Defs": ("code/topology/metric.tree", "ported"),
+    "Mathlib.Topology.MetricSpace.Defs": ("code/topology/metric.tree", "ported"),
+    "Mathlib.Topology.MetricSpace.Pseudo.Defs": ("code/topology/metric.tree", "ported"),
+    "Mathlib.Data.ZMod.Defs": ("code/number/modular.tree", "ported"),
+    "Mathlib.Data.ZMod.Basic": ("code/number/modular.tree", "ported"),
+    "Mathlib.FieldTheory.Finite.Basic": ("code/number/modular.tree", "ported"),
+    "Mathlib.NumberTheory.Wilson": ("code/number/modular.tree", "ported"),
 }
 
 
@@ -282,7 +304,7 @@ def main() -> None:
         f"| `@[simp]` / `@[simps]` / `@[ext]` / `@[gcongr]` | {attr_totals['simp']:,} / {attr_totals['simps']:,} / {attr_totals['ext']:,} / {attr_totals['gcongr']:,} |",
         f"| Custom `axiom` declarations | {len(axioms_found)} |",
         "",
-        "## Tier-1 Foundational Concordance (`@term/seed` Phase 3 Targets)",
+        "## Foundational Concordance (`@term/seed` Phase 3 & Phase 4 Targets)",
         "",
         "| Layer | Mathlib4 Module | Decls | Direct Dependents | `@term/seed` Target | Status |",
         "| ---: | --- | ---: | ---: | --- | --- |",

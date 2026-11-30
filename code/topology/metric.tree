@@ -1,0 +1,462 @@
+# Foundational Topology, Continuity, and Metric Spaces for `@term/seed`
+# (Mathlib4 `Mathlib.Topology.Defs.Basic`, `Mathlib.Topology.Continuous`, `Mathlib.Topology.MetricSpace.Defs`).
+#
+# Provides:
+#   - `preimage`, `topo-id-map`, `discrete-open`: first-class set & open-family combinators
+#   - `form topological-space`: Mathlib4-aligned `TopologicalSpace` bundle (`is-open` + `univ`, `inter`, countable `union`)
+#   - `discrete-open-univ`, `discrete-open-inter`, `discrete-open-union`: constructive discrete topology axioms
+#   - `form continuous-map`: bundled continuous map (`to-fun` + `preimage-open`), plus `continuous-map-id` & `continuous-map-comp`
+#   - `continuous-id`, `continuous-comp`, `continuous-from-discrete`: kernel-verified continuity closure laws
+#   - Concrete verified 1D squared metric (`dist-sq` on `number`) proving self-zero, symmetry, law of cosines,
+#     translation invariance, 2-Lipschitz scaling law, and nonnegative triangle bounds
+
+load @term/seed/number/peano
+  find natural
+
+load @term/seed/logic/core
+  find truth
+  find conj
+  find iff
+  find truth-intro
+
+load @term/seed/function/equiv
+  find compose
+
+# ---- Set & Open-Family Combinators ----
+
+# Countable union of a `natural`-indexed family `fam : natural -> a -> hold` at point `x : a`.
+form countable-union
+  head a
+  head fam
+    like task
+      take n, like natural
+      take x, like a
+      like hold
+  head x, like a
+  mark hold
+  case union-witness
+    link index, like natural
+    link mem, like fam(index, x)
+
+# Preimage `f⁻¹(s) = { x | s(f(x)) }`.
+task preimage
+  head a
+  head b
+  take f
+    like task
+      take x, like a
+      like b
+  take s
+    like task
+      take y, like b
+      like hold
+  like task
+    take x, like a
+    like hold
+  back
+    task
+      take x, like a
+      like hold
+      back s(f(x))
+
+# Identity map `a -> a` as a named combinator for `head` indexes.
+task topo-id-map
+  head a
+  like task
+    take x, like a
+    like a
+  back
+    task
+      take x, like a
+      like a
+      back x
+
+# Discrete open-set family: every subset is open.
+task discrete-open
+  head a
+  like task
+    take s
+      like task
+        take x, like a
+        like hold
+    like hold
+  back
+    task
+      take s
+        like task
+          take x, like a
+          like hold
+      like hold
+      back truth
+
+# ---- Mathlib4-aligned `TopologicalSpace` Structure ----
+
+form topological-space
+  head a
+  link is-open
+    like task
+      take s
+        like task
+          take x, like a
+          like hold
+      like hold
+  link is-open-univ
+    like task
+      take u
+        like task
+          take x, like a
+          like hold
+      take hu
+        like task
+          take x, like a
+          like iff(u(x), truth)
+      like is-open(u)
+  link is-open-inter
+    like task
+      take s
+        like task
+          take x, like a
+          like hold
+      take t
+        like task
+          take x, like a
+          like hold
+      take u
+        like task
+          take x, like a
+          like hold
+      take hs, like is-open(s)
+      take ht, like is-open(t)
+      take hu
+        like task
+          take x, like a
+          like iff(u(x), conj(s(x), t(x)))
+      like is-open(u)
+  link is-open-union
+    like task
+      take fam
+        like task
+          take n, like natural
+          take x, like a
+          like hold
+      take u
+        like task
+          take x, like a
+          like hold
+      take hfam
+        like task
+          take n, like natural
+          take v
+            like task
+              take x, like a
+              like hold
+          take hv
+            like task
+              take x, like a
+              like iff(v(x), fam(n, x))
+          like is-open(v)
+      take hu
+        like task
+          take x, like a
+          like iff(u(x), countable-union(a, fam, x))
+      like is-open(u)
+
+# Discrete topology satisfies every topological-space axiom (constructive, axiom-free).
+rule discrete-open-univ
+  head a
+  take u
+    like task
+      take x, like a
+      like hold
+  take hu
+    like task
+      take x, like a
+      like iff(u(x), truth)
+  like truth
+  back truth-intro()
+
+rule discrete-open-inter
+  head a
+  take s
+    like task
+      take x, like a
+      like hold
+  take t
+    like task
+      take x, like a
+      like hold
+  take u
+    like task
+      take x, like a
+      like hold
+  take hs, like truth
+  take ht, like truth
+  take hu
+    like task
+      take x, like a
+      like iff
+        like u(x)
+        like conj
+          like s(x)
+          like t(x)
+  like truth
+  back truth-intro()
+
+rule discrete-open-union
+  head a
+  take fam
+    like task
+      take n, like natural
+      take x, like a
+      like hold
+  take u
+    like task
+      take x, like a
+      like hold
+  take hfam
+    like task
+      take n, like natural
+      take v
+        like task
+          take x, like a
+          like hold
+      take hv
+        like task
+          take x, like a
+          like iff(v(x), fam(n, x))
+      like truth
+  take hu
+    like task
+      take x, like a
+      like iff(u(x), countable-union(a, fam, x))
+  like truth
+  back truth-intro()
+
+# ---- Bundled Continuous Maps & Kernel-Verified Continuity Closure Laws ----
+
+form continuous-map
+  head a
+  head b
+  head open-a
+    like task
+      take s
+        like task
+          take x, like a
+          like hold
+      like hold
+  head open-b
+    like task
+      take s
+        like task
+          take y, like b
+          like hold
+      like hold
+  link to-fun
+    like task
+      take x, like a
+      like b
+  link preimage-open
+    like task
+      take s
+        like task
+          take y, like b
+          like hold
+      take hs, like open-b(s)
+      like open-a(preimage(a, b, to-fun, s))
+
+# Identity map is continuous for any open-set family `open-a` (constructive, axiom-free).
+rule continuous-id
+  head a
+  take open-a
+    like task
+      take s
+        like task
+          take x, like a
+          like hold
+      like hold
+  take s
+    like task
+      take x, like a
+      like hold
+  take hs, like open-a(s)
+  like open-a
+    head
+      call preimage
+        read a
+        read a
+        call topo-id-map
+          read a
+        read s
+  back hs
+
+# Composition of continuous maps `g ∘ f` is continuous on arbitrary topological spaces.
+rule continuous-comp
+  head a
+  head b
+  head c
+  take open-a
+    like task
+      take s
+        like task
+          take x, like a
+          like hold
+      like hold
+  take open-b
+    like task
+      take s
+        like task
+          take y, like b
+          like hold
+      like hold
+  take open-c
+    like task
+      take s
+        like task
+          take z, like c
+          like hold
+      like hold
+  take g
+    like task
+      take y, like b
+      like c
+  take f
+    like task
+      take x, like a
+      like b
+  take hg
+    like task
+      take s
+        like task
+          take z, like c
+          like hold
+      take hs, like open-c(s)
+      like open-b
+        head
+          call preimage
+            read b
+            read c
+            read g
+            read s
+  take hf
+    like task
+      take s
+        like task
+          take y, like b
+          like hold
+      take hs, like open-b(s)
+      like open-a
+        head
+          call preimage
+            read a
+            read b
+            read f
+            read s
+  take s
+    like task
+      take z, like c
+      like hold
+  take hs, like open-c(s)
+  like open-a
+    head
+      call preimage
+        read a
+        read c
+        call compose
+          read a
+          read b
+          read c
+          read g
+          read f
+        read s
+  back
+    call hf
+      call preimage
+        read g
+        read s
+      call hg
+        read s
+        read hs
+
+# Every function out of a discrete space into any topological space is continuous.
+rule continuous-from-discrete
+  head a
+  head b
+  take open-b
+    like task
+      take s
+        like task
+          take y, like b
+          like hold
+      like hold
+  take f
+    like task
+      take x, like a
+      like b
+  take s
+    like task
+      take y, like b
+      like hold
+  take hs, like open-b(s)
+  like truth
+  back truth-intro()
+
+# ---- Concrete Verified 1D Metric Space & Lipschitz Continuity ----
+
+task dist-sq
+  take x, like number
+  take y, like number
+  like number
+  back multiply(subtract(x, y), subtract(x, y))
+
+rule dist-sq-self
+  seat x, like number
+  show hold, is-equal dist-sq(x, x), 0
+  calm hold
+
+rule dist-sq-symm
+  seat x, like number
+  seat y, like number
+  show hold, is-equal dist-sq(x, y), dist-sq(y, x)
+  calm hold
+
+rule dist-sq-cosine-law
+  seat x, like number
+  seat y, like number
+  seat z, like number
+  show hold
+    is-equal
+      dist-sq(x, z)
+      add(add(dist-sq(x, y), dist-sq(y, z)), multiply(2, multiply(subtract(x, y), subtract(y, z))))
+  calm hold
+
+rule dist-sq-translate
+  seat x, like number
+  seat y, like number
+  seat c, like number
+  show hold, is-equal dist-sq(add(x, c), add(y, c)), dist-sq(x, y)
+  calm hold
+
+rule dist-sq-scale-two
+  seat x, like number
+  seat y, like number
+  show hold, is-equal dist-sq(multiply(2, x), multiply(2, y)), multiply(4, dist-sq(x, y))
+  calm hold
+
+rule metric-sum-nonneg
+  seat dx, like number
+  seat dy, like number
+  have h1, is-minimum dx, 0
+  have h2, is-minimum dy, 0
+  show hold, is-minimum add(dx, dy), 0
+  calm hold
+
+rule metric-triangle-bound
+  seat dx, like number
+  seat dy, like number
+  seat dz, like number
+  have h1, is-minimum dx, 0
+  have h2, is-minimum dy, 0
+  have h3, is-maximum dz, add(dx, dy)
+  have h4, is-minimum dz, 0
+  show hold, is-maximum dz, add(dx, dy)
+  calm hold

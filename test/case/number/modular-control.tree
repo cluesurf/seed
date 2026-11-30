@@ -1,0 +1,45 @@
+# NEGATIVE CONTROL for code/number/modular.tree: false Z/5Z & Z/3Z laws MUST be refused.
+# Expected: 5 refusals.
+
+load @term/seed/number/modular
+  find z5
+  find z5-val-0
+  find z5-val-1
+  find z5-val-2
+  find z5-val-3
+  find z5-val-4
+  find z5-add
+  find z5-mul
+  find z5-inv
+  find z5-pow5
+  find z3
+  find z3-mul
+
+# false: 2 + 2 == 0 in Z/5Z (it is 4, not 0)
+rule control-z5-two-plus-two-zero
+  show hold, is-equal z5-add(z5-val-2(), z5-val-2()), z5-val-0()
+
+# false: a^2 == a in Z/5Z (fails for 2, 3, 4)
+rule control-z5-square-is-id
+  seat a, like z5
+  show hold, is-equal z5-mul(a, a), a
+  fold a
+
+# false: a * inv(a) == 1 for ALL a in Z/5Z (fails at 0)
+rule control-z5-zero-has-inverse
+  seat a, like z5
+  show hold, is-equal z5-mul(a, z5-inv(a)), z5-val-1()
+  fold a
+
+# false: Wilson's theorem claims 4! == 1 instead of -1 in Z/5Z
+rule control-wilson-wrong-sign
+  show hold
+    is-equal
+      z5-mul(z5-mul(z5-mul(z5-val-1(), z5-val-2()), z5-val-3()), z5-val-4())
+      z5-val-1()
+
+# false: a^2 == a in Z/3Z (fails at 2)
+rule control-z3-square-is-id
+  seat a, like z3
+  show hold, is-equal z3-mul(a, a), a
+  fold a

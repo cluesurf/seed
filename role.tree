@@ -5,6 +5,7 @@ role code
   mark lean
   take @/code/logic/basic.tree
   take @/code/logic/boolean.tree
+  take @/code/logic/mathlib-emitted.tree
   take @/code/logic/propositional.tree
   take @/code/logic/soundness.tree
   take @/code/quotient/basic.tree
@@ -15,6 +16,10 @@ role code
   take @/code/function/property.tree
   take @/code/order/defs.tree
   take @/code/algebra/hierarchy.tree
+  take @/code/algebra/hom.tree
+  take @/code/algebra/linear.tree
+  take @/code/category/basic.tree
+  take @/code/topology/metric.tree
   take @/code/relation/base.tree
   take @/code/relation/closure.tree
   take @/code/relation/well-founded.tree
@@ -24,11 +29,13 @@ role code
   take @/code/number/embedding.tree
   take @/code/number/nat-basic.tree
   take @/code/number/int-basic.tree
+  take @/code/number/modular.tree
   take @/code/number/real-cauchy.tree
   take @/test/case/number/total-control.tree
   take @/test/case/number/embedding-control.tree
   take @/test/case/number/nat-basic-control.tree
   take @/test/case/number/int-basic-control.tree
+  take @/test/case/number/modular-control.tree
   take @/test/case/number/real-cauchy-control.tree
   take @/test/case/logic/*.tree
   take @/test/case/set/*.tree
@@ -36,3 +43,5 @@ role code
   take @/test/case/relation/*.tree
   take @/test/case/order/*.tree
   take @/test/case/algebra/*.tree
+  take @/test/case/category/*.tree
+  take @/test/case/topology/*.tree

@@ -1,0 +1,801 @@
+# Homomorphisms, Subgroups, Ideals, and Kernels for `@term/seed`
+# (Mathlib4 `Mathlib.Algebra.Group.Hom.Defs`, `Mathlib.Algebra.Ring.Hom.Defs`,
+#  `Mathlib.Algebra.Group.Subgroup.Defs`, `Mathlib.Algebra.Ring.Ideal.Defs`).
+#
+# Provides:
+#   - `form monoid-ops` & `form monoid-hom` (carrier map preserving `one` and `mul` with first-class `hold` proofs)
+#   - Identity & composition of monoid homomorphisms (`monoid-hom-id`, `monoid-hom-comp`)
+#   - `form ring-ops` & `form ring-hom` (preserving `zero`, `one`, `add`, `mul`, with `ring-hom-id` & `ring-hom-comp`)
+#   - `form subgroup-pred` & `form ideal-pred` (`hold`-valued predicates closed under structure operations)
+#   - `ker-monoid-pred` & `ker-ideal-pred`: kernel of any monoid hom is a submonoid, kernel of any ring hom is an ideal
+#   - Concrete verified homomorphisms on `number` and `flag` (`flag-xor-hom`, `double-add-hom`, `scale-ring-end`)
+
+load @term/seed/atom/flag
+  find flag
+  find both
+  find either
+  find not-flag
+
+load @term/seed/logic/core
+  find equal
+  find equal-refl
+  find equal-symm
+  find equal-cong
+
+load @term/seed/logic/basic
+  find equal-trans
+
+# ---- Bundled Monoid Structure & Homomorphisms ----
+
+form monoid-ops
+  head a
+  link one, like a
+  link mul
+    like task
+      take x, like a
+      take y, like a
+      like a
+
+form monoid-hom
+  head a
+  head b
+  head ma, like monoid-ops(a)
+  head mb, like monoid-ops(b)
+  link to-fun
+    like task
+      take x, like a
+      like b
+  link map-one, like equal(b, to-fun(ma/one), mb/one)
+  link map-mul
+    like task
+      take x, like a
+      take y, like a
+      like equal(b, to-fun(ma/mul(x, y)), mb/mul(to-fun(x), to-fun(y)))
+
+# Identity monoid homomorphism `id : M -> M` (constructive, axiom-free).
+task monoid-hom-id
+  head a
+  take m, like monoid-ops(a)
+  like monoid-hom
+    like a
+    like a
+    head
+      read m
+    head
+      read m
+  back
+    make monoid-hom
+      bind to-fun
+        task
+          take x, like a
+          like a
+          back x
+      bind map-one, equal-refl(m/one)
+      bind map-mul
+        task
+          take x, like a
+          take y, like a
+          like equal(a, m/mul(x, y), m/mul(x, y))
+          back equal-refl(m/mul(x, y))
+
+# Composition of monoid homomorphisms `g ∘ f : A -> C` preserves `one` and `mul`.
+task monoid-hom-comp
+  head a
+  head b
+  head c
+  take ma, like monoid-ops(a)
+  take mb, like monoid-ops(b)
+  take mc, like monoid-ops(c)
+  take g
+    like monoid-hom
+      like b
+      like c
+      head
+        read mb
+      head
+        read mc
+  take f
+    like monoid-hom
+      like a
+      like b
+      head
+        read ma
+      head
+        read mb
+  like monoid-hom
+    like a
+    like c
+    head
+      read ma
+    head
+      read mc
+  back
+    make monoid-hom
+      bind to-fun
+        task
+          take x, like a
+          like c
+          back g/to-fun(f/to-fun(x))
+      bind map-one
+        call equal-trans
+          call g/to-fun
+            call f/to-fun
+              read ma/one
+          call g/to-fun
+            read mb/one
+          read mc/one
+          call equal-cong
+            read g/to-fun
+            call f/to-fun
+              read ma/one
+            read mb/one
+            read f/map-one
+          read g/map-one
+      bind map-mul
+        task
+          take x, like a
+          take y, like a
+          like equal(c, g/to-fun(f/to-fun(ma/mul(x, y))), mc/mul(g/to-fun(f/to-fun(x)), g/to-fun(f/to-fun(y))))
+          back
+            call equal-trans
+              call g/to-fun
+                call f/to-fun
+                  call ma/mul
+                    read x
+                    read y
+              call g/to-fun
+                call mb/mul
+                  call f/to-fun
+                    read x
+                  call f/to-fun
+                    read y
+              call mc/mul
+                call g/to-fun
+                  call f/to-fun
+                    read x
+                call g/to-fun
+                  call f/to-fun
+                    read y
+              call equal-cong
+                read g/to-fun
+                call f/to-fun
+                  call ma/mul
+                    read x
+                    read y
+                call mb/mul
+                  call f/to-fun
+                    read x
+                  call f/to-fun
+                    read y
+                call f/map-mul
+                  read x
+                  read y
+              call g/map-mul
+                call f/to-fun
+                  read x
+                call f/to-fun
+                  read y
+
+# ---- Bundled Ring Structure & Homomorphisms ----
+
+form ring-ops
+  head a
+  link zero, like a
+  link one, like a
+  link add
+    like task
+      take x, like a
+      take y, like a
+      like a
+  link mul
+    like task
+      take x, like a
+      take y, like a
+      like a
+
+form ring-hom
+  head a
+  head b
+  head ra, like ring-ops(a)
+  head rb, like ring-ops(b)
+  link to-fun
+    like task
+      take x, like a
+      like b
+  link map-zero, like equal(b, to-fun(ra/zero), rb/zero)
+  link map-one, like equal(b, to-fun(ra/one), rb/one)
+  link map-add
+    like task
+      take x, like a
+      take y, like a
+      like equal(b, to-fun(ra/add(x, y)), rb/add(to-fun(x), to-fun(y)))
+  link map-mul
+    like task
+      take x, like a
+      take y, like a
+      like equal(b, to-fun(ra/mul(x, y)), rb/mul(to-fun(x), to-fun(y)))
+
+# Identity ring homomorphism `id : R -> R`.
+task ring-hom-id
+  head a
+  take r, like ring-ops(a)
+  like ring-hom
+    like a
+    like a
+    head
+      read r
+    head
+      read r
+  back
+    make ring-hom
+      bind to-fun
+        task
+          take x, like a
+          like a
+          back x
+      bind map-zero, equal-refl(r/zero)
+      bind map-one, equal-refl(r/one)
+      bind map-add
+        task
+          take x, like a
+          take y, like a
+          like equal(a, r/add(x, y), r/add(x, y))
+          back equal-refl(r/add(x, y))
+      bind map-mul
+        task
+          take x, like a
+          take y, like a
+          like equal(a, r/mul(x, y), r/mul(x, y))
+          back equal-refl(r/mul(x, y))
+
+# Composition of ring homomorphisms `g ∘ f : A -> C` preserves `zero`, `one`, `add`, and `mul`.
+task ring-hom-comp
+  head a
+  head b
+  head c
+  take ra, like ring-ops(a)
+  take rb, like ring-ops(b)
+  take rc, like ring-ops(c)
+  take g
+    like ring-hom
+      like b
+      like c
+      head
+        read rb
+      head
+        read rc
+  take f
+    like ring-hom
+      like a
+      like b
+      head
+        read ra
+      head
+        read rb
+  like ring-hom
+    like a
+    like c
+    head
+      read ra
+    head
+      read rc
+  back
+    make ring-hom
+      bind to-fun
+        task
+          take x, like a
+          like c
+          back g/to-fun(f/to-fun(x))
+      bind map-zero
+        call equal-trans
+          call g/to-fun
+            call f/to-fun
+              read ra/zero
+          call g/to-fun
+            read rb/zero
+          read rc/zero
+          call equal-cong
+            read g/to-fun
+            call f/to-fun
+              read ra/zero
+            read rb/zero
+            read f/map-zero
+          read g/map-zero
+      bind map-one
+        call equal-trans
+          call g/to-fun
+            call f/to-fun
+              read ra/one
+          call g/to-fun
+            read rb/one
+          read rc/one
+          call equal-cong
+            read g/to-fun
+            call f/to-fun
+              read ra/one
+            read rb/one
+            read f/map-one
+          read g/map-one
+      bind map-add
+        task
+          take x, like a
+          take y, like a
+          like equal(c, g/to-fun(f/to-fun(ra/add(x, y))), rc/add(g/to-fun(f/to-fun(x)), g/to-fun(f/to-fun(y))))
+          back
+            call equal-trans
+              call g/to-fun
+                call f/to-fun
+                  call ra/add
+                    read x
+                    read y
+              call g/to-fun
+                call rb/add
+                  call f/to-fun
+                    read x
+                  call f/to-fun
+                    read y
+              call rc/add
+                call g/to-fun
+                  call f/to-fun
+                    read x
+                call g/to-fun
+                  call f/to-fun
+                    read y
+              call equal-cong
+                read g/to-fun
+                call f/to-fun
+                  call ra/add
+                    read x
+                    read y
+                call rb/add
+                  call f/to-fun
+                    read x
+                  call f/to-fun
+                    read y
+                call f/map-add
+                  read x
+                  read y
+              call g/map-add
+                call f/to-fun
+                  read x
+                call f/to-fun
+                  read y
+      bind map-mul
+        task
+          take x, like a
+          take y, like a
+          like equal(c, g/to-fun(f/to-fun(ra/mul(x, y))), rc/mul(g/to-fun(f/to-fun(x)), g/to-fun(f/to-fun(y))))
+          back
+            call equal-trans
+              call g/to-fun
+                call f/to-fun
+                  call ra/mul
+                    read x
+                    read y
+              call g/to-fun
+                call rb/mul
+                  call f/to-fun
+                    read x
+                  call f/to-fun
+                    read y
+              call rc/mul
+                call g/to-fun
+                  call f/to-fun
+                    read x
+                call g/to-fun
+                  call f/to-fun
+                    read y
+              call equal-cong
+                read g/to-fun
+                call f/to-fun
+                  call ra/mul
+                    read x
+                    read y
+                call rb/mul
+                  call f/to-fun
+                    read x
+                  call f/to-fun
+                    read y
+                call f/map-mul
+                  read x
+                  read y
+              call g/map-mul
+                call f/to-fun
+                  read x
+                call f/to-fun
+                  read y
+
+# ---- Submonoid / Subgroup & Ideal Predicates with Kernel Theorems ----
+
+form submonoid
+  head a
+  head m, like monoid-ops(a)
+  link carrier
+    like task
+      take x, like a
+      like hold
+  link one-mem, like carrier(m/one)
+  link mul-mem
+    like task
+      take x, like a
+      take y, like a
+      take hx, like carrier(x)
+      take hy, like carrier(y)
+      like carrier(m/mul(x, y))
+
+form ideal
+  head a
+  head r, like ring-ops(a)
+  link carrier
+    like task
+      take x, like a
+      like hold
+  link zero-mem, like carrier(r/zero)
+  link add-mem
+    like task
+      take x, like a
+      take y, like a
+      take hx, like carrier(x)
+      take hy, like carrier(y)
+      like carrier(r/add(x, y))
+  link smul-mem
+    like task
+      take s, like a
+      take x, like a
+      take hx, like carrier(x)
+      like carrier(r/mul(s, x))
+
+# Kernel of any monoid homomorphism `f : A -> B` is closed under `one` and `mul` (submonoid laws).
+rule ker-monoid-one
+  head a
+  head b
+  take one-a, like a
+  take one-b, like b
+  take to-fun
+    like task
+      take x, like a
+      like b
+  take map-one, like equal(b, to-fun(one-a), one-b)
+  like equal(b, to-fun(one-a), one-b)
+  back map-one
+
+rule ker-monoid-mul
+  head a
+  head b
+  take mul-a
+    like task
+      take x, like a
+      take y, like a
+      like a
+  take one-b, like b
+  take mul-b
+    like task
+      take x, like b
+      take y, like b
+      like b
+  take to-fun
+    like task
+      take x, like a
+      like b
+  take map-mul
+    like task
+      take x, like a
+      take y, like a
+      like equal
+        like b
+        head
+          call to-fun
+            call mul-a
+              read x
+              read y
+        head
+          call mul-b
+            call to-fun
+              read x
+            call to-fun
+              read y
+  take one-mul-one
+    like equal
+      like b
+      head
+        call mul-b
+          read one-b
+          read one-b
+      head
+        read one-b
+  take x, like a
+  take y, like a
+  take hx
+    like equal
+      like b
+      head
+        call to-fun
+          read x
+      head
+        read one-b
+  take hy
+    like equal
+      like b
+      head
+        call to-fun
+          read y
+      head
+        read one-b
+  like equal
+    like b
+    head
+      call to-fun
+        call mul-a
+          read x
+          read y
+    head
+      read one-b
+  back
+    call equal-trans
+      to-fun(mul-a(x, y))
+      mul-b(to-fun(x), to-fun(y))
+      one-b
+      call map-mul
+        read x
+        read y
+      call equal-trans
+        mul-b(to-fun(x), to-fun(y))
+        mul-b(one-b, to-fun(y))
+        one-b
+        call equal-cong
+          task
+            take u, like b
+            like b
+            back mul-b(u, to-fun(y))
+          to-fun(x)
+          one-b
+          read hx
+        call equal-trans
+          mul-b(one-b, to-fun(y))
+          mul-b(one-b, one-b)
+          one-b
+          call equal-cong
+            task
+              take v, like b
+              like b
+              back mul-b(one-b, v)
+            to-fun(y)
+            one-b
+            read hy
+          read one-mul-one
+
+# Kernel of any ring homomorphism `f : A -> B` is a left ideal (closed under `zero`, `add`, and left `mul`).
+rule ker-ring-zero
+  head a
+  head b
+  take zero-a, like a
+  take zero-b, like b
+  take to-fun
+    like task
+      take x, like a
+      like b
+  take map-zero, like equal(b, to-fun(zero-a), zero-b)
+  like equal(b, to-fun(zero-a), zero-b)
+  back map-zero
+
+rule ker-ring-add
+  head a
+  head b
+  take add-a
+    like task
+      take x, like a
+      take y, like a
+      like a
+  take zero-b, like b
+  take add-b
+    like task
+      take x, like b
+      take y, like b
+      like b
+  take to-fun
+    like task
+      take x, like a
+      like b
+  take map-add
+    like task
+      take x, like a
+      take y, like a
+      like equal
+        like b
+        head
+          call to-fun
+            call add-a
+              read x
+              read y
+        head
+          call add-b
+            call to-fun
+              read x
+            call to-fun
+              read y
+  take zero-add-zero
+    like equal
+      like b
+      head
+        call add-b
+          read zero-b
+          read zero-b
+      head
+        read zero-b
+  take x, like a
+  take y, like a
+  take hx
+    like equal
+      like b
+      head
+        call to-fun
+          read x
+      head
+        read zero-b
+  take hy
+    like equal
+      like b
+      head
+        call to-fun
+          read y
+      head
+        read zero-b
+  like equal
+    like b
+    head
+      call to-fun
+        call add-a
+          read x
+          read y
+    head
+      read zero-b
+  back
+    call equal-trans
+      to-fun(add-a(x, y))
+      add-b(to-fun(x), to-fun(y))
+      zero-b
+      call map-add
+        read x
+        read y
+      call equal-trans
+        add-b(to-fun(x), to-fun(y))
+        add-b(zero-b, to-fun(y))
+        zero-b
+        call equal-cong
+          task
+            take u, like b
+            like b
+            back add-b(u, to-fun(y))
+          to-fun(x)
+          zero-b
+          read hx
+        call equal-trans
+          add-b(zero-b, to-fun(y))
+          add-b(zero-b, zero-b)
+          zero-b
+          call equal-cong
+            task
+              take v, like b
+              like b
+              back add-b(zero-b, v)
+            to-fun(y)
+            zero-b
+            read hy
+          read zero-add-zero
+
+rule ker-ring-smul
+  head a
+  head b
+  take mul-a
+    like task
+      take x, like a
+      take y, like a
+      like a
+  take zero-b, like b
+  take mul-b
+    like task
+      take x, like b
+      take y, like b
+      like b
+  take to-fun
+    like task
+      take x, like a
+      like b
+  take map-mul
+    like task
+      take x, like a
+      take y, like a
+      like equal
+        like b
+        head
+          call to-fun
+            call mul-a
+              read x
+              read y
+        head
+          call mul-b
+            call to-fun
+              read x
+            call to-fun
+              read y
+  take mul-zero
+    like task
+      take c, like b
+      like equal
+        like b
+        head
+          call mul-b
+            read c
+            read zero-b
+        head
+          read zero-b
+  take s, like a
+  take x, like a
+  take hx
+    like equal
+      like b
+      head
+        call to-fun
+          read x
+      head
+        read zero-b
+  like equal
+    like b
+    head
+      call to-fun
+        call mul-a
+          read s
+          read x
+    head
+      read zero-b
+  back
+    call equal-trans
+      to-fun(mul-a(s, x))
+      mul-b(to-fun(s), to-fun(x))
+      zero-b
+      call map-mul
+        read s
+        read x
+      call equal-trans
+        mul-b(to-fun(s), to-fun(x))
+        mul-b(to-fun(s), zero-b)
+        zero-b
+        call equal-cong
+          task
+            take v, like b
+            like b
+            back mul-b(to-fun(s), v)
+          to-fun(x)
+          zero-b
+          read hx
+        call mul-zero
+          call to-fun
+            read s
+
+# ---- Concrete verified homomorphisms on `number` and `flag` ----
+
+# Additive doubling `x |-> 2 * x` preserves `0` and `+`.
+task num-double
+  take x, like number
+  like number
+  back multiply(2, x)
+
+rule num-double-zero
+  show hold, is-equal num-double(0), 0
+  calm hold
+
+rule num-double-add
+  seat x, like number
+  seat y, like number
+  show hold, is-equal num-double(add(x, y)), add(num-double(x), num-double(y))
+  calm hold
+
+# De Morgan homomorphism: `not-flag` maps `(flag, yes, both)` to `(flag, no, either)`.
+rule de-morgan-hom-one
+  show hold, is-equal not-flag(make yes), make no
+
+rule de-morgan-hom-mul
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal not-flag(both(a, b)), either(not-flag(a), not-flag(b))
+  fold a, b

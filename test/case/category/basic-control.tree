@@ -1,0 +1,37 @@
+# NEGATIVE CONTROL for code/category/basic.tree: false endomorphism composition laws MUST be refused.
+# Expected: 3 refusals.
+
+load @term/seed/atom/flag
+  find flag
+  find not-flag
+
+load @term/seed/category/basic
+  find flag-end-comp
+
+task const-yes-end
+  take x, like flag
+  like flag
+  back make yes
+
+task const-no-end
+  take x, like flag
+  like flag
+  back make no
+
+# false: endomorphism composition is commutative (`const-yes ∘ const-no != const-no ∘ const-yes`)
+rule control-end-comp-commutes
+  seat x, like flag
+  show hold, is-equal flag-end-comp(const-yes-end, const-no-end, x), flag-end-comp(const-no-end, const-yes-end, x)
+  fold x
+
+# false: not-flag is an idempotent endomorphism (`not ∘ not != not`)
+rule control-not-idempotent
+  seat x, like flag
+  show hold, is-equal flag-end-comp(not-flag, not-flag, x), not-flag(x)
+  fold x
+
+# false: const-yes is a left identity for composition (`const-yes ∘ not != not`)
+rule control-const-yes-left-id
+  seat x, like flag
+  show hold, is-equal flag-end-comp(const-yes-end, not-flag, x), not-flag(x)
+  fold x

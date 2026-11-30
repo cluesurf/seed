@@ -1,0 +1,39 @@
+# NEGATIVE CONTROL for code/algebra/linear.tree: false inner product & Cauchy-Schwarz claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/algebra/linear
+  find dot2
+  find norm2-sq
+
+# false: reversed Cauchy-Schwarz (`|u|^2 |v|^2 <= (u·v)^2`)
+rule control-reverse-cauchy-schwarz
+  seat ux, like number
+  seat uy, like number
+  seat vx, like number
+  seat vy, like number
+  show hold
+    is-maximum
+      multiply(norm2-sq(ux, uy), norm2-sq(vx, vy))
+      multiply(dot2(ux, uy, vx, vy), dot2(ux, uy, vx, vy))
+
+# false: dot product is always non-negative
+rule control-dot2-nonneg
+  seat ux, like number
+  seat uy, like number
+  seat vx, like number
+  seat vy, like number
+  show hold, is-minimum dot2(ux, uy, vx, vy), 0
+
+# false: 90-degree rotation equals identity (`u · u != 0` in general)
+rule control-self-orthogonal
+  seat ux, like number
+  seat uy, like number
+  show hold, is-equal dot2(ux, uy, ux, uy), 0
+
+# false: norm2-sq is additive (`|u + v|^2 != |u|^2 + |v|^2`)
+rule control-norm-sq-additive
+  seat ux, like number
+  seat uy, like number
+  seat vx, like number
+  seat vy, like number
+  show hold, is-equal norm2-sq(add(ux, vx), add(uy, vy)), add(norm2-sq(ux, uy), norm2-sq(vx, vy))

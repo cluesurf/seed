@@ -1,6 +1,6 @@
 # Mathlib4 v4.35.0 to `@term/seed` Declaration-DAG Concordance
 
-Generated in 10.23s from `/Users/lancepollard/base/crew/cluesurf/deck/vibe/code/proof/.lake/packages/mathlib/Mathlib` (`v4.35.0`, `8,624` modules, `2,340,927` lines, `231,183` top-level declarations, `176` topological layers, `0` custom `axiom` declarations).
+Generated in 26.66s from `/Users/lancepollard/base/crew/cluesurf/deck/vibe/code/proof/.lake/packages/mathlib/Mathlib` (`v4.35.0`, `8,624` modules, `2,340,927` lines, `231,183` top-level declarations, `176` topological layers, `0` custom `axiom` declarations).
 
 ## Corpus Totals
 
@@ -17,12 +17,12 @@ Generated in 10.23s from `/Users/lancepollard/base/crew/cluesurf/deck/vibe/code/
 | `@[simp]` / `@[simps]` / `@[ext]` / `@[gcongr]` | 49,808 / 7,904 / 1,294 / 930 |
 | Custom `axiom` declarations | 0 |
 
-## Tier-1 Foundational Concordance (`@term/seed` Phase 3 Targets)
+## Foundational Concordance (`@term/seed` Phase 3 & Phase 4 Targets)
 
 | Layer | Mathlib4 Module | Decls | Direct Dependents | `@term/seed` Target | Status |
 | ---: | --- | ---: | ---: | --- | --- |
-| 9 | `Mathlib.Basic.Logic.Basic` | 206 | 17 | `code/logic/basic.tree` | ported |
-| 9 | `Mathlib.Logic.Function.Defs` | 32 | 4 | `code/function/property.tree` | existing |
+| 9 | `Mathlib.Basic.Logic.Basic` | 206 | 17 | `code/logic/basic.tree, code/logic/mathlib-emitted.tree` | ported + emitted |
+| 9 | `Mathlib.Logic.Function.Defs` | 32 | 4 | `code/function/property.tree, code/logic/mathlib-emitted.tree` | existing + emitted |
 | 15 | `Mathlib.Data.Set.Defs` | 19 | 5 | `code/set/finset.tree` | ported |
 | 15 | `Mathlib.Order.Defs.PartialOrder` | 38 | 4 | `code/order/defs.tree` | ported |
 | 16 | `Mathlib.Order.Defs.LinearOrder` | 38 | 7 | `code/order/defs.tree` | ported |
@@ -34,16 +34,36 @@ Generated in 10.23s from `/Users/lancepollard/base/crew/cluesurf/deck/vibe/code/
 | 19 | `Mathlib.Data.Quot` | 119 | 2 | `code/quotient/basic.tree` | ported |
 | 20 | `Mathlib.Algebra.Group.Basic` | 211 | 33 | `code/algebra/hierarchy.tree` | ported |
 | 20 | `Mathlib.Algebra.Ring.Defs` | 62 | 29 | `code/algebra/hierarchy.tree` | ported |
+| 20 | `Mathlib.Algebra.Group.Hom.Defs` | 144 | 20 | `code/algebra/hom.tree` | ported |
 | 20 | `Mathlib.Data.Int.Basic` | 10 | 5 | `code/number/int-basic.tree` | ported |
 | 21 | `Mathlib.Algebra.Field.Defs` | 13 | 34 | `code/algebra/hierarchy.tree` | ported |
+| 21 | `Mathlib.Topology.Defs.Basic` | 23 | 2 | `code/topology/metric.tree` | ported |
 | 21 | `Mathlib.Order.Defs.Lattice` | 50 | 1 | `code/order/defs.tree` | ported |
 | 22 | `Mathlib.Logic.Equiv.Defs` | 164 | 19 | `code/function/equiv.tree` | ported |
+| 22 | `Mathlib.Topology.ContinuousMap.Defs` | 18 | 2 | `code/topology/metric.tree` | ported |
 | 24 | `Mathlib.Algebra.Ring.Basic` | 42 | 4 | `code/algebra/hierarchy.tree` | ported |
+| 25 | `Mathlib.Algebra.Ring.Hom.Defs` | 95 | 8 | `code/algebra/hom.tree` | ported |
+| 27 | `Mathlib.Algebra.Module.Defs` | 16 | 20 | `code/algebra/linear.tree` | ported |
+| 28 | `Mathlib.CategoryTheory.Category.Basic` | 23 | 7 | `code/category/basic.tree` | ported |
 | 28 | `Mathlib.Data.Rat.Defs` | 52 | 3 | `code/number/real-cauchy.tree` | ported |
+| 29 | `Mathlib.CategoryTheory.Functor.Basic` | 14 | 3 | `code/category/basic.tree` | ported |
 | 30 | `Mathlib.Data.Set.Basic` | 272 | 11 | `code/set/finset.tree` | ported |
 | 31 | `Mathlib.Data.Multiset.Defs` | 57 | 5 | `code/set/finset.tree` | ported |
+| 31 | `Mathlib.CategoryTheory.NatTrans` | 6 | 1 | `code/category/basic.tree` | ported |
+| 33 | `Mathlib.Algebra.Group.Submonoid.Defs` | 66 | 14 | `code/algebra/hom.tree` | ported |
+| 34 | `Mathlib.Algebra.Group.Subgroup.Defs` | 102 | 11 | `code/algebra/hom.tree` | ported |
 | 39 | `Mathlib.Data.Finset.Defs` | 68 | 8 | `code/set/finset.tree` | ported |
+| 41 | `Mathlib.Algebra.Module.LinearMap.Defs` | 134 | 10 | `code/algebra/linear.tree` | ported |
 | 48 | `Mathlib.Basic.Real.Basic` | 78 | 17 | `code/number/real-cauchy.tree` | ported |
+| 50 | `Mathlib.Data.ZMod.Defs` | 16 | 9 | `code/number/modular.tree` | ported |
+| 56 | `Mathlib.Topology.Continuous` | 63 | 4 | `code/topology/metric.tree` | ported |
+| 57 | `Mathlib.Algebra.Module.Submodule.Defs` | 63 | 9 | `code/algebra/linear.tree` | ported |
+| 58 | `Mathlib.RingTheory.Ideal.Defs` | 20 | 7 | `code/algebra/hom.tree` | ported |
+| 65 | `Mathlib.Data.ZMod.Basic` | 196 | 22 | `code/number/modular.tree` | ported |
+| 67 | `Mathlib.Topology.MetricSpace.Pseudo.Defs` | 216 | 8 | `code/topology/metric.tree` | ported |
+| 68 | `Mathlib.Topology.MetricSpace.Defs` | 21 | 4 | `code/topology/metric.tree` | ported |
+| 96 | `Mathlib.FieldTheory.Finite.Basic` | 73 | 19 | `code/number/modular.tree` | ported |
+| 97 | `Mathlib.NumberTheory.Wilson` | 6 | 0 | `code/number/modular.tree` | ported |
 
 ## True Leaf Modules (Layers 0 to 4, Top by Fan-Out)
 

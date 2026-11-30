@@ -1,0 +1,273 @@
+# Emitted from Mathlib4 v4.35.0 NDJSON by task/lean4-emit.ts
+# Modules: Mathlib.Basic.Logic.Basic, Mathlib.Logic.Equiv.Defs, Mathlib.Order.Defs.PartialOrder
+# Provenance: replayed & verified by Term kernel (task/lean4-replay.ts --strict)
+# Standard axioms in closure: Classical.choice, Quot.sound, propext
+
+load @term/seed/logic/core
+  find conj
+  find conj-intro
+  find conj-left
+  find conj-right
+  find disj
+  find disj-left
+  find disj-right
+  find equal
+  find equal-refl
+  find falsity
+  find iff
+  find iff-mp
+  find iff-mpr
+  find neg
+  find neg-elim
+  find truth
+  find truth-intro
+
+load @term/seed/function/equiv
+  find compose
+# Identity function constructor (first-class value for function-level equality)
+task id-map
+  head a
+  like task
+    take v, like a
+    like a
+  back
+    task
+      take v, like a
+      like a
+      back v
+
+# Mathlib4 v4.35.0 (theorem): And.symm
+rule m4-and-symm
+  head a, like hold
+  head b, like hold
+  take x, like conj(a, b)
+  like conj(b, a)
+  back conj-intro(conj-right(x), conj-left(x))
+
+# Mathlib4 v4.35.0 (theorem): and_comm
+rule m4-and-comm
+  head a, like hold
+  head b, like hold
+  like iff(conj(a, b), conj(b, a))
+  back
+    make iff/iff-of
+      bind mp
+        task
+          take x, like conj(a, b)
+          like conj(b, a)
+          back m4-and-symm(x)
+      bind mpr
+        task
+          take x, like conj(b, a)
+          like conj(a, b)
+          back m4-and-symm(x)
+
+# Mathlib4 v4.35.0 (theorem): Or.symm
+rule m4-or-symm
+  head a, like hold
+  head b, like hold
+  take x, like disj(a, b)
+  like disj(b, a)
+  back sift x
+    case left
+      link hl
+      back disj-right(hl)
+    case right
+      link hr
+      back disj-left(hr)
+
+# Mathlib4 v4.35.0 (theorem): or_comm
+rule m4-or-comm
+  head a, like hold
+  head b, like hold
+  like iff(disj(a, b), disj(b, a))
+  back
+    make iff/iff-of
+      bind mp
+        task
+          take x, like disj(a, b)
+          like disj(b, a)
+          back m4-or-symm(x)
+      bind mpr
+        task
+          take x, like disj(b, a)
+          like disj(a, b)
+          back m4-or-symm(x)
+
+# Mathlib4 v4.35.0 (theorem): not_not_intro
+rule m4-not-not-intro
+  head p, like hold
+  take h, like p
+  like neg(neg(p))
+  back
+    make neg/absurd-of
+      bind absurd
+        task
+          take hn, like neg(p)
+          like falsity
+          back neg-elim(hn, h)
+
+# Mathlib4 v4.35.0 (theorem): trivial
+rule m4-trivial
+  like truth
+  back truth-intro()
+
+# Mathlib4 v4.35.0 (theorem): Iff.symm
+rule m4-iff-symm
+  head a, like hold
+  head b, like hold
+  take h, like iff(a, b)
+  like iff(b, a)
+  back
+    make iff/iff-of
+      bind mp
+        task
+          take x, like b
+          like a
+          back iff-mpr(h, x)
+      bind mpr
+        task
+          take x, like a
+          like b
+          back iff-mp(h, x)
+
+# Mathlib4 v4.35.0 (theorem): Iff.refl
+rule m4-iff-refl
+  head a, like hold
+  like iff(a, a)
+  back
+    make iff/iff-of
+      bind mp
+        task
+          take h, like a
+          like a
+          back h
+      bind mpr
+        task
+          take h, like a
+          like a
+          back h
+
+# Mathlib4 v4.35.0 (theorem): not_false
+rule m4-not-false
+  like neg(falsity)
+  back
+    make neg/absurd-of
+      bind absurd
+        task
+          take h, like falsity
+          like falsity
+          back h
+
+# Mathlib4 v4.35.0 (theorem): mt
+rule m4-mt
+  head a, like hold
+  head b, like hold
+  take h
+    like task
+      take x, like a
+      like b
+  take h-2, like neg(b)
+  like neg(a)
+  back
+    make neg/absurd-of
+      bind absurd
+        task
+          take ha, like a
+          like falsity
+          back neg-elim(h-2, h(ha))
+
+# Mathlib4 v4.35.0 (theorem): Function.comp_assoc
+rule m4-function-comp-assoc
+  head a
+  head b
+  head c
+  head d
+  take f
+    like task
+      take x, like c
+      like d
+  take g
+    like task
+      take x, like b
+      like c
+  take h
+    like task
+      take x, like a
+      like b
+  like equal
+    like task
+      take x, like a
+      like d
+    head
+      call compose
+        read a
+        read b
+        read d
+        call compose
+          read b
+          read c
+          read d
+          read f
+          read g
+        read h
+    head
+      call compose
+        read a
+        read c
+        read d
+        read f
+        call compose
+          read a
+          read b
+          read c
+          read g
+          read h
+  back equal-refl(compose(compose(f, g), h))
+
+# Mathlib4 v4.35.0 (theorem): Function.id_comp
+rule m4-function-id-comp
+  head a
+  head b
+  take f
+    like task
+      take x, like a
+      like b
+  like equal
+    like task
+      take x, like a
+      like b
+    head
+      call compose
+        read a
+        read b
+        read b
+        call id-map
+          read b
+        read f
+    head
+      read f
+  back equal-refl(compose(id-map(), f))
+
+# Mathlib4 v4.35.0 (theorem): Or.elim
+rule m4-or-elim
+  head a, like hold
+  head b, like hold
+  head c, like hold
+  take h, like disj(a, b)
+  take left
+    like task
+      take x, like a
+      like c
+  take right
+    like task
+      take x, like b
+      like c
+  like c
+  back sift h
+    case left
+      link hl
+      back left(hl)
+    case right
+      link hr
+      back right(hr)

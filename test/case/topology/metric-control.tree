@@ -1,0 +1,29 @@
+# NEGATIVE CONTROL for code/topology/metric.tree: false metric & Lipschitz claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/topology/metric
+  find dist-sq
+
+# false: dist-sq is identically zero for distinct points
+rule control-dist-sq-always-zero
+  seat x, like number
+  seat y, like number
+  show hold, is-equal dist-sq(x, y), 0
+
+# false: dist-sq is linear under doubling (`dist-sq(2x, 2y) != 2 * dist-sq(x, y)`)
+rule control-dist-sq-linear-scale
+  seat x, like number
+  seat y, like number
+  show hold, is-equal dist-sq(multiply(2, x), multiply(2, y)), multiply(2, dist-sq(x, y))
+
+# false: dist-sq is negative for arbitrary inputs
+rule control-dist-sq-nonpos
+  seat x, like number
+  seat y, like number
+  show hold, is-maximum dist-sq(x, y), 0
+
+# false: dist-sq(x, y) equals dist-sq(x + 1, y)
+rule control-dist-sq-shift-one-side
+  seat x, like number
+  seat y, like number
+  show hold, is-equal dist-sq(x, y), dist-sq(add(x, 1), y)
