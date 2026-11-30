@@ -1,6 +1,6 @@
 # Mathlib4 v4.35.0 to `@term/seed` Declaration-DAG Concordance
 
-Generated in 20.75s from `/Users/lancepollard/base/crew/cluesurf/deck/vibe/code/proof/.lake/packages/mathlib/Mathlib` (`v4.35.0`, `8,624` modules, `2,340,927` lines, `231,183` top-level declarations, `176` topological layers, `0` custom `axiom` declarations).
+Generated in 10.23s from `/Users/lancepollard/base/crew/cluesurf/deck/vibe/code/proof/.lake/packages/mathlib/Mathlib` (`v4.35.0`, `8,624` modules, `2,340,927` lines, `231,183` top-level declarations, `176` topological layers, `0` custom `axiom` declarations).
 
 ## Corpus Totals
 
@@ -21,28 +21,29 @@ Generated in 20.75s from `/Users/lancepollard/base/crew/cluesurf/deck/vibe/code/
 
 | Layer | Mathlib4 Module | Decls | Direct Dependents | `@term/seed` Target | Status |
 | ---: | --- | ---: | ---: | --- | --- |
-| 9 | `Mathlib.Basic.Logic.Basic` | 206 | 17 | `code/logic/basic.tree` | planned-3c |
+| 9 | `Mathlib.Basic.Logic.Basic` | 206 | 17 | `code/logic/basic.tree` | ported |
 | 9 | `Mathlib.Logic.Function.Defs` | 32 | 4 | `code/function/property.tree` | existing |
-| 15 | `Mathlib.Data.Set.Defs` | 19 | 5 | `code/set/finset.tree` | planned-3c |
-| 15 | `Mathlib.Order.Defs.PartialOrder` | 38 | 4 | `code/order/defs.tree` | planned-3c |
-| 16 | `Mathlib.Order.Defs.LinearOrder` | 38 | 7 | `code/order/defs.tree` | planned-3c |
-| 16 | `Mathlib.Order.Defs.Unbundled` | 81 | 6 | `code/order/defs.tree` | planned-3c |
-| 17 | `Mathlib.Logic.Function.Basic` | 223 | 14 | `code/function/equiv.tree` | planned-3c |
+| 15 | `Mathlib.Data.Set.Defs` | 19 | 5 | `code/set/finset.tree` | ported |
+| 15 | `Mathlib.Order.Defs.PartialOrder` | 38 | 4 | `code/order/defs.tree` | ported |
+| 16 | `Mathlib.Order.Defs.LinearOrder` | 38 | 7 | `code/order/defs.tree` | ported |
+| 16 | `Mathlib.Order.Defs.Unbundled` | 81 | 6 | `code/order/defs.tree` | ported |
+| 17 | `Mathlib.Logic.Function.Basic` | 223 | 14 | `code/function/equiv.tree` | ported |
 | 17 | `Mathlib.Logic.Relation` | 153 | 4 | `code/relation/base.tree` | existing |
-| 18 | `Mathlib.Algebra.Group.Defs` | 15 | 16 | `code/algebra/hierarchy.tree` | planned-3c |
-| 19 | `Mathlib.Data.Nat.Basic` | 17 | 20 | `code/number/nat-basic.tree` | planned-3c |
-| 20 | `Mathlib.Algebra.Group.Basic` | 211 | 33 | `code/algebra/hierarchy.tree` | planned-3c |
-| 20 | `Mathlib.Algebra.Ring.Defs` | 62 | 29 | `code/algebra/hierarchy.tree` | planned-3c |
-| 20 | `Mathlib.Data.Int.Basic` | 10 | 5 | `code/number/int-basic.tree` | planned-3c |
-| 21 | `Mathlib.Algebra.Field.Defs` | 13 | 34 | `code/algebra/hierarchy.tree` | planned-3c |
-| 21 | `Mathlib.Order.Defs.Lattice` | 50 | 1 | `code/order/defs.tree` | planned-3c |
-| 22 | `Mathlib.Logic.Equiv.Defs` | 164 | 19 | `code/function/equiv.tree` | planned-3c |
-| 24 | `Mathlib.Algebra.Ring.Basic` | 42 | 4 | `code/algebra/hierarchy.tree` | planned-3c |
-| 28 | `Mathlib.Data.Rat.Defs` | 52 | 3 | `code/number/real-cauchy.tree` | planned-3c |
-| 30 | `Mathlib.Data.Set.Basic` | 272 | 11 | `code/set/finset.tree` | planned-3c |
-| 31 | `Mathlib.Data.Multiset.Defs` | 57 | 5 | `code/set/finset.tree` | planned-3c |
-| 39 | `Mathlib.Data.Finset.Defs` | 68 | 8 | `code/set/finset.tree` | planned-3c |
-| 48 | `Mathlib.Basic.Real.Basic` | 78 | 17 | `code/number/real-cauchy.tree` | planned-3c |
+| 18 | `Mathlib.Algebra.Group.Defs` | 15 | 16 | `code/algebra/hierarchy.tree` | ported |
+| 19 | `Mathlib.Data.Nat.Basic` | 17 | 20 | `code/number/nat-basic.tree` | ported |
+| 19 | `Mathlib.Data.Quot` | 119 | 2 | `code/quotient/basic.tree` | ported |
+| 20 | `Mathlib.Algebra.Group.Basic` | 211 | 33 | `code/algebra/hierarchy.tree` | ported |
+| 20 | `Mathlib.Algebra.Ring.Defs` | 62 | 29 | `code/algebra/hierarchy.tree` | ported |
+| 20 | `Mathlib.Data.Int.Basic` | 10 | 5 | `code/number/int-basic.tree` | ported |
+| 21 | `Mathlib.Algebra.Field.Defs` | 13 | 34 | `code/algebra/hierarchy.tree` | ported |
+| 21 | `Mathlib.Order.Defs.Lattice` | 50 | 1 | `code/order/defs.tree` | ported |
+| 22 | `Mathlib.Logic.Equiv.Defs` | 164 | 19 | `code/function/equiv.tree` | ported |
+| 24 | `Mathlib.Algebra.Ring.Basic` | 42 | 4 | `code/algebra/hierarchy.tree` | ported |
+| 28 | `Mathlib.Data.Rat.Defs` | 52 | 3 | `code/number/real-cauchy.tree` | ported |
+| 30 | `Mathlib.Data.Set.Basic` | 272 | 11 | `code/set/finset.tree` | ported |
+| 31 | `Mathlib.Data.Multiset.Defs` | 57 | 5 | `code/set/finset.tree` | ported |
+| 39 | `Mathlib.Data.Finset.Defs` | 68 | 8 | `code/set/finset.tree` | ported |
+| 48 | `Mathlib.Basic.Real.Basic` | 78 | 17 | `code/number/real-cauchy.tree` | ported |
 
 ## True Leaf Modules (Layers 0 to 4, Top by Fan-Out)
 
