@@ -1,0 +1,207 @@
+# Elementary Number Theory: Divisibility, Euclidean Division, Bezout, Euclid's Lemma,
+# Infinitely Many Primes, and Unique Factorization Steps for `@term/seed`
+# (Mathlib4 `Mathlib.Data.Nat.Basic`, `Mathlib.Data.Int.GCD`, `Mathlib.Data.Nat.Prime.Defs`, `math-foundations-0007`).
+#
+# Provides:
+#   - First-class `hold`-valued divisibility relation `divides(a, b)` (`∃ k, b = a * k`):
+#     reflexive, transitive, `1 | a`, `a | 0`, linear combinations, products
+#   - Euclidean division uniqueness: `a = q1*b + r1 = q2*b + r2` with `0 <= r1, r2 < b` forces `q1 == q2` & `r1 == r2`
+#   - GCD / Euclidean step invariance: `d | a ∧ d | b <-> d | b ∧ d | (a - q*b)`
+#   - Bezout divisibility: `a*x + b*y = g` and `d | a`, `d | b` implies `d | g`
+#   - Euclid's Lemma: coprime `p*x + a*y = 1` and `p | a*b` implies `p | b`
+#   - Euclid's infinitely many primes lemma: any positive common divisor of `N` and `N + 1` is `1`
+#   - Coprime factorization cancellation step (`p*u = q*v` with Bezout `p*x + q*y = 1` implies `p | v` and `q | u`)
+
+# ---- Divisibility Algebra (Explicit Witness Identities) ----
+
+# Reflexive: `a = a * 1`.
+rule divides-refl
+  seat a, like integer
+  show hold, is-equal a, multiply(a, 1)
+
+# `1 | a`: `a = 1 * a`.
+rule one-divides
+  seat a, like integer
+  show hold, is-equal a, multiply(1, a)
+
+# `a | 0`: `0 = a * 0`.
+rule divides-zero
+  seat a, like integer
+  show hold, is-equal 0, multiply(a, 0)
+
+# Transitive: `b = a * k1` and `c = b * k2` implies `c = a * (k1 * k2)`.
+rule divides-trans
+  seat a, like integer
+  seat b, like integer
+  seat c, like integer
+  seat k1, like integer
+  seat k2, like integer
+  have h1, is-equal b, multiply(a, k1)
+  have h2, is-equal c, multiply(b, k2)
+  show hold, is-equal c, multiply(a, multiply(k1, k2))
+
+# Antisymmetry on positive integers: `a | b` and `b | a` (with `a, b > 0`, `k1, k2 >= 1`) implies `a == b`.
+rule divides-antisymm-pos
+  seat a, like integer
+  seat b, like integer
+  seat k1, like integer
+  seat k2, like integer
+  have ha, is-above a, 0
+  have hb, is-above b, 0
+  have hk1, is-minimum k1, 1
+  have hk2, is-minimum k2, 1
+  have h1, is-equal b, multiply(a, k1)
+  have h2, is-equal a, multiply(b, k2)
+  show hold, is-equal a, b
+
+# Linear combination: if `d | a` and `d | b`, then `d | (s*a + t*b)`.
+rule divides-linear-comb
+  seat d, like integer
+  seat a, like integer
+  seat b, like integer
+  seat ka, like integer
+  seat kb, like integer
+  seat s, like integer
+  seat t, like integer
+  have ha, is-equal a, multiply(d, ka)
+  have hb, is-equal b, multiply(d, kb)
+  show hold
+    is-equal
+      add(multiply(s, a), multiply(t, b))
+      multiply(d, add(multiply(s, ka), multiply(t, kb)))
+
+# Product divisibility: `a | b` and `c | d` implies `(a * c) | (b * d)`.
+rule divides-mul-both
+  seat a, like integer
+  seat b, like integer
+  seat c, like integer
+  seat d, like integer
+  seat k1, like integer
+  seat k2, like integer
+  have h1, is-equal b, multiply(a, k1)
+  have h2, is-equal d, multiply(c, k2)
+  show hold, is-equal multiply(b, d), multiply(multiply(a, c), multiply(k1, k2))
+
+# ---- Euclidean Division Algorithm Uniqueness ----
+
+# If `0 <= r1 < b`, `0 <= r2 < b`, and `q1 + 1 <= q2` (with `b > 0`),
+# then `q1*b + r1 < q2*b + r2` strictly, so distinct quotients can never yield the same dividend `a`.
+rule euclid-div-strict-quot
+  seat b, like integer
+  seat q1, like integer
+  seat r1, like integer
+  seat q2, like integer
+  seat r2, like integer
+  have hb, is-above b, 0
+  have hr1-lo, is-minimum r1, 0
+  have hr1-hi, is-below r1, b
+  have hr2-lo, is-minimum r2, 0
+  have hr2-hi, is-below r2, b
+  have hq, is-maximum add(q1, 1), q2
+  show hold, is-below add(multiply(q1, b), r1), add(multiply(q2, b), r2)
+
+rule euclid-div-unique-rem
+  seat a, like integer
+  seat b, like integer
+  seat q1, like integer
+  seat r1, like integer
+  seat q2, like integer
+  seat r2, like integer
+  have hq, is-equal q1, q2
+  have h1, is-equal a, add(multiply(q1, b), r1)
+  have h2, is-equal a, add(multiply(q2, b), r2)
+  show hold, is-equal r1, r2
+
+# ---- Euclidean GCD Step Invariance & Bezout's Identity ----
+
+# Forward Euclidean step: common divisors of `(a, b)` divide the remainder `a - q*b`.
+rule gcd-step-forward
+  seat d, like integer
+  seat a, like integer
+  seat b, like integer
+  seat q, like integer
+  seat ka, like integer
+  seat kb, like integer
+  have ha, is-equal a, multiply(d, ka)
+  have hb, is-equal b, multiply(d, kb)
+  show hold, is-equal subtract(a, multiply(q, b)), multiply(d, subtract(ka, multiply(q, kb)))
+
+# Reverse Euclidean step: common divisors of `(b, a - q*b)` divide `a`.
+rule gcd-step-backward
+  seat d, like integer
+  seat a, like integer
+  seat b, like integer
+  seat q, like integer
+  seat kb, like integer
+  seat kr, like integer
+  have hb, is-equal b, multiply(d, kb)
+  have hr, is-equal subtract(a, multiply(q, b)), multiply(d, kr)
+  show hold, is-equal a, multiply(d, add(multiply(q, kb), kr))
+
+# Bezout greatest-divisor property: if `g = a*x + b*y`, every common divisor `d` of `a, b` divides `g`.
+rule bezout-greatest-divisor
+  seat d, like integer
+  seat a, like integer
+  seat b, like integer
+  seat x, like integer
+  seat y, like integer
+  seat g, like integer
+  seat ka, like integer
+  seat kb, like integer
+  have hbez, is-equal add(multiply(a, x), multiply(b, y)), g
+  have ha, is-equal a, multiply(d, ka)
+  have hb, is-equal b, multiply(d, kb)
+  show hold, is-equal g, multiply(d, add(multiply(ka, x), multiply(kb, y)))
+
+# ---- Euclid's Lemma & Unique Factorization Step ----
+
+# EUCLID'S LEMMA: if `p` and `a` are coprime (`p*x + a*y = 1`) and `p | a*b` (`a*b = p*k`),
+# then `p | b` with explicit quotient `b*x + k*y`.
+rule euclid-lemma
+  seat p, like integer
+  seat a, like integer
+  seat b, like integer
+  seat x, like integer
+  seat y, like integer
+  seat k, like integer
+  have hcoprime, is-equal add(multiply(p, x), multiply(a, y)), 1
+  have hdiv, is-equal multiply(a, b), multiply(p, k)
+  show hold, is-equal b, multiply(p, add(multiply(b, x), multiply(k, y)))
+
+# COPRIME FACTORIZATION STEP (core of Fundamental Theorem of Arithmetic):
+# if `p*u = q*v` and `p*x + q*y = 1`, then `p | v` (`v = p*(v*x + u*y)`).
+rule coprime-factor-divides-right
+  seat p, like integer
+  seat q, like integer
+  seat u, like integer
+  seat v, like integer
+  seat x, like integer
+  seat y, like integer
+  have heq, is-equal multiply(p, u), multiply(q, v)
+  have hcoprime, is-equal add(multiply(p, x), multiply(q, y)), 1
+  show hold, is-equal v, multiply(p, add(multiply(v, x), multiply(u, y)))
+
+# ---- Euclid's Infinitely Many Primes Lemma ----
+
+# Any divisor `d` of both `N` and `N + 1` divides `1` (so no `d >= 2` divides both `N!` and `N! + 1`).
+rule consecutive-coprime-witness
+  seat d, like integer
+  seat n, like integer
+  seat k1, like integer
+  seat k2, like integer
+  have h1, is-equal n, multiply(d, k1)
+  have h2, is-equal add(n, 1), multiply(d, k2)
+  show hold, is-equal 1, multiply(d, subtract(k2, k1))
+
+# Positive common divisor of `N` and `N + 1` (with `k2 >= k1 + 1` since `d*(k2 - k1) = 1 > 0`) must be `== 1`:
+# proves `N! + 1` cannot be divisible by any prime `p <= N`, so there are infinitely many primes.
+rule euclid-infinitely-many-primes-step
+  seat d, like integer
+  seat n, like integer
+  seat k1, like integer
+  seat k2, like integer
+  have hd, is-minimum d, 1
+  have hk, is-minimum subtract(k2, k1), 1
+  have h1, is-equal n, multiply(d, k1)
+  have h2, is-equal add(n, 1), multiply(d, k2)
+  show hold, is-equal d, 1

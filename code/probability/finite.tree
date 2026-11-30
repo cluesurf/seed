@@ -1,0 +1,193 @@
+# Finite Probability Spaces, Expectation, Variance, Bayes, Markov, Chebyshev,
+# and Weak Law Bound for `@term/seed`
+# (Mathlib4 `Mathlib.Probability.ProbabilityMassFunction.Basic`, `Mathlib.Probability.Moments.Variance`,
+# `math-foundations-0036`).
+#
+# Models a finite probability space on `n` outcomes with nonnegative weights `w : outcome-fn`
+# (total mass `W = sum-over(w, n) > 0`; cleared-denominator form holds over every ordered field Q or R).
+# Every theorem below holds for EVERY finite sample space size `n : natural-number` by `fold n`:
+#   - Nonnegativity, monotonicity, complement law (`P(A) + P(A^c) = 1`), union bound (Boole)
+#   - Inclusion-exclusion (`P(A ∪ B) + P(A ∩ B) = P(A) + P(B)`) & Bayes' theorem
+#   - Linearity of expectation (`E[aX + bY] = a E[X] + b E[Y]`)
+#   - Variance decomposition (`Var(X) = E[(X - mu)^2] = E[X^2] - 2*mu*E[X] + mu^2 * W`)
+#   - Markov's inequality (`t * P(X >= t) <= E[X]` for `X >= 0, t > 0`)
+#   - Chebyshev's inequality (`k^2 * P(|X - mu| >= k) <= Var(X)`)
+#   - Weak Law variance scaling (`m * eps^2 * P(|bar_X - mu| >= eps) <= sigma^2`)
+
+form outcome-fn
+  like task
+    take i, like integer
+    like integer
+
+# Finite sum `f(1) + ... + f(n)` defined locally so `recurrenceFacts` unfolds it in every `fold n`.
+task sum-over
+  take f, like outcome-fn
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(sum-over(f, subtract(n, 1)), f(n))
+
+# ---- Probability Mass Laws (for EVERY finite sample space size `n`) ----
+
+# Nonnegativity: nonnegative weights give nonnegative probability mass.
+rule prob-nonneg
+  seat w, like outcome-fn
+  seat n, like natural-number
+  have hw
+    seat i, like integer
+    is-minimum w(i), 0
+  show hold, is-minimum sum-over(w, n), 0
+  fold n
+
+# Monotonicity: if `wa(i) <= wb(i)` for every outcome `i`, then `P(A) <= P(B)`.
+rule prob-monotone
+  seat wa, like outcome-fn
+  seat wb, like outcome-fn
+  seat n, like natural-number
+  have hle
+    seat i, like integer
+    is-maximum wa(i), wb(i)
+  show hold, is-maximum sum-over(wa, n), sum-over(wb, n)
+  fold n
+
+# Complement law: if `wa(i) + wac(i) = w(i)` at every outcome, then `P(A) + P(A^c) = W`.
+rule prob-complement
+  seat w, like outcome-fn
+  seat wa, like outcome-fn
+  seat wac, like outcome-fn
+  seat n, like natural-number
+  have hpart
+    seat i, like integer
+    is-equal add(wa(i), wac(i)), w(i)
+  show hold, is-equal add(sum-over(wa, n), sum-over(wac, n)), sum-over(w, n)
+  fold n
+
+# Union bound (Boole's inequality): if `wu(i) <= wa(i) + wb(i)` at every outcome, then `P(A ∪ B) <= P(A) + P(B)`.
+rule prob-union-bound
+  seat wa, like outcome-fn
+  seat wb, like outcome-fn
+  seat wu, like outcome-fn
+  seat n, like natural-number
+  have hub
+    seat i, like integer
+    is-maximum wu(i), add(wa(i), wb(i))
+  show hold, is-maximum sum-over(wu, n), add(sum-over(wa, n), sum-over(wb, n))
+  fold n
+
+# Inclusion-Exclusion for probability masses: `wu(i) + wi(i) = wa(i) + wb(i)` => `P(A ∪ B) + P(A ∩ B) = P(A) + P(B)`.
+rule prob-inclusion-exclusion
+  seat wa, like outcome-fn
+  seat wb, like outcome-fn
+  seat wu, like outcome-fn
+  seat wi, like outcome-fn
+  seat n, like natural-number
+  have hie
+    seat i, like integer
+    is-equal add(wu(i), wi(i)), add(wa(i), wb(i))
+  show hold, is-equal add(sum-over(wu, n), sum-over(wi, n)), add(sum-over(wa, n), sum-over(wb, n))
+  fold n
+
+# BAYES' THEOREM: if `P(A ∩ B) = p_a_given_b * p_b` and `P(A ∩ B) = p_b_given_a * p_a`,
+# then `p_a_given_b * p_b = p_b_given_a * p_a`.
+rule bayes-theorem
+  seat pab, like integer
+  seat pa, like integer
+  seat pb, like integer
+  seat p-a-given-b, like integer
+  seat p-b-given-a, like integer
+  have h1, is-equal pab, multiply(p-a-given-b, pb)
+  have h2, is-equal pab, multiply(p-b-given-a, pa)
+  show hold, is-equal multiply(p-a-given-b, pb), multiply(p-b-given-a, pa)
+
+# ---- Expectation & Variance Laws (for EVERY finite sample space size `n`) ----
+
+# LINEARITY OF EXPECTATION: `E[a*X + b*Y] = a*E[X] + b*E[Y]` for EVERY `n`.
+rule expectation-linear
+  seat wx, like outcome-fn
+  seat wy, like outcome-fn
+  seat wcomb, like outcome-fn
+  seat a, like integer
+  seat b, like integer
+  seat n, like natural-number
+  have hlin
+    seat i, like integer
+    is-equal wcomb(i), add(multiply(a, wx(i)), multiply(b, wy(i)))
+  show hold, is-equal sum-over(wcomb, n), add(multiply(a, sum-over(wx, n)), multiply(b, sum-over(wy, n)))
+  fold n
+
+# VARIANCE IDENTITY: `E[(X - mu)^2] = E[X^2] - 2*mu*E[X] + mu^2 * W` for EVERY `n`!
+rule variance-expansion
+  seat w, like outcome-fn
+  seat wx, like outcome-fn
+  seat wx2, like outcome-fn
+  seat wdev2, like outcome-fn
+  seat mu, like integer
+  seat n, like natural-number
+  have hvar
+    seat i, like integer
+    is-equal wdev2(i), add(subtract(wx2(i), multiply(2, multiply(mu, wx(i)))), multiply(multiply(mu, mu), w(i)))
+  show hold
+    is-equal
+      sum-over(wdev2, n)
+      add(subtract(sum-over(wx2, n), multiply(2, multiply(mu, sum-over(wx, n)))), multiply(multiply(mu, mu), sum-over(w, n)))
+  fold n
+
+# Normalized specialization (`W = 1`, `E[X] = mu`): `Var(X) = E[X^2] - mu^2`.
+rule variance-normalized
+  seat ex2, like integer
+  seat ex, like integer
+  seat wtot, like integer
+  seat varx, like integer
+  seat mu, like integer
+  have h1, is-equal varx, add(subtract(ex2, multiply(2, multiply(mu, ex))), multiply(multiply(mu, mu), wtot))
+  have h2, is-equal wtot, 1
+  have h3, is-equal ex, mu
+  show hold, is-equal varx, subtract(ex2, multiply(mu, mu))
+
+# ---- Markov, Chebyshev, and Weak Law of Large Numbers ----
+
+# MARKOV'S INEQUALITY (general for EVERY `n`):
+# for nonnegative `X`, threshold `t`, and event weight `we(i)` on `{ X >= t }`
+# satisfying `t * we(i) <= wx(i)` at every outcome `i`, we have `t * P(X >= t) <= E[X]`.
+rule markov-inequality
+  seat we, like outcome-fn
+  seat wx, like outcome-fn
+  seat t, like integer
+  seat n, like natural-number
+  have hdom
+    seat i, like integer
+    is-maximum multiply(t, we(i)), wx(i)
+  show hold, is-maximum multiply(t, sum-over(we, n)), sum-over(wx, n)
+  fold n
+
+# CHEBYSHEV'S INEQUALITY (general for EVERY `n`):
+# for deviation event weight `wdev(i)` on `{ |X - mu| >= k }` satisfying `k^2 * wdev(i) <= wsqdev(i)`,
+# we have `k^2 * P(|X - mu| >= k) <= Var(X)`.
+rule chebyshev-inequality
+  seat wdev, like outcome-fn
+  seat wsqdev, like outcome-fn
+  seat k, like integer
+  seat n, like natural-number
+  have hdom
+    seat i, like integer
+    is-maximum multiply(multiply(k, k), wdev(i)), wsqdev(i)
+  show hold, is-maximum multiply(multiply(k, k), sum-over(wdev, n)), sum-over(wsqdev, n)
+  fold n
+
+# WEAK LAW OF LARGE NUMBERS BOUND:
+# for the average of `m > 0` uncorrelated variables each with variance `<= sigma2`,
+# Chebyshev on `Var(S_m / m) = sigma2 / m` gives `m * eps^2 * P(|S_m/m - mu| >= eps) <= sigma2`.
+rule weak-law-chebyshev-bound
+  seat m, like integer
+  seat eps2, like integer
+  seat ptail, like integer
+  seat sigma2, like integer
+  seat var-sum, like integer
+  have hvar, is-maximum var-sum, multiply(m, sigma2)
+  have hcheb, is-maximum multiply(multiply(m, m), multiply(eps2, ptail)), var-sum
+  have hm, is-above m, 0
+  show hold, is-maximum multiply(m, multiply(eps2, ptail)), sigma2

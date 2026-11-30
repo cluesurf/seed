@@ -1,0 +1,35 @@
+# NEGATIVE CONTROL for code/category/monad.tree: false functor & monad claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/category/monad
+  find opt
+  find opt-pure
+  find opt-bind
+  find seq
+  find seq-empty
+  find seq-pure
+  find seq-append
+  find seq-bind
+
+# false: `seq-append` is commutative (`xs ++ ys != ys ++ xs`)
+rule control-seq-append-comm
+  seat xs, like seq
+  seat ys, like seq
+  show hold, is-equal seq-append(xs, ys), seq-append(ys, xs)
+  fold xs
+
+# false: `opt-pure(x)` equals `opt-none`
+rule control-opt-pure-none
+  seat x, like integer
+  show hold, is-equal opt-pure(x), make opt-none
+
+# false: `seq-pure(x)` equals `seq-empty()`
+rule control-seq-pure-empty
+  seat x, like integer
+  show hold, is-equal seq-pure(x), seq-empty()
+
+# false: `seq-bind(xs, seq-pure)` returns `seq-empty()`
+rule control-seq-bind-empty
+  seat xs, like seq
+  show hold, is-equal seq-bind(xs, seq-pure), seq-empty()
+  fold xs

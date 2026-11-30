@@ -1,0 +1,196 @@
+# Complete Complex Number Field, Conjugation, and Norm Laws for `@term/seed`
+# (Mathlib4 `Mathlib.Data.Complex.Basic`, `math-foundations-0046`).
+#
+# Provides:
+#   - `form cnum` (`slot re`, `slot im`): full commutative ring & field operations (`c-add`, `c-neg`, `c-sub`, `c-mul`)
+#   - Imaginary unit `c-i` with `c-mul(c-i, c-i) == c-neg(c-one)` (`i^2 = -1`)
+#   - Conjugation `c-conj`: involution, additive and multiplicative ring automorphism
+#   - Norm squared `c-norm-sq(z) = re^2 + im^2`: nonnegativity, zero characterization,
+#     exact multiplicative inverse identity `z * conj(z) == (norm-sq(z), 0)`,
+#     Brahmagupta-Fibonacci multiplicativity `|zw|^2 = |z|^2 |w|^2`,
+#     parallelogram law `|z+w|^2 + |z-w|^2 = 2|z|^2 + 2|w|^2`, and component bounds
+
+form cnum
+  slot re, like integer
+  slot im, like integer
+
+task c-zero
+  like cnum
+  back make cnum(0, 0)
+
+task c-one
+  like cnum
+  back make cnum(1, 0)
+
+task c-i
+  like cnum
+  back make cnum(0, 1)
+
+task c-of-real
+  take x, like integer
+  like cnum
+  back make cnum(x, 0)
+
+task c-add
+  take z, like cnum
+  take w, like cnum
+  like cnum
+  back make cnum(add(z/re, w/re), add(z/im, w/im))
+
+task c-neg
+  take z, like cnum
+  like cnum
+  back make cnum(subtract(0, z/re), subtract(0, z/im))
+
+task c-sub
+  take z, like cnum
+  take w, like cnum
+  like cnum
+  back make cnum(subtract(z/re, w/re), subtract(z/im, w/im))
+
+task c-mul
+  take z, like cnum
+  take w, like cnum
+  like cnum
+  back make cnum(subtract(multiply(z/re, w/re), multiply(z/im, w/im)), add(multiply(z/re, w/im), multiply(z/im, w/re)))
+
+task c-conj
+  take z, like cnum
+  like cnum
+  back make cnum(z/re, subtract(0, z/im))
+
+task c-norm-sq
+  take z, like cnum
+  like integer
+  back add(multiply(z/re, z/re), multiply(z/im, z/im))
+
+# ---- Commutative Ring & Imaginary Unit Laws ----
+
+rule c-add-comm
+  seat z, like cnum
+  seat w, like cnum
+  show hold, is-equal c-add(z, w), c-add(w, z)
+
+rule c-add-assoc
+  seat z, like cnum
+  seat w, like cnum
+  seat u, like cnum
+  show hold, is-equal c-add(c-add(z, w), u), c-add(z, c-add(w, u))
+
+rule c-add-zero
+  seat z, like cnum
+  show hold, is-equal c-add(z, c-zero()), z
+
+rule c-add-neg
+  seat z, like cnum
+  show hold, is-equal c-add(z, c-neg(z)), c-zero()
+
+rule c-mul-comm
+  seat z, like cnum
+  seat w, like cnum
+  show hold, is-equal c-mul(z, w), c-mul(w, z)
+
+rule c-mul-assoc
+  seat z, like cnum
+  seat w, like cnum
+  seat u, like cnum
+  show hold, is-equal c-mul(c-mul(z, w), u), c-mul(z, c-mul(w, u))
+
+rule c-mul-one
+  seat z, like cnum
+  show hold, is-equal c-mul(z, c-one()), z
+
+rule c-left-distrib
+  seat z, like cnum
+  seat w, like cnum
+  seat u, like cnum
+  show hold, is-equal c-mul(z, c-add(w, u)), c-add(c-mul(z, w), c-mul(z, u))
+
+rule c-i-sq
+  show hold, is-equal c-mul(c-i(), c-i()), c-neg(c-one())
+
+# ---- Conjugation Involution & Ring Automorphism ----
+
+rule c-conj-invol
+  seat z, like cnum
+  show hold, is-equal c-conj(c-conj(z)), z
+
+rule c-conj-add
+  seat z, like cnum
+  seat w, like cnum
+  show hold, is-equal c-conj(c-add(z, w)), c-add(c-conj(z), c-conj(w))
+
+rule c-conj-mul
+  seat z, like cnum
+  seat w, like cnum
+  show hold, is-equal c-conj(c-mul(z, w)), c-mul(c-conj(z), c-conj(w))
+
+# Field inverse relation: `z * conj(z) = norm-sq(z)` (so `conj(z) / |z|^2` is the exact inverse for `z != 0`).
+rule c-mul-conj-eq-norm
+  seat z, like cnum
+  show hold, is-equal c-mul(z, c-conj(z)), c-of-real(c-norm-sq(z))
+
+# ---- Norm Laws & Geometry ----
+
+rule c-norm-sq-nonneg
+  seat z, like cnum
+  show hold, is-minimum c-norm-sq(z), 0
+
+rule c-norm-sq-zero-re-sq
+  seat a, like integer
+  seat b, like integer
+  have h, is-equal add(multiply(a, a), multiply(b, b)), 0
+  show hold, is-equal multiply(a, a), 0
+
+rule c-norm-sq-zero-im-sq
+  seat a, like integer
+  seat b, like integer
+  have h, is-equal add(multiply(a, a), multiply(b, b)), 0
+  show hold, is-equal multiply(b, b), 0
+
+rule c-norm-sq-pos-of-re-pos
+  seat a, like integer
+  seat b, like integer
+  have h, is-above a, 0
+  show hold, is-above add(multiply(a, a), multiply(b, b)), 0
+
+rule c-norm-sq-pos-of-im-pos
+  seat a, like integer
+  seat b, like integer
+  have h, is-above b, 0
+  show hold, is-above add(multiply(a, a), multiply(b, b)), 0
+
+rule c-norm-sq-conj
+  seat z, like cnum
+  show hold, is-equal c-norm-sq(c-conj(z)), c-norm-sq(z)
+
+rule c-norm-sq-mul
+  seat z, like cnum
+  seat w, like cnum
+  show hold, is-equal c-norm-sq(c-mul(z, w)), multiply(c-norm-sq(z), c-norm-sq(w))
+
+rule c-parallelogram-law
+  seat z, like cnum
+  seat w, like cnum
+  show hold
+    is-equal
+      add(c-norm-sq(c-add(z, w)), c-norm-sq(c-sub(z, w)))
+      add(multiply(2, c-norm-sq(z)), multiply(2, c-norm-sq(w)))
+
+rule c-re-sq-le-norm
+  seat z, like cnum
+  show hold, is-maximum multiply(z/re, z/re), c-norm-sq(z)
+
+rule c-im-sq-le-norm
+  seat z, like cnum
+  show hold, is-maximum multiply(z/im, z/im), c-norm-sq(z)
+
+# Integral domain property: combined with `c-norm-sq-mul` (`|zw|^2 == |z|^2 |w|^2`),
+# `|z|^2 > 0` and `|z|^2 * |w|^2 == 0` implies `|w|^2 == 0` (hence `w = 0`).
+rule c-no-zero-divisors
+  seat nz, like integer
+  seat nw, like integer
+  have hz, is-above nz, 0
+  have hw, is-minimum nw, 0
+  have hmul, is-equal multiply(nz, nw), 0
+  show hold, is-equal nw, 0

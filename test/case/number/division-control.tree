@@ -1,0 +1,58 @@
+# NEGATIVE CONTROL for code/number/division.tree: false divisibility, division, and Euclid claims MUST be refused.
+# Expected: 5 refusals.
+
+# false: Euclidean division uniqueness without remainder bound `r1 < b`
+rule control-euclid-div-no-rem-bound
+  seat a, like integer
+  seat b, like integer
+  seat q1, like integer
+  seat r1, like integer
+  seat q2, like integer
+  seat r2, like integer
+  have hb, is-above b, 0
+  have hr1-lo, is-minimum r1, 0
+  have hr2-lo, is-minimum r2, 0
+  have hr2-hi, is-below r2, b
+  have h1, is-equal a, add(multiply(q1, b), r1)
+  have h2, is-equal a, add(multiply(q2, b), r2)
+  show hold, is-equal q1, q2
+
+# false: Euclid's Lemma without coprimality (`p | a*b` does NOT imply `p | b` in general)
+rule control-euclid-lemma-without-coprime
+  seat p, like integer
+  seat a, like integer
+  seat b, like integer
+  seat x, like integer
+  seat y, like integer
+  seat k, like integer
+  have hdiv, is-equal multiply(a, b), multiply(p, k)
+  show hold, is-equal b, multiply(p, add(multiply(b, x), multiply(k, y)))
+
+# false: `d | a` and `d | (a + 2)` does NOT force `d == 1` (`d = 2` is a counterexample)
+rule control-gap-two-coprime
+  seat d, like integer
+  seat n, like integer
+  seat k1, like integer
+  seat k2, like integer
+  have hd, is-minimum d, 1
+  have h1, is-equal n, multiply(d, k1)
+  have h2, is-equal add(n, 2), multiply(d, k2)
+  show hold, is-equal d, 1
+
+# false: divisibility antisymmetry without `a, b >= 0` (`a = -b` breaks it)
+rule control-divides-antisymm-signed
+  seat a, like integer
+  seat b, like integer
+  seat k1, like integer
+  seat k2, like integer
+  have h1, is-equal b, multiply(a, k1)
+  have h2, is-equal a, multiply(b, k2)
+  show hold, is-equal a, b
+
+# false: `a | b` implies `b | a`
+rule control-divides-symmetric
+  seat a, like integer
+  seat b, like integer
+  seat k, like integer
+  have h1, is-equal b, multiply(a, k)
+  show hold, is-equal a, multiply(b, k)

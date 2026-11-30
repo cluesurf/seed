@@ -1,0 +1,38 @@
+# NEGATIVE CONTROL for code/graph/base.tree: false handshake & tree claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/atom/flag
+  find flag
+
+load @term/seed/graph/base
+  find edge-list
+  find edge-count
+  find deg-sum
+  find odd-vertex-parity
+  find finite-tree
+  find tree-vertices
+  find tree-edges
+
+# false: degree sum equals edge count (missing factor of 2)
+rule control-handshake-missing-two
+  seat es, like edge-list
+  show hold, is-equal deg-sum(es), edge-count(es)
+  fold es
+
+# false: tree has equal vertices and edges (`V(t) != E(t)`)
+rule control-tree-v-eq-e
+  seat t, like finite-tree
+  show hold, is-equal tree-vertices(t), tree-edges(t)
+  fold t
+
+# false: tree has `V(t) == E(t) + 2`
+rule control-tree-v-eq-e-plus-two
+  seat t, like finite-tree
+  show hold, is-equal tree-vertices(t), add(tree-edges(t), 2)
+  fold t
+
+# false: odd-degree vertex parity is always odd (`yes`)
+rule control-odd-parity-yes
+  seat es, like edge-list
+  show hold, is-equal odd-vertex-parity(es), make yes
+  fold es

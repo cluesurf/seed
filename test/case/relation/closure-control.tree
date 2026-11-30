@@ -1,5 +1,5 @@
 # NEGATIVE CONTROL for code/relation/closure.tree: the closure laws with one thing changed. Each must be refused.
-# Expected: 5 refusals.
+# Expected: 6 refusals.
 load @term/seed/atom/flag
   find flag
   find both
@@ -12,6 +12,7 @@ load @term/seed/relation/closure
   find finish
   find follows
   find join
+  find rtc
 
 # the empty path does not fail to follow r
 rule control-stop-does-not-follow
@@ -56,3 +57,59 @@ rule control-second-part-from-the-start
   seat q, like path a
   show hold, is-equal follows(r, x, join(p, q)), both(follows(r, x, p), follows(r, x, q))
   fold p
+
+# Perturbed leastness: rtc(r, x, y) does NOT imply t(y, x) (reversed) for a non-symmetric transitive relation t
+rule control-rtc-does-not-reverse
+  head a
+  take r
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take t
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take t-refl
+    like task
+      take z, like a
+      like t(z, z)
+  take t-contains
+    like task
+      take u, like a
+      take v, like a
+      take hr, like r(u, v)
+      like t(u, v)
+  take t-trans
+    like task
+      take u, like a
+      take v, like a
+      take w, like a
+      take huv, like t(u, v)
+      take hvw, like t(v, w)
+      like t(u, w)
+  take x, like a
+  take y, like a
+  take p
+    like rtc
+      like a
+      head
+        read r
+      head
+        read x
+      head
+        read y
+  like t(y, x)
+  back
+    sift p
+      case rtc-refl
+        link start
+        back t-refl(start)
+      case rtc-step
+        link u
+        link v
+        link w
+        link step
+        link rest
+        back t-contains(u, v, step)

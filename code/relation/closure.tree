@@ -3,11 +3,8 @@
 # `follows(r, x, p)` says whether every step from x along p is related.
 #
 # The closure is reflexive (the empty path stays at x), contains r (a path of one step follows r exactly when r
-# relates its ends), and is transitive (two paths that meet join into one that follows r exactly when both do). Each
-# law is about every path, by induction on it, decided case by case by the truth table.
-#
-# What is absent: that the closure is the LEAST reflexive transitive relation containing r. Its proof is an induction
-# on a path under hypotheses that hold for every element (math-foundations-0028).
+# relates its ends), is transitive (two paths that meet join into one that follows r exactly when both do), and is the
+# LEAST reflexive transitive relation containing r (`rtc-is-least` in the dependent `hold` kernel).
 load @term/seed/atom/flag
   find flag
   find both
@@ -109,3 +106,179 @@ rule join-follows
   seat q, like path a
   show hold, is-equal follows(r, x, join(p, q)), both(follows(r, x, p), follows(r, finish(x, p), q))
   fold p
+
+# LEAST REFLEXIVE TRANSITIVE RELATION CONTAINING r (constructive dependent-kernel proof, math-foundations-0028):
+# `rtc(a, r, x, y)` is the indexed reflexive-transitive closure of any proposition-valued relation `r : a -> a -> hold`.
+form rtc
+  head a
+  head r
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  head x, like a
+  head y, like a
+  mark hold
+  case rtc-refl
+    link start, like a
+    head
+      read start
+    head
+      read start
+  case rtc-step
+    link u, like a
+    link v, like a
+    link w, like a
+    link step, like r(u, v)
+    link rest
+      like rtc
+        like a
+        head
+          read r
+        head
+          read v
+        head
+          read w
+    head
+      read u
+    head
+      read w
+
+rule rtc-of-step
+  head a
+  take r
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take x, like a
+  take y, like a
+  take hr, like r(x, y)
+  like rtc
+    like a
+    head
+      read r
+    head
+      read x
+    head
+      read y
+  back
+    make rtc-step
+      bind u, x
+      bind v, y
+      bind w, y
+      bind step, hr
+      bind rest
+        make rtc-refl
+          bind start, y
+
+rule rtc-trans
+  head a
+  take r
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take x, like a
+  take y, like a
+  take z, like a
+  take p
+    like rtc
+      like a
+      head
+        read r
+      head
+        read x
+      head
+        read y
+  take q
+    like rtc
+      like a
+      head
+        read r
+      head
+        read y
+      head
+        read z
+  like rtc
+    like a
+    head
+      read r
+    head
+      read x
+    head
+      read z
+  back
+    sift p
+      case rtc-refl
+        link start
+        back q
+      case rtc-step
+        link u
+        link v
+        link w
+        link step
+        link rest
+        back
+          make rtc-step
+            bind u, u
+            bind v, v
+            bind w, z
+            bind step, step
+            bind rest, rtc-trans(r, v, w, z, rest, q)
+
+# Minimality (Leastness): for ANY reflexive transitive relation `t` containing `r`, every `rtc(r, x, y)` implies `t(x, y)`.
+rule rtc-is-least
+  head a
+  take r
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take t
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take t-refl
+    like task
+      take z, like a
+      like t(z, z)
+  take t-contains
+    like task
+      take u, like a
+      take v, like a
+      take hr, like r(u, v)
+      like t(u, v)
+  take t-trans
+    like task
+      take u, like a
+      take v, like a
+      take w, like a
+      take huv, like t(u, v)
+      take hvw, like t(v, w)
+      like t(u, w)
+  take x, like a
+  take y, like a
+  take p
+    like rtc
+      like a
+      head
+        read r
+      head
+        read x
+      head
+        read y
+  like t(x, y)
+  back
+    sift p
+      case rtc-refl
+        link start
+        back t-refl(start)
+      case rtc-step
+        link u
+        link v
+        link w
+        link step
+        link rest
+        back t-trans(u, v, w, t-contains(u, v, step), rtc-is-least(r, t, t-refl, t-contains, t-trans, v, w, rest))

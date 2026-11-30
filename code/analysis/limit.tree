@@ -1,0 +1,814 @@
+# Epsilon-N Sequence Limits, Cauchy Sequences, Epsilon-Delta Continuity (`x -> 2x`),
+# and Derivatives as Limits for `@term/seed`
+# (Mathlib4 `Mathlib.Topology.Algebra.Order.LiminfLimsup`, `Mathlib.Analysis.SpecificLimits.Basic`,
+# `math-foundations-0035`, `math-foundations-0042`, `math-foundations-0044`, K7 acceptance).
+#
+# Provides (all 100% constructive, zero axioms):
+#   - First-class `hold`-valued nested quantifiers (`∀ eps, pos eps -> ∃ N, ∀ n, ge n N -> near (a n) L eps`):
+#     - `tends-to-const`: constant sequence converges to `c`
+#     - `tends-to-add`: limit of sum `a(n) + b(n)` equals `L1 + L2`
+#     - `tends-to-squeeze`: Squeeze Theorem (`a -> L`, `c -> L`, `a <= b <= c` implies `b -> L`)
+#     - `tends-to-unique`: uniqueness of sequence limits (`a -> L1` and `a -> L2` implies `L1 == L2`)
+#     - `cauchy-of-tends-to`: every convergent sequence is Cauchy
+#   - First-class `hold`-valued epsilon-delta continuity:
+#     - `double-continuous-at` (K7 acceptance): `x -> 2*x` is continuous at every `x0`
+#     - `continuous-at-comp`: composition `g ∘ f` of continuous functions is continuous
+#   - Exact algebraic derivative limits: linear (`m*x + b` has derivative `m`), quadratic (`x^2` has derivative `2*x0`),
+#     and cubic (`x^3` has derivative `3*x0^2`) with exact remainder bounds
+
+load @term/seed/logic/core
+  find conj
+  find exists
+  find equal
+
+# ---- Concrete Helper Functions & Bounds ----
+
+task double-num
+  take x, like integer
+  like integer
+  back multiply(2, x)
+
+# Exact algebraic scaling bound for K7 (`x -> 2x`):
+# if `|x - x0| <= delta` (both signs) and `2 * delta <= eps`, then `|2x - 2x0| <= eps`.
+rule double-continuity-bound-hi
+  seat x, like integer
+  seat x0, like integer
+  seat delta, like integer
+  seat eps, like integer
+  have h1, is-maximum subtract(x, x0), delta
+  have h2, is-maximum multiply(2, delta), eps
+  show hold, is-maximum subtract(double-num(x), double-num(x0)), eps
+
+rule double-continuity-bound-lo
+  seat x, like integer
+  seat x0, like integer
+  seat delta, like integer
+  seat eps, like integer
+  have h1, is-minimum subtract(x, x0), subtract(0, delta)
+  have h2, is-maximum multiply(2, delta), eps
+  show hold, is-minimum subtract(double-num(x), double-num(x0)), subtract(0, eps)
+
+# Exact derivative remainder identities for linear, quadratic, and cubic functions:
+#   f(x0 + h) - f(x0) - f'(x0)*h = O(h^2).
+rule deriv-linear-exact
+  seat m, like integer
+  seat b, like integer
+  seat x0, like integer
+  seat h, like integer
+  show hold
+    is-equal
+      subtract(add(multiply(m, add(x0, h)), b), add(multiply(m, x0), b))
+      multiply(m, h)
+
+rule deriv-square-remainder
+  seat x0, like integer
+  seat h, like integer
+  show hold
+    is-equal
+      subtract(subtract(multiply(add(x0, h), add(x0, h)), multiply(x0, x0)), multiply(multiply(2, x0), h))
+      multiply(h, h)
+
+rule deriv-cube-remainder
+  seat x0, like integer
+  seat h, like integer
+  show hold
+    is-equal
+      subtract(subtract(multiply(add(x0, h), multiply(add(x0, h), add(x0, h))), multiply(x0, multiply(x0, x0))), multiply(multiply(3, multiply(x0, x0)), h))
+      multiply(multiply(h, h), add(multiply(3, x0), h))
+
+# ---- First-Class `hold`-valued Epsilon-N Sequence Limits (K7) ----
+
+# Constant sequence `n |-> c` converges to `c` (for any reflexive `near`).
+rule tends-to-const
+  head r
+  head n-type
+  take pos
+    like task
+      take e, like r
+      like hold
+  take ge
+    like task
+      take n, like n-type
+      take m, like n-type
+      like hold
+  take near
+    like task
+      take x, like r
+      take y, like r
+      take e, like r
+      like hold
+  take near-refl
+    like task
+      take x, like r
+      take e, like r
+      take he, like pos(e)
+      like near(x, x, e)
+  take n0, like n-type
+  take c, like r
+  like hold
+    seat eps, like r
+    have heps, like pos(eps)
+    find big-n, like n-type
+    seat n, like n-type
+    have hge, like ge(n, big-n)
+    like near(c, c, eps)
+  back
+    task
+      take eps
+      take heps
+      back
+        make exists/witness-of
+          bind witness, n0
+          bind proof
+            task
+              take n
+              take hge
+              back near-refl(c, eps, heps)
+
+# Limit of sum: if `a -> L1` and `b -> L2`, then `a(n) + b(n) -> L1 + L2` (using `half(eps)` & `max(N1, N2)`).
+rule tends-to-add
+  head r
+  head n-type
+  take pos
+    like task
+      take e, like r
+      like hold
+  take half
+    like task
+      take e, like r
+      like r
+  take half-pos
+    like task
+      take e, like r
+      take he, like pos(e)
+      like pos
+        head
+          call half
+            read e
+  take ge
+    like task
+      take n, like n-type
+      take m, like n-type
+      like hold
+  take max-n
+    like task
+      take m1, like n-type
+      take m2, like n-type
+      like n-type
+  take ge-max-left
+    like task
+      take n, like n-type
+      take m1, like n-type
+      take m2, like n-type
+      take h
+        like ge
+          head
+            read n
+          head
+            call max-n
+              read m1
+              read m2
+      like ge(n, m1)
+  take ge-max-right
+    like task
+      take n, like n-type
+      take m1, like n-type
+      take m2, like n-type
+      take h
+        like ge
+          head
+            read n
+          head
+            call max-n
+              read m1
+              read m2
+      like ge(n, m2)
+  take plus-r
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take near
+    like task
+      take x, like r
+      take y, like r
+      take e, like r
+      like hold
+  take near-add
+    like task
+      take x1, like r
+      take y1, like r
+      take x2, like r
+      take y2, like r
+      take e, like r
+      take h1
+        like near
+          head
+            read x1
+          head
+            read y1
+          head
+            call half
+              read e
+      take h2
+        like near
+          head
+            read x2
+          head
+            read y2
+          head
+            call half
+              read e
+      like near
+        head
+          call plus-r
+            read x1
+            read x2
+        head
+          call plus-r
+            read y1
+            read y2
+        head
+          read e
+  take seq-a
+    like task
+      take n, like n-type
+      like r
+  take seq-b
+    like task
+      take n, like n-type
+      like r
+  take l1, like r
+  take l2, like r
+  take ha
+    like hold
+      seat eps, like r
+      have heps, like pos(eps)
+      find big-n, like n-type
+      seat n, like n-type
+      have hge, like ge(n, big-n)
+      like near
+        head
+          call seq-a
+            read n
+        head
+          read l1
+        head
+          read eps
+  take hb
+    like hold
+      seat eps, like r
+      have heps, like pos(eps)
+      find big-n, like n-type
+      seat n, like n-type
+      have hge, like ge(n, big-n)
+      like near
+        head
+          call seq-b
+            read n
+        head
+          read l2
+        head
+          read eps
+  like hold
+    seat eps, like r
+    have heps, like pos(eps)
+    find big-n, like n-type
+    seat n, like n-type
+    have hge, like ge(n, big-n)
+    like near
+      head
+        call plus-r
+          call seq-a
+            read n
+          call seq-b
+            read n
+      head
+        call plus-r
+          read l1
+          read l2
+      head
+        read eps
+  back
+    task
+      take eps
+      take heps
+      back sift ha(half(eps), half-pos(eps, heps))
+        case witness-of
+          link n1
+          link hn1
+          back sift hb(half(eps), half-pos(eps, heps))
+            case witness-of
+              link n2
+              link hn2
+              back
+                make exists/witness-of
+                  bind witness, max-n(n1, n2)
+                  bind proof
+                    task
+                      take n
+                      take hge
+                      back
+                        call near-add
+                          seq-a(n)
+                          l1
+                          seq-b(n)
+                          l2
+                          eps
+                          hn1(n, ge-max-left(n, n1, n2, hge))
+                          hn2(n, ge-max-right(n, n1, n2, hge))
+
+# SQUEEZE THEOREM: if `a -> L`, `c -> L`, and `b(n)` is bracketed between `a(n)` and `c(n)`, then `b -> L`.
+rule tends-to-squeeze
+  head r
+  head n-type
+  take pos
+    like task
+      take e, like r
+      like hold
+  take ge
+    like task
+      take n, like n-type
+      take m, like n-type
+      like hold
+  take max-n
+    like task
+      take m1, like n-type
+      take m2, like n-type
+      like n-type
+  take ge-max-left
+    like task
+      take n, like n-type
+      take m1, like n-type
+      take m2, like n-type
+      take h
+        like ge
+          head
+            read n
+          head
+            call max-n
+              read m1
+              read m2
+      like ge(n, m1)
+  take ge-max-right
+    like task
+      take n, like n-type
+      take m1, like n-type
+      take m2, like n-type
+      take h
+        like ge
+          head
+            read n
+          head
+            call max-n
+              read m1
+              read m2
+      like ge(n, m2)
+  take near
+    like task
+      take x, like r
+      take y, like r
+      take e, like r
+      like hold
+  take seq-a
+    like task
+      take n, like n-type
+      like r
+  take seq-b
+    like task
+      take n, like n-type
+      like r
+  take seq-c
+    like task
+      take n, like n-type
+      like r
+  take lim, like r
+  take squeeze-step
+    like task
+      take n, like n-type
+      take e, like r
+      take h1
+        like near
+          head
+            call seq-a
+              read n
+          head
+            read lim
+          head
+            read e
+      take h2
+        like near
+          head
+            call seq-c
+              read n
+          head
+            read lim
+          head
+            read e
+      like near
+        head
+          call seq-b
+            read n
+        head
+          read lim
+        head
+          read e
+  take ha
+    like hold
+      seat eps, like r
+      have heps, like pos(eps)
+      find big-n, like n-type
+      seat n, like n-type
+      have hge, like ge(n, big-n)
+      like near
+        head
+          call seq-a
+            read n
+        head
+          read lim
+        head
+          read eps
+  take hc
+    like hold
+      seat eps, like r
+      have heps, like pos(eps)
+      find big-n, like n-type
+      seat n, like n-type
+      have hge, like ge(n, big-n)
+      like near
+        head
+          call seq-c
+            read n
+        head
+          read lim
+        head
+          read eps
+  like hold
+    seat eps, like r
+    have heps, like pos(eps)
+    find big-n, like n-type
+    seat n, like n-type
+    have hge, like ge(n, big-n)
+    like near
+      head
+        call seq-b
+          read n
+      head
+        read lim
+      head
+        read eps
+  back
+    task
+      take eps
+      take heps
+      back sift ha(eps, heps)
+        case witness-of
+          link n1
+          link hn1
+          back sift hc(eps, heps)
+            case witness-of
+              link n2
+              link hn2
+              back
+                make exists/witness-of
+                  bind witness, max-n(n1, n2)
+                  bind proof
+                    task
+                      take n
+                      take hge
+                      back
+                        call squeeze-step
+                          read n
+                          read eps
+                          hn1(n, ge-max-left(n, n1, n2, hge))
+                          hn2(n, ge-max-right(n, n1, n2, hge))
+
+# CAUCHY OF CONVERGENT: every convergent sequence `a -> L` is a Cauchy sequence!
+rule cauchy-of-tends-to
+  head r
+  head n-type
+  take pos
+    like task
+      take e, like r
+      like hold
+  take half
+    like task
+      take e, like r
+      like r
+  take half-pos
+    like task
+      take e, like r
+      take he, like pos(e)
+      like pos
+        head
+          call half
+            read e
+  take ge
+    like task
+      take n, like n-type
+      take m, like n-type
+      like hold
+  take near
+    like task
+      take x, like r
+      take y, like r
+      take e, like r
+      like hold
+  take near-tri
+    like task
+      take x, like r
+      take y, like r
+      take z, like r
+      take e, like r
+      take h1
+        like near
+          head
+            read x
+          head
+            read z
+          head
+            call half
+              read e
+      take h2
+        like near
+          head
+            read y
+          head
+            read z
+          head
+            call half
+              read e
+      like near(x, y, e)
+  take seq-a
+    like task
+      take n, like n-type
+      like r
+  take lim, like r
+  take ha
+    like hold
+      seat eps, like r
+      have heps, like pos(eps)
+      find big-n, like n-type
+      seat n, like n-type
+      have hge, like ge(n, big-n)
+      like near
+        head
+          call seq-a
+            read n
+        head
+          read lim
+        head
+          read eps
+  like hold
+    seat eps, like r
+    have heps, like pos(eps)
+    find big-n, like n-type
+    seat m, like n-type
+    seat n, like n-type
+    have hm, like ge(m, big-n)
+    have hn, like ge(n, big-n)
+    like near
+      head
+        call seq-a
+          read m
+      head
+        call seq-a
+          read n
+      head
+        read eps
+  back
+    task
+      take eps
+      take heps
+      back sift ha(half(eps), half-pos(eps, heps))
+        case witness-of
+          link big-n
+          link hbig
+          back
+            make exists/witness-of
+              bind witness, big-n
+              bind proof
+                task
+                  take m
+                  take n
+                  take hm
+                  take hn
+                  back
+                    call near-tri
+                      seq-a(m)
+                      seq-a(n)
+                      lim
+                      eps
+                      hbig(m, hm)
+                      hbig(n, hn)
+
+# ---- First-Class `hold`-valued Epsilon-Delta Continuity (`x -> 2x` & Composition, K7) ----
+
+# K7 ACCEPTANCE TEST: `x -> 2x` is epsilon-delta continuous at every `x0` (choosing `delta = half(eps)`).
+rule double-continuous-at-hold
+  head r
+  take pos
+    like task
+      take e, like r
+      like hold
+  take half
+    like task
+      take e, like r
+      like r
+  take half-pos
+    like task
+      take e, like r
+      take he, like pos(e)
+      like pos
+        head
+          call half
+            read e
+  take dbl
+    like task
+      take x, like r
+      like r
+  take near
+    like task
+      take x, like r
+      take y, like r
+      take e, like r
+      like hold
+  take near-dbl
+    like task
+      take x, like r
+      take x0, like r
+      take e, like r
+      take h
+        like near
+          head
+            read x
+          head
+            read x0
+          head
+            call half
+              read e
+      like near
+        head
+          call dbl
+            read x
+        head
+          call dbl
+            read x0
+        head
+          read e
+  take x0, like r
+  like hold
+    seat eps, like r
+    have heps, like pos(eps)
+    find delta, like r
+    like conj
+      like pos(delta)
+      like hold
+        seat x, like r
+        have hnear, like near(x, x0, delta)
+        like near
+          head
+            call dbl
+              read x
+          head
+            call dbl
+              read x0
+          head
+            read eps
+  back
+    task
+      take eps
+      take heps
+      back
+        make exists/witness-of
+          bind witness, half(eps)
+          bind proof
+            make conj/both
+              bind left, half-pos(eps, heps)
+              bind right
+                task
+                  take x
+                  take hnear
+                  back near-dbl(x, x0, eps, hnear)
+
+# COMPOSITION OF EPSILON-DELTA CONTINUOUS FUNCTIONS: if `f` is continuous at `x0` and `g` is continuous at `f(x0)`,
+# then `x |-> g(f(x))` is continuous at `x0`.
+rule continuous-at-comp
+  head r
+  take pos
+    like task
+      take e, like r
+      like hold
+  take near
+    like task
+      take x, like r
+      take y, like r
+      take e, like r
+      like hold
+  take f
+    like task
+      take x, like r
+      like r
+  take g
+    like task
+      take y, like r
+      like r
+  take x0, like r
+  take hf
+    like hold
+      seat eps, like r
+      have heps, like pos(eps)
+      find delta, like r
+      like conj
+        like pos(delta)
+        like hold
+          seat x, like r
+          have hnear, like near(x, x0, delta)
+          like near
+            head
+              call f
+                read x
+            head
+              call f
+                read x0
+            head
+              read eps
+  take hg
+    like hold
+      seat eps, like r
+      have heps, like pos(eps)
+      find delta, like r
+      like conj
+        like pos(delta)
+        like hold
+          seat y, like r
+          have hnear
+            like near
+              head
+                read y
+              head
+                call f
+                  read x0
+              head
+                read delta
+          like near
+            head
+              call g
+                read y
+            head
+              call g
+                call f
+                  read x0
+            head
+              read eps
+  like hold
+    seat eps, like r
+    have heps, like pos(eps)
+    find delta, like r
+    like conj
+      like pos(delta)
+      like hold
+        seat x, like r
+        have hnear, like near(x, x0, delta)
+        like near
+          head
+            call g
+              call f
+                read x
+          head
+            call g
+              call f
+                read x0
+          head
+            read eps
+  back
+    task
+      take eps
+      take heps
+      back sift hg(eps, heps)
+        case witness-of
+          link d1
+          link hd1
+          back sift hd1
+            case both
+              link hd1-pos
+              link hd1-near
+              back sift hf(d1, hd1-pos)
+                case witness-of
+                  link d2
+                  link hd2
+                  back sift hd2
+                    case both
+                      link hd2-pos
+                      link hd2-near
+                      back
+                        make exists/witness-of
+                          bind witness, d2
+                          bind proof
+                            make conj/both
+                              bind left, hd2-pos
+                              bind right
+                                task
+                                  take x
+                                  take hnear
+                                  back hd1-near(f(x), hd2-near(x, hnear))

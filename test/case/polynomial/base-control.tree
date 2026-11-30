@@ -1,0 +1,44 @@
+# NEGATIVE CONTROL for code/polynomial/base.tree: false polynomial & derivative claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/polynomial/base
+  find poly
+  find poly-eval
+  find poly-add
+  find poly-mul
+  find poly-deriv
+  find poly-div-lin
+
+# false: `eval(p + q, x) == eval(p, x) * eval(q, x)`
+rule control-poly-eval-add-mul
+  seat p, like poly
+  seat q, like poly
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-add(p, q), x), multiply(poly-eval(p, x), poly-eval(q, x))
+  fold p, q
+
+# false: remainder dropped (`p(x) == (x - a) * q(x)` without `p(a) == 0`)
+rule control-poly-factor-without-root
+  seat p, like poly
+  seat a, like integer
+  seat x, like integer
+  show hold, is-equal poly-eval(p, x), multiply(subtract(x, a), poly-eval(poly-div-lin(p, a), x))
+  fold p
+
+# false: naive product rule `(p*q)'(x) == p'(x) * q'(x)`
+rule control-poly-deriv-mul-naive
+  seat p, like poly
+  seat q, like poly
+  seat x, like integer
+  show hold
+    is-equal
+      poly-eval(poly-deriv(poly-mul(p, q)), x)
+      multiply(poly-eval(poly-deriv(p), x), poly-eval(poly-deriv(q), x))
+  fold p
+
+# false: derivative of every polynomial is zero
+rule control-poly-deriv-always-zero
+  seat p, like poly
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-deriv(p), x), 0
+  fold p

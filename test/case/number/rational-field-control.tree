@@ -1,0 +1,52 @@
+# NEGATIVE CONTROL for code/number/rational-field.tree: false ordered-field & density claims MUST be refused.
+# Expected: 5 refusals.
+
+load @term/seed/number/rational-field
+  find rat
+  find rat-cross
+  find rat-add
+  find rat-mul
+  find rat-mid
+
+# false: transitivity of rational equivalence WITHOUT `q/den > 0` (`q = 0/0` breaks it!)
+rule control-rat-trans-zero-den
+  seat p, like rat
+  seat q, like rat
+  seat r, like rat
+  have h1, is-equal rat-cross(p, q), 0
+  have h2, is-equal rat-cross(q, r), 0
+  show hold, is-equal rat-cross(p, r), 0
+
+# false: multiplication preserves order for arbitrary (possibly negative) `r`
+rule control-rat-mul-order-signed
+  seat p, like rat
+  seat q, like rat
+  seat r, like rat
+  have hrd, is-above r/den, 0
+  have h, is-maximum rat-cross(p, q), 0
+  show hold, is-maximum rat-cross(rat-mul(p, r), rat-mul(q, r)), 0
+
+# false: midpoint is strictly GREATER than right endpoint `q`
+rule control-rat-mid-exceeds-right
+  seat p, like rat
+  seat q, like rat
+  have hp, is-above p/den, 0
+  have hq, is-above q/den, 0
+  have hlt, is-below rat-cross(p, q), 0
+  show hold, is-below rat-cross(q, rat-mid(p, q)), 0
+
+# false: rat-add distributes over rat-mul (`p + (q*r) != (p+q)*(p+r)`)
+rule control-rat-add-distrib-mul
+  seat p, like rat
+  seat q, like rat
+  seat r, like rat
+  show hold, is-equal rat-cross(rat-add(p, rat-mul(q, r)), rat-mul(rat-add(p, q), rat-add(p, r))), 0
+
+# false: `p <= q` implies `p == q`
+rule control-rat-le-implies-eq
+  seat p, like rat
+  seat q, like rat
+  have hp, is-above p/den, 0
+  have hq, is-above q/den, 0
+  have h, is-maximum rat-cross(p, q), 0
+  show hold, is-equal rat-cross(p, q), 0

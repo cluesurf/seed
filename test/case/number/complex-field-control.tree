@@ -1,0 +1,31 @@
+# NEGATIVE CONTROL for code/number/complex-field.tree: false complex field & norm claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/number/complex-field
+  find cnum
+  find c-one
+  find c-i
+  find c-add
+  find c-mul
+  find c-conj
+  find c-norm-sq
+
+# false: i^2 == +1
+rule control-c-i-sq-pos
+  show hold, is-equal c-mul(c-i(), c-i()), c-one()
+
+# false: conjugation equals identity
+rule control-c-conj-id
+  seat z, like cnum
+  show hold, is-equal c-conj(z), z
+
+# false: norm-sq is additive (`|z + w|^2 != |z|^2 + |w|^2`)
+rule control-c-norm-additive
+  seat z, like cnum
+  seat w, like cnum
+  show hold, is-equal c-norm-sq(c-add(z, w)), add(c-norm-sq(z), c-norm-sq(w))
+
+# false: norm-sq is always <= 0
+rule control-c-norm-nonpos
+  seat z, like cnum
+  show hold, is-maximum c-norm-sq(z), 0

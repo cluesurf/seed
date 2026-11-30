@@ -1,0 +1,22 @@
+# NEGATIVE CONTROL for code/order/fixed-point.tree: false lattice & fixed-point claims MUST be refused.
+# Expected: 3 refusals.
+
+load @term/seed/logic/core
+  find equal
+  find falsity
+
+# false: arbitrary non-monotone map on integers has a fixed point (`f(x) = x + 1` never equals `x`)
+rule control-succ-fixed-point
+  seat x, like integer
+  show hold, is-equal add(x, 1), x
+
+# false: fixed point of `f(x) = 2x + 1` is `0`
+rule control-wrong-fixed-point
+  show hold, is-equal add(multiply(2, 0), 1), 0
+
+# false: `f(x) <= x` implies `x <= f(x)` for arbitrary `x`
+rule control-prefixed-implies-postfixed
+  seat x, like integer
+  seat y, like integer
+  have h, is-maximum y, x
+  show hold, is-maximum x, y

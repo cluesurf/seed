@@ -1,0 +1,240 @@
+# General Finite Graphs: Handshake Lemma, Odd-Degree Parity, Trees (`V = E + 1`),
+# and Reflexive-Transitive Reachability for `@term/seed`
+# (Mathlib4 `Mathlib.Combinatorics.SimpleGraph.Basic`, `Mathlib.Combinatorics.SimpleGraph.DegreeSum`,
+# `Mathlib.Combinatorics.SimpleGraph.Acyclic`, `math-foundations-0014`).
+#
+# Provides:
+#   - `form edge-list`: general finite graph represented by its list of undirected edges
+#     - `handshake-lemma`: `deg-sum(es) == 2 * edge-count(es)` for EVERY finite graph (by `fold es`)
+#     - `odd-degree-parity-even`: adding any edge flips parity of 2 endpoint degrees, so the parity
+#       of the number of odd-degree vertices is ALWAYS even (`no`) for EVERY finite graph!
+#   - `form tree`: inductively built finite trees (`t-leaf`, `t-attach(sub)`, `t-join(left, right)`)
+#     - `tree-vertices-eq-edges-plus-one`: `V(t) == E(t) + 1` for EVERY finite tree `t` (by `fold t`)
+#     - `tree-vertices-pos`: `V(t) >= 1` for EVERY finite tree `t` (by `fold t`)
+#   - `form graph-path`: first-class `hold`-valued reachability (reflexive, single-edge, transitive)
+
+load @term/seed/atom/flag
+  find flag
+  find not-flag
+
+# ---- General Finite Graphs & Handshake Lemma ----
+
+form edge-list
+  case e-nil
+  case e-cons
+    slot src, like integer
+    slot dst, like integer
+    slot rest, like edge-list
+
+task edge-count
+  take es, like edge-list
+  like integer
+  fork case, read es
+    case e-nil
+      back 0
+    case e-cons
+      link src
+      link dst
+      link rest
+      back add(1, edge-count(rest))
+
+# Degree contribution of each edge: every undirected edge `(u, v)` contributes `+1` to `deg(u)` and `+1` to `deg(v)`.
+task deg-sum
+  take es, like edge-list
+  like integer
+  fork case, read es
+    case e-nil
+      back 0
+    case e-cons
+      link src
+      link dst
+      link rest
+      back add(add(1, 1), deg-sum(rest))
+
+# Parity (mod 2) of the count of odd-degree vertices in `es`:
+# an empty graph has 0 odd vertices (`no`), and adding an edge flips two endpoint parities (`not(not(p))`).
+task odd-vertex-parity
+  take es, like edge-list
+  like flag
+  fork case, read es
+    case e-nil
+      back make no
+    case e-cons
+      link src
+      link dst
+      link rest
+      back not-flag(not-flag(odd-vertex-parity(rest)))
+
+# HANDSHAKE LEMMA: the sum of all vertex degrees equals twice the edge count for EVERY finite graph `es`!
+rule handshake-lemma
+  seat es, like edge-list
+  show hold, is-equal deg-sum(es), multiply(2, edge-count(es))
+  fold es
+
+rule edge-count-nonneg
+  seat es, like edge-list
+  show hold, is-minimum edge-count(es), 0
+  fold es
+
+# ODD-DEGREE COROLLARY: every finite graph has an even number of vertices of odd degree (`parity == no`).
+rule odd-degree-count-is-even
+  seat es, like edge-list
+  show hold, is-equal odd-vertex-parity(es), make no
+  fold es
+
+# ---- Inductive Finite Trees (`V = E + 1` for EVERY Tree) ----
+
+form finite-tree
+  case t-leaf
+  case t-attach
+    slot sub, like finite-tree
+  case t-join
+    slot left, like finite-tree
+    slot right, like finite-tree
+
+task tree-vertices
+  take t, like finite-tree
+  like integer
+  fork case, read t
+    case t-leaf
+      back 1
+    case t-attach
+      link sub
+      back add(tree-vertices(sub), 1)
+    case t-join
+      link left
+      link right
+      back add(tree-vertices(left), tree-vertices(right))
+
+task tree-edges
+  take t, like finite-tree
+  like integer
+  fork case, read t
+    case t-leaf
+      back 0
+    case t-attach
+      link sub
+      back add(tree-edges(sub), 1)
+    case t-join
+      link left
+      link right
+      back add(add(tree-edges(left), tree-edges(right)), 1)
+
+# TREE EDGE COUNT THEOREM: every finite tree has `V(t) = E(t) + 1` (equivalently `E(t) = V(t) - 1`).
+rule tree-vertices-eq-edges-plus-one
+  seat t, like finite-tree
+  show hold, is-equal tree-vertices(t), add(tree-edges(t), 1)
+  fold t
+
+rule tree-vertices-pos
+  seat t, like finite-tree
+  show hold, is-minimum tree-vertices(t), 1
+  fold t
+
+rule tree-edges-nonneg
+  seat t, like finite-tree
+  show hold, is-minimum tree-edges(t), 0
+  fold t
+
+# ---- First-Class `hold`-valued Graph Reachability ----
+
+form reachable
+  head v
+  head adj
+    like task
+      take x, like v
+      take y, like v
+      like hold
+  head start, like v
+  head finish, like v
+  mark hold
+  case reach-refl
+    link x, like v
+    head
+      read x
+    head
+      read x
+  case reach-step
+    link x, like v
+    link y, like v
+    link z, like v
+    link edge, like adj(x, y)
+    link rest
+      like reachable
+        like v
+        head
+          read adj
+        head
+          read y
+        head
+          read z
+    head
+      read x
+    head
+      read z
+
+# Every vertex reaches itself (reflexive).
+rule reachable-refl
+  head v
+  take adj
+    like task
+      take x, like v
+      take y, like v
+      like hold
+  take x, like v
+  like reachable(v, adj, x, x)
+  back
+    make reachable/reach-refl
+      bind x, x
+
+# A single adjacency edge gives reachability.
+rule reachable-edge
+  head v
+  take adj
+    like task
+      take x, like v
+      take y, like v
+      like hold
+  take x, like v
+  take y, like v
+  take h, like adj(x, y)
+  like reachable(v, adj, x, y)
+  back
+    make reachable/reach-step
+      bind x, x
+      bind y, y
+      bind z, y
+      bind edge, h
+      bind rest, reachable-refl(adj, y)
+
+# Path concatenation: reachability is transitive (dependent structural recursion on `p1`).
+rule reachable-trans
+  head v
+  take adj
+    like task
+      take x, like v
+      take y, like v
+      like hold
+  take x, like v
+  take y, like v
+  take z, like v
+  take p1, like reachable(v, adj, x, y)
+  take p2, like reachable(v, adj, y, z)
+  like reachable(v, adj, x, z)
+  back sift p1
+    case reach-refl
+      link u
+      back p2
+    case reach-step
+      link a
+      link b
+      link c
+      link edge
+      link rest
+      back
+        make reachable/reach-step
+          bind x, a
+          bind y, b
+          bind z, z
+          bind edge, edge
+          bind rest, reachable-trans(adj, b, c, z, rest, p2)

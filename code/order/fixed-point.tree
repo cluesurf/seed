@@ -1,0 +1,647 @@
+# Knaster-Tarski Complete Lattice Fixed-Point Theorems for `@term/seed`
+# (Mathlib4 `Mathlib.Order.FixedPoints`, `Mathlib.Order.CompleteLattice.Basic`, `math-foundations-0024`).
+#
+# Proves BOTH the Greatest Fixed-Point Theorem and the Least Fixed-Point Theorem
+# for ANY monotone endomap `f : a -> a` on ANY partial order `(a, le)` where the
+# supremum `u = sup { x | x <= f(x) }` (respectively infimum `l = inf { x | f(x) <= x }`) exists
+# — 100% constructively in the dependent kernel, with ZERO axioms:
+#   - `kt-gfp-post`: `u <= f(u)`
+#   - `kt-gfp-pre`:  `f(u) <= u`
+#   - `knaster-tarski-gfp`: `f(u) == u` (fixed point!)
+#   - `knaster-tarski-gfp-greatest`: every post-fixed point `x <= f(x)` satisfies `x <= u`
+#   - `kt-lfp-pre`:  `f(l) <= l`
+#   - `kt-lfp-post`: `l <= f(l)`
+#   - `knaster-tarski-lfp`: `f(l) == l` (fixed point!)
+#   - `knaster-tarski-lfp-least`: every pre-fixed point `f(x) <= x` satisfies `l <= x`
+
+load @term/seed/logic/core
+  find equal
+
+# ---- Greatest Fixed-Point Theorem (`u = sup { x | x <= f(x) }`) ----
+
+# Step 1: `u <= f(u)`.
+# Every post-fixed point `x <= f(x)` satisfies `x <= u`, so by monotonicity `f(x) <= f(u)`,
+# hence by transitivity `x <= f(u)`. Since `u` is the least upper bound of post-fixed points, `u <= f(u)`.
+rule kt-gfp-post
+  head a
+  take le
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take le-trans
+    like task
+      take x, like a
+      take y, like a
+      take z, like a
+      take h1, like le(x, y)
+      take h2, like le(y, z)
+      like le(x, z)
+  take f
+    like task
+      take x, like a
+      like a
+  take f-mono
+    like task
+      take x, like a
+      take y, like a
+      take h, like le(x, y)
+      like le
+        head
+          call f
+            read x
+        head
+          call f
+            read y
+  take u, like a
+  take u-ub
+    like task
+      take x, like a
+      take hx
+        like le
+          head
+            read x
+          head
+            call f
+              read x
+      like le(x, u)
+  take u-lub
+    like task
+      take b, like a
+      take hb
+        like task
+          take x, like a
+          take hx
+            like le
+              head
+                read x
+              head
+                call f
+                  read x
+          like le(x, b)
+      like le(u, b)
+  like le
+    head
+      read u
+    head
+      call f
+        read u
+  back
+    call u-lub
+      call f
+        read u
+      task
+        take x, like a
+        take hx
+          like le
+            head
+              read x
+            head
+              call f
+                read x
+        like le
+          head
+            read x
+          head
+            call f
+              read u
+        back
+          call le-trans
+            read x
+            call f
+              read x
+            call f
+              read u
+            read hx
+            call f-mono
+              read x
+              read u
+              call u-ub
+                read x
+                read hx
+
+# Step 2: `f(u) <= u`.
+# From `u <= f(u)`, monotonicity yields `f(u) <= f(f(u))`, so `f(u)` is post-fixed, hence `f(u) <= u`.
+rule kt-gfp-pre
+  head a
+  take le
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take le-trans
+    like task
+      take x, like a
+      take y, like a
+      take z, like a
+      take h1, like le(x, y)
+      take h2, like le(y, z)
+      like le(x, z)
+  take f
+    like task
+      take x, like a
+      like a
+  take f-mono
+    like task
+      take x, like a
+      take y, like a
+      take h, like le(x, y)
+      like le
+        head
+          call f
+            read x
+        head
+          call f
+            read y
+  take u, like a
+  take u-ub
+    like task
+      take x, like a
+      take hx
+        like le
+          head
+            read x
+          head
+            call f
+              read x
+      like le(x, u)
+  take u-lub
+    like task
+      take b, like a
+      take hb
+        like task
+          take x, like a
+          take hx
+            like le
+              head
+                read x
+              head
+                call f
+                  read x
+          like le(x, b)
+      like le(u, b)
+  like le
+    head
+      call f
+        read u
+    head
+      read u
+  back
+    call u-ub
+      call f
+        read u
+      call f-mono
+        read u
+        call f
+          read u
+        call kt-gfp-post
+          read le
+          read le-trans
+          read f
+          read f-mono
+          read u
+          read u-ub
+          read u-lub
+
+# KNASTER-TARSKI GREATEST FIXED-POINT THEOREM: `f(u) == u`!
+rule knaster-tarski-gfp
+  head a
+  take le
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take le-trans
+    like task
+      take x, like a
+      take y, like a
+      take z, like a
+      take h1, like le(x, y)
+      take h2, like le(y, z)
+      like le(x, z)
+  take le-antisymm
+    like task
+      take x, like a
+      take y, like a
+      take h1, like le(x, y)
+      take h2, like le(y, x)
+      like equal(a, x, y)
+  take f
+    like task
+      take x, like a
+      like a
+  take f-mono
+    like task
+      take x, like a
+      take y, like a
+      take h, like le(x, y)
+      like le
+        head
+          call f
+            read x
+        head
+          call f
+            read y
+  take u, like a
+  take u-ub
+    like task
+      take x, like a
+      take hx
+        like le
+          head
+            read x
+          head
+            call f
+              read x
+      like le(x, u)
+  take u-lub
+    like task
+      take b, like a
+      take hb
+        like task
+          take x, like a
+          take hx
+            like le
+              head
+                read x
+              head
+                call f
+                  read x
+          like le(x, b)
+      like le(u, b)
+  like equal
+    like a
+    head
+      call f
+        read u
+    head
+      read u
+  back
+    call le-antisymm
+      call f
+        read u
+      read u
+      call kt-gfp-pre
+        read le
+        read le-trans
+        read f
+        read f-mono
+        read u
+        read u-ub
+        read u-lub
+      call kt-gfp-post
+        read le
+        read le-trans
+        read f
+        read f-mono
+        read u
+        read u-ub
+        read u-lub
+
+# Greatest property: every post-fixed point `x <= f(x)` lies below `u`.
+rule knaster-tarski-gfp-greatest
+  head a
+  take le
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take f
+    like task
+      take x, like a
+      like a
+  take u, like a
+  take u-ub
+    like task
+      take x, like a
+      take hx
+        like le
+          head
+            read x
+          head
+            call f
+              read x
+      like le(x, u)
+  take x, like a
+  take hx
+    like le
+      head
+        read x
+      head
+        call f
+          read x
+  like le(x, u)
+  back u-ub(x, hx)
+
+# ---- Dual: Knaster-Tarski Least Fixed-Point Theorem (`l = inf { x | f(x) <= x }`) ----
+
+# Step 1: `f(l) <= l`.
+rule kt-lfp-pre
+  head a
+  take le
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take le-trans
+    like task
+      take x, like a
+      take y, like a
+      take z, like a
+      take h1, like le(x, y)
+      take h2, like le(y, z)
+      like le(x, z)
+  take f
+    like task
+      take x, like a
+      like a
+  take f-mono
+    like task
+      take x, like a
+      take y, like a
+      take h, like le(x, y)
+      like le
+        head
+          call f
+            read x
+        head
+          call f
+            read y
+  take l, like a
+  take l-lb
+    like task
+      take x, like a
+      take hx
+        like le
+          head
+            call f
+              read x
+          head
+            read x
+      like le(l, x)
+  take l-glb
+    like task
+      take b, like a
+      take hb
+        like task
+          take x, like a
+          take hx
+            like le
+              head
+                call f
+                  read x
+              head
+                read x
+          like le(b, x)
+      like le(b, l)
+  like le
+    head
+      call f
+        read l
+    head
+      read l
+  back
+    call l-glb
+      call f
+        read l
+      task
+        take x, like a
+        take hx
+          like le
+            head
+              call f
+                read x
+            head
+              read x
+        like le
+          head
+            call f
+              read l
+          head
+            read x
+        back
+          call le-trans
+            call f
+              read l
+            call f
+              read x
+            read x
+            call f-mono
+              read l
+              read x
+              call l-lb
+                read x
+                read hx
+            read hx
+
+# Step 2: `l <= f(l)`.
+rule kt-lfp-post
+  head a
+  take le
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take le-trans
+    like task
+      take x, like a
+      take y, like a
+      take z, like a
+      take h1, like le(x, y)
+      take h2, like le(y, z)
+      like le(x, z)
+  take f
+    like task
+      take x, like a
+      like a
+  take f-mono
+    like task
+      take x, like a
+      take y, like a
+      take h, like le(x, y)
+      like le
+        head
+          call f
+            read x
+        head
+          call f
+            read y
+  take l, like a
+  take l-lb
+    like task
+      take x, like a
+      take hx
+        like le
+          head
+            call f
+              read x
+          head
+            read x
+      like le(l, x)
+  take l-glb
+    like task
+      take b, like a
+      take hb
+        like task
+          take x, like a
+          take hx
+            like le
+              head
+                call f
+                  read x
+              head
+                read x
+          like le(b, x)
+      like le(b, l)
+  like le
+    head
+      read l
+    head
+      call f
+        read l
+  back
+    call l-lb
+      call f
+        read l
+      call f-mono
+        call f
+          read l
+        read l
+        call kt-lfp-pre
+          read le
+          read le-trans
+          read f
+          read f-mono
+          read l
+          read l-lb
+          read l-glb
+
+# KNASTER-TARSKI LEAST FIXED-POINT THEOREM: `f(l) == l`!
+rule knaster-tarski-lfp
+  head a
+  take le
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take le-trans
+    like task
+      take x, like a
+      take y, like a
+      take z, like a
+      take h1, like le(x, y)
+      take h2, like le(y, z)
+      like le(x, z)
+  take le-antisymm
+    like task
+      take x, like a
+      take y, like a
+      take h1, like le(x, y)
+      take h2, like le(y, x)
+      like equal(a, x, y)
+  take f
+    like task
+      take x, like a
+      like a
+  take f-mono
+    like task
+      take x, like a
+      take y, like a
+      take h, like le(x, y)
+      like le
+        head
+          call f
+            read x
+        head
+          call f
+            read y
+  take l, like a
+  take l-lb
+    like task
+      take x, like a
+      take hx
+        like le
+          head
+            call f
+              read x
+          head
+            read x
+      like le(l, x)
+  take l-glb
+    like task
+      take b, like a
+      take hb
+        like task
+          take x, like a
+          take hx
+            like le
+              head
+                call f
+                  read x
+              head
+                read x
+          like le(b, x)
+      like le(b, l)
+  like equal
+    like a
+    head
+      call f
+        read l
+    head
+      read l
+  back
+    call le-antisymm
+      call f
+        read l
+      read l
+      call kt-lfp-pre
+        read le
+        read le-trans
+        read f
+        read f-mono
+        read l
+        read l-lb
+        read l-glb
+      call kt-lfp-post
+        read le
+        read le-trans
+        read f
+        read f-mono
+        read l
+        read l-lb
+        read l-glb
+
+# Least property: `l` lies below every pre-fixed point `f(x) <= x`.
+rule knaster-tarski-lfp-least
+  head a
+  take le
+    like task
+      take x, like a
+      take y, like a
+      like hold
+  take f
+    like task
+      take x, like a
+      like a
+  take l, like a
+  take l-lb
+    like task
+      take x, like a
+      take hx
+        like le
+          head
+            call f
+              read x
+          head
+            read x
+      like le(l, x)
+  take x, like a
+  take hx
+    like le
+      head
+        call f
+          read x
+      head
+        read x
+  like le(l, x)
+  back l-lb(x, hx)

@@ -1,0 +1,50 @@
+# NEGATIVE CONTROL for code/probability/finite.tree: false probability & Chebyshev claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/probability/finite
+  find outcome-fn
+  find sum-over
+
+# false: reversed Markov inequality (`E[X] <= t * P(X >= t)`)
+rule control-markov-reversed
+  seat we, like outcome-fn
+  seat wx, like outcome-fn
+  seat t, like integer
+  seat n, like natural-number
+  have hdom
+    seat i, like integer
+    is-maximum multiply(t, we(i)), wx(i)
+  show hold, is-maximum sum-over(wx, n), multiply(t, sum-over(we, n))
+  fold n
+
+# false: reversed union bound (`P(A) + P(B) <= P(A ∪ B)`)
+rule control-union-bound-reversed
+  seat wa, like outcome-fn
+  seat wb, like outcome-fn
+  seat wu, like outcome-fn
+  seat n, like natural-number
+  have hub
+    seat i, like integer
+    is-maximum wu(i), add(wa(i), wb(i))
+  show hold, is-maximum add(sum-over(wa, n), sum-over(wb, n)), sum-over(wu, n)
+  fold n
+
+# false: `Var(X) = E[X^2] + mu^2` (wrong sign!)
+rule control-variance-wrong-sign
+  seat ex2, like integer
+  seat ex, like integer
+  seat wtot, like integer
+  seat varx, like integer
+  seat mu, like integer
+  have h1, is-equal varx, add(subtract(ex2, multiply(2, multiply(mu, ex))), multiply(multiply(mu, mu), wtot))
+  have h2, is-equal wtot, 1
+  have h3, is-equal ex, mu
+  show hold, is-equal varx, add(ex2, multiply(mu, mu))
+
+# false: monotonicity without pointwise inequality
+rule control-prob-monotone-no-hyp
+  seat wa, like outcome-fn
+  seat wb, like outcome-fn
+  seat n, like natural-number
+  show hold, is-maximum sum-over(wa, n), sum-over(wb, n)
+  fold n

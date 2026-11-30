@@ -1,0 +1,41 @@
+# NEGATIVE CONTROL for code/analysis/limit.tree: false continuity & derivative bounds MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/analysis/limit
+  find double-num
+
+# false: `delta <= eps` is NOT enough for `|2x - 2x0| <= eps` (needs `2 * delta <= eps`!)
+rule control-double-continuity-too-large-delta
+  seat x, like integer
+  seat x0, like integer
+  seat delta, like integer
+  seat eps, like integer
+  have h1, is-maximum subtract(x, x0), delta
+  have h2, is-maximum delta, eps
+  show hold, is-maximum subtract(double-num(x), double-num(x0)), eps
+
+# false: derivative of `x^2` is `x` instead of `2x`
+rule control-deriv-square-wrong-coeff
+  seat x0, like integer
+  seat h, like integer
+  show hold
+    is-equal
+      subtract(subtract(multiply(add(x0, h), add(x0, h)), multiply(x0, x0)), multiply(x0, h))
+      multiply(h, h)
+
+# false: derivative of `x^3` has remainder `h^3` alone (drops `3 x0 h^2`)
+rule control-deriv-cube-missing-term
+  seat x0, like integer
+  seat h, like integer
+  show hold
+    is-equal
+      subtract(subtract(multiply(add(x0, h), multiply(add(x0, h), add(x0, h))), multiply(x0, multiply(x0, x0))), multiply(multiply(3, multiply(x0, x0)), h))
+      multiply(h, multiply(h, h))
+
+# false: linear function `m*x + b` has zero change for all `h`
+rule control-linear-zero-change
+  seat m, like integer
+  seat b, like integer
+  seat x0, like integer
+  seat h, like integer
+  show hold, is-equal subtract(add(multiply(m, add(x0, h)), b), add(multiply(m, x0), b)), 0

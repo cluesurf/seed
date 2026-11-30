@@ -1,0 +1,315 @@
+# Univariate Polynomials over the Integers as Inductive Objects for `@term/seed`
+# (Mathlib4 `Mathlib.Algebra.Polynomial.Basic`, `Mathlib.Algebra.Polynomial.Eval.Defs`,
+# `Mathlib.Algebra.Polynomial.Derivative`, `math-foundations-0012`).
+#
+# Represents a polynomial in Horner form:
+#   - `p-zero` = 0
+#   - `p-cons(c, rest)` = c + X * rest
+#
+# Proves for EVERY polynomial `p, q` of arbitrary degree (by structural `fold`):
+#   - Evaluation is a ring homomorphism: `eval(0)=0`, `eval(1)=1`, `eval(-p)=-eval(p)`,
+#     `eval(c*p)=c*eval(p)`, `eval(p+q)=eval(p)+eval(q)`, `eval(p*q)=eval(p)*eval(q)`
+#   - Remainder & Factor Theorem: `p(x) = (x - a) * q(x) + p(a)` via explicit synthetic quotient `poly-div-lin`
+#   - Formal Algebraic Derivative: `eval(deriv(p), x) == deriv-eval(p, x)`, linearity (`deriv(c*p)`, `deriv(p+q)`),
+#     and Leibniz Product Rule `(p * q)'(x) == p'(x) q(x) + p(x) q'(x)`
+
+form poly
+  case p-zero
+  case p-cons
+    slot coeff, like integer
+    slot tail, like poly
+
+task poly-zero
+  like poly
+  back make p-zero
+
+task poly-one
+  like poly
+  back make p-cons(1, poly-zero())
+
+task poly-const
+  take c, like integer
+  like poly
+  back make p-cons(c, poly-zero())
+
+task poly-x
+  like poly
+  back make p-cons(0, poly-one())
+
+task poly-eval
+  take p, like poly
+  take x, like integer
+  like integer
+  fork case, read p
+    case p-zero
+      back 0
+    case p-cons
+      link coeff
+      link tail
+      back add(coeff, multiply(x, poly-eval(tail, x)))
+
+task poly-neg
+  take p, like poly
+  like poly
+  fork case, read p
+    case p-zero
+      back make p-zero
+    case p-cons
+      link coeff
+      link tail
+      back make p-cons(subtract(0, coeff), poly-neg(tail))
+
+task poly-scale
+  take c, like integer
+  take p, like poly
+  like poly
+  fork case, read p
+    case p-zero
+      back make p-zero
+    case p-cons
+      link coeff
+      link tail
+      back make p-cons(multiply(c, coeff), poly-scale(c, tail))
+
+task poly-add
+  take p, like poly
+  take q, like poly
+  like poly
+  fork case, read p
+    case p-zero
+      back q
+    case p-cons
+      link c1
+      link t1
+      fork case, read q
+        case p-zero
+          back make p-cons(c1, t1)
+        case p-cons
+          link c2
+          link t2
+          back make p-cons(add(c1, c2), poly-add(t1, t2))
+
+# Fused fused-multiply-shift `c * q + X * r` (so `poly-mul` steps in one structural pass).
+task poly-add-scale
+  take c, like integer
+  take q, like poly
+  take r, like poly
+  like poly
+  fork case, read q
+    case p-zero
+      back make p-cons(0, r)
+    case p-cons
+      link cq
+      link tq
+      back make p-cons(multiply(c, cq), poly-add(poly-scale(c, tq), r))
+
+task poly-mul
+  take p, like poly
+  take q, like poly
+  like poly
+  fork case, read p
+    case p-zero
+      back make p-zero
+    case p-cons
+      link c
+      link t
+      back poly-add-scale(c, q, poly-mul(t, q))
+
+# Exact synthetic-division quotient `q` such that `p(x) - p(a) = (x - a) * q(x)`.
+task poly-div-lin
+  take p, like poly
+  take a, like integer
+  like poly
+  fork case, read p
+    case p-zero
+      back make p-zero
+    case p-cons
+      link coeff
+      link tail
+      back make p-cons(poly-eval(tail, a), poly-div-lin(tail, a))
+
+# Shift `X * r`: multiplies a polynomial by the indeterminate `X`.
+task poly-shift
+  take r, like poly
+  like poly
+  back make p-cons(0, r)
+
+# Formal algebraic derivative as a polynomial: `deriv(c + X * t) = 1 * t + X * deriv(t)`.
+task poly-deriv
+  take p, like poly
+  like poly
+  fork case, read p
+    case p-zero
+      back make p-zero
+    case p-cons
+      link coeff
+      link tail
+      back poly-add-scale(1, tail, poly-deriv(tail))
+
+# Horner evaluation of the formal derivative: `deriv-eval(c + X * t, x) = eval(t, x) + x * deriv-eval(t, x)`.
+task poly-deriv-eval
+  take p, like poly
+  take x, like integer
+  like integer
+  fork case, read p
+    case p-zero
+      back 0
+    case p-cons
+      link coeff
+      link tail
+      back add(poly-eval(tail, x), multiply(x, poly-deriv-eval(tail, x)))
+
+# ---- Evaluation is a Ring Homomorphism (for EVERY polynomial `p, q`) ----
+
+rule poly-eval-zero
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-zero(), x), 0
+
+rule poly-eval-one
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-one(), x), 1
+
+rule poly-eval-const
+  seat c, like integer
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-const(c), x), c
+
+rule poly-eval-x
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-x(), x), x
+
+rule poly-eval-neg
+  seat p, like poly
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-neg(p), x), subtract(0, poly-eval(p, x))
+  fold p
+
+rule poly-eval-scale
+  seat c, like integer
+  seat p, like poly
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-scale(c, p), x), multiply(c, poly-eval(p, x))
+  fold p
+
+rule poly-eval-add
+  seat p, like poly
+  seat q, like poly
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-add(p, q), x), add(poly-eval(p, x), poly-eval(q, x))
+  fold p, q
+
+rule poly-eval-add-scale
+  seat c, like integer
+  seat q, like poly
+  seat r, like poly
+  seat x, like integer
+  show hold
+    is-equal
+      poly-eval(poly-add-scale(c, q, r), x)
+      add(multiply(c, poly-eval(q, x)), multiply(x, poly-eval(r, x)))
+  fold q
+    cite poly-eval-add
+    cite poly-eval-scale
+
+rule poly-eval-mul
+  seat p, like poly
+  seat q, like poly
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-mul(p, q), x), multiply(poly-eval(p, x), poly-eval(q, x))
+  fold p
+    cite poly-eval-add-scale
+
+# ---- Remainder Theorem & Factor Theorem (for EVERY polynomial `p`) ----
+
+# REMAINDER THEOREM: `p(x) = (x - a) * q(x) + p(a)` where `q = poly-div-lin(p, a)`.
+rule poly-remainder-theorem
+  seat p, like poly
+  seat a, like integer
+  seat x, like integer
+  show hold
+    is-equal
+      poly-eval(p, x)
+      add(multiply(subtract(x, a), poly-eval(poly-div-lin(p, a), x)), poly-eval(p, a))
+  fold p
+
+# FACTOR THEOREM: combined with `poly-remainder-theorem`, if `p(a) = 0`, `(x - a)` divides `p(x)` exactly.
+rule poly-factor-from-remainder
+  seat px, like integer
+  seat pa, like integer
+  seat qx, like integer
+  seat x, like integer
+  seat a, like integer
+  have hrem, is-equal px, add(multiply(subtract(x, a), qx), pa)
+  have hroot, is-equal pa, 0
+  show hold, is-equal px, multiply(subtract(x, a), qx)
+
+# ---- Formal Algebraic Derivative Laws & Leibniz Product Rule (for EVERY polynomial `p, q`) ----
+
+rule poly-eval-shift
+  seat r, like poly
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-shift(r), x), multiply(x, poly-eval(r, x))
+
+# Equivalence of polynomial derivative `poly-deriv` and Horner derivative evaluator `poly-deriv-eval`.
+rule poly-eval-deriv-eq
+  seat p, like poly
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-deriv(p), x), poly-deriv-eval(p, x)
+  fold p
+    cite poly-eval-add-scale
+
+rule poly-deriv-const
+  seat c, like integer
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-deriv(poly-const(c)), x), 0
+
+rule poly-deriv-x
+  seat x, like integer
+  show hold, is-equal poly-eval(poly-deriv(poly-x()), x), 1
+
+rule poly-deriv-eval-scale
+  seat c, like integer
+  seat p, like poly
+  seat x, like integer
+  show hold, is-equal poly-deriv-eval(poly-scale(c, p), x), multiply(c, poly-deriv-eval(p, x))
+  fold p
+    cite poly-eval-scale
+
+rule poly-deriv-eval-add
+  seat p, like poly
+  seat q, like poly
+  seat x, like integer
+  show hold
+    is-equal
+      poly-deriv-eval(poly-add(p, q), x)
+      add(poly-deriv-eval(p, x), poly-deriv-eval(q, x))
+  fold p, q
+    cite poly-eval-add
+
+rule poly-deriv-eval-add-scale
+  seat c, like integer
+  seat q, like poly
+  seat r, like poly
+  seat x, like integer
+  show hold
+    is-equal
+      poly-deriv-eval(poly-add-scale(c, q, r), x)
+      add(multiply(c, poly-deriv-eval(q, x)), add(poly-eval(r, x), multiply(x, poly-deriv-eval(r, x))))
+  fold q
+    cite poly-eval-add
+    cite poly-eval-scale
+    cite poly-deriv-eval-add
+    cite poly-deriv-eval-scale
+
+# LEIBNIZ PRODUCT RULE: `(p * q)'(x) = p'(x) q(x) + p(x) q'(x)` for ALL polynomials `p, q`!
+rule poly-deriv-eval-mul
+  seat p, like poly
+  seat q, like poly
+  seat x, like integer
+  show hold
+    is-equal
+      poly-deriv-eval(poly-mul(p, q), x)
+      add(multiply(poly-deriv-eval(p, x), poly-eval(q, x)), multiply(poly-eval(p, x), poly-deriv-eval(q, x)))
+  fold p
+    cite poly-deriv-eval-add-scale
+    cite poly-eval-mul

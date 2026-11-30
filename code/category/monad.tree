@@ -1,0 +1,465 @@
+# Functor and Monad Laws for Option (`maybe`) and List (`seq`) for `@term/seed`
+# (Mathlib4 `Control.LawfulMonad`, `math-foundations-0026`).
+#
+# Proves ALL Functor and Monad laws for EVERY value (100% constructive, zero axioms):
+#   - `form opt` (`opt-none`, `opt-some(val)`):
+#     - Functor identity (`opt-map-id`) & composition (`opt-map-comp`, dependent kernel proof!)
+#     - Monad left identity (`opt-bind-left-id`), right identity (`opt-bind-right-id`),
+#       and associativity (`opt-bind-assoc`, dependent kernel proof!)
+#   - `form seq` (`seq-nil`, `seq-cons(item, rest)`):
+#     - Monoid laws for `seq-append` (`left-id`, `right-id`, `assoc`)
+#     - Functor identity (`seq-map-id`), append homomorphism (`seq-map-append`),
+#       and composition (`seq-map-comp`, dependent kernel proof!)
+#     - Monad left identity (`seq-bind-left-id`), right identity (`seq-bind-right-id`),
+#       append distributivity (`seq-bind-append`), and associativity (`seq-bind-assoc`, dependent kernel proof!)
+
+load @term/seed/logic/core
+  find equal
+  find equal-refl
+  find equal-symm
+  find equal-cong
+
+load @term/seed/logic/basic
+  find equal-trans
+
+# ---- Option (`maybe`) Functor & Monad ----
+
+form opt
+  case opt-none
+  case opt-some
+    slot val, like integer
+
+form int-fn
+  like task
+    take x, like integer
+    like integer
+
+form opt-kleisli
+  like task
+    take x, like integer
+    like opt
+
+task opt-pure
+  take x, like integer
+  like opt
+  back make opt-some(x)
+
+task opt-id-fn
+  take x, like integer
+  like integer
+  back x
+
+task opt-map
+  take f, like int-fn
+  take m, like opt
+  like opt
+  fork case, read m
+    case opt-none
+      back make opt-none
+    case opt-some
+      link val
+      back make opt-some(f(val))
+
+task opt-bind
+  take m, like opt
+  take k, like opt-kleisli
+  like opt
+  fork case, read m
+    case opt-none
+      back make opt-none
+    case opt-some
+      link val
+      back k(val)
+
+task int-comp
+  take g, like int-fn
+  take f, like int-fn
+  like int-fn
+  back
+    task
+      take x, like integer
+      like integer
+      back g(f(x))
+
+task opt-kleisli-comp
+  take k1, like opt-kleisli
+  take k2, like opt-kleisli
+  like opt-kleisli
+  back
+    task
+      take x, like integer
+      like opt
+      back opt-bind(k1(x), k2)
+
+# Functor laws for `opt`.
+rule opt-map-id
+  seat m, like opt
+  show hold, is-equal opt-map(opt-id-fn, m), m
+  fold m
+
+rule opt-map-comp
+  take f, like int-fn
+  take g, like int-fn
+  take m, like opt
+  like equal
+    like opt
+    head
+      call opt-map
+        read g
+        call opt-map
+          read f
+          read m
+    head
+      call opt-map
+        call int-comp
+          read g
+          read f
+        read m
+  back sift m
+    case opt-none
+      back equal-refl(make opt-none)
+    case opt-some
+      link v
+      back equal-refl(make opt-some(g(f(v))))
+
+# Monad laws for `opt`.
+rule opt-bind-left-id
+  seat x, like integer
+  seat k, like opt-kleisli
+  show hold, is-equal opt-bind(opt-pure(x), k), k(x)
+
+rule opt-bind-right-id
+  seat m, like opt
+  show hold, is-equal opt-bind(m, opt-pure), m
+  fold m
+
+rule opt-bind-assoc
+  take m, like opt
+  take k1, like opt-kleisli
+  take k2, like opt-kleisli
+  like equal
+    like opt
+    head
+      call opt-bind
+        call opt-bind
+          read m
+          read k1
+        read k2
+    head
+      call opt-bind
+        read m
+        call opt-kleisli-comp
+          read k1
+          read k2
+  back sift m
+    case opt-none
+      back equal-refl(make opt-none)
+    case opt-some
+      link v
+      back equal-refl(opt-bind(k1(v), k2))
+
+# ---- List (`seq`) Functor & Monad ----
+
+form seq
+  case seq-nil
+  case seq-cons
+    slot item, like integer
+    slot rest, like seq
+
+form seq-kleisli
+  like task
+    take x, like integer
+    like seq
+
+task seq-empty
+  like seq
+  back make seq-nil
+
+task seq-pure
+  take x, like integer
+  like seq
+  back make seq-cons(x, seq-empty())
+
+task seq-append
+  take xs, like seq
+  take ys, like seq
+  like seq
+  fork case, read xs
+    case seq-nil
+      back ys
+    case seq-cons
+      link item
+      link rest
+      back make seq-cons(item, seq-append(rest, ys))
+
+task seq-map
+  take f, like int-fn
+  take xs, like seq
+  like seq
+  fork case, read xs
+    case seq-nil
+      back make seq-nil
+    case seq-cons
+      link item
+      link rest
+      back make seq-cons(f(item), seq-map(f, rest))
+
+task seq-bind
+  take xs, like seq
+  take k, like seq-kleisli
+  like seq
+  fork case, read xs
+    case seq-nil
+      back make seq-nil
+    case seq-cons
+      link item
+      link rest
+      back seq-append(k(item), seq-bind(rest, k))
+
+task seq-kleisli-comp
+  take k1, like seq-kleisli
+  take k2, like seq-kleisli
+  like seq-kleisli
+  back
+    task
+      take x, like integer
+      like seq
+      back seq-bind(k1(x), k2)
+
+# Monoid laws for `seq-append`.
+rule seq-append-left-id
+  seat xs, like seq
+  show hold, is-equal seq-append(seq-empty(), xs), xs
+
+rule seq-append-right-id
+  seat xs, like seq
+  show hold, is-equal seq-append(xs, seq-empty()), xs
+  fold xs
+
+rule seq-append-assoc
+  seat xs, like seq
+  seat ys, like seq
+  seat zs, like seq
+  show hold, is-equal seq-append(seq-append(xs, ys), zs), seq-append(xs, seq-append(ys, zs))
+  fold xs
+
+# Dependent-kernel versions of `seq-append-right-id`, `seq-append-assoc`, and `seq-bind-append`
+# so `seq-bind-left-id`, `seq-map-comp`, and `seq-bind-assoc` check constructively in the kernel!
+rule seq-append-nil-eq
+  take xs, like seq
+  like equal
+    like seq
+    head
+      call seq-append
+        read xs
+        make seq-nil
+    head
+      read xs
+  back sift xs
+    case seq-nil
+      back equal-refl(make seq-nil)
+    case seq-cons
+      link h
+      link t
+      back
+        call equal-cong
+          task
+            take r, like seq
+            like seq
+            back make seq-cons(h, r)
+          seq-append(t, make seq-nil)
+          read t
+          seq-append-nil-eq(t)
+
+rule seq-append-assoc-eq
+  take xs, like seq
+  take ys, like seq
+  take zs, like seq
+  like equal
+    like seq
+    head
+      call seq-append
+        call seq-append
+          read xs
+          read ys
+        read zs
+    head
+      call seq-append
+        read xs
+        call seq-append
+          read ys
+          read zs
+  back sift xs
+    case seq-nil
+      back equal-refl(seq-append(ys, zs))
+    case seq-cons
+      link h
+      link t
+      back
+        call equal-cong
+          task
+            take r, like seq
+            like seq
+            back make seq-cons(h, r)
+          seq-append(seq-append(t, ys), zs)
+          seq-append(t, seq-append(ys, zs))
+          seq-append-assoc-eq(t, ys, zs)
+
+# Functor laws for `seq`.
+rule seq-map-id
+  seat xs, like seq
+  show hold, is-equal seq-map(opt-id-fn, xs), xs
+  fold xs
+
+rule seq-map-append
+  seat f, like int-fn
+  seat xs, like seq
+  seat ys, like seq
+  show hold, is-equal seq-map(f, seq-append(xs, ys)), seq-append(seq-map(f, xs), seq-map(f, ys))
+  fold xs
+
+rule seq-map-comp
+  take f, like int-fn
+  take g, like int-fn
+  take xs, like seq
+  like equal
+    like seq
+    head
+      call seq-map
+        read g
+        call seq-map
+          read f
+          read xs
+    head
+      call seq-map
+        call int-comp
+          read g
+          read f
+        read xs
+  back sift xs
+    case seq-nil
+      back equal-refl(make seq-nil)
+    case seq-cons
+      link h
+      link t
+      back
+        call equal-cong
+          task
+            take r, like seq
+            like seq
+            back make seq-cons(g(f(h)), r)
+          seq-map(g, seq-map(f, t))
+          seq-map(int-comp(g, f), t)
+          seq-map-comp(f, g, t)
+
+# Monad laws for `seq`.
+rule seq-bind-left-id
+  take x, like integer
+  take k, like seq-kleisli
+  like equal
+    like seq
+    head
+      call seq-bind
+        call seq-pure
+          read x
+        read k
+    head
+      call k
+        read x
+  back seq-append-nil-eq(k(x))
+
+rule seq-bind-right-id
+  seat xs, like seq
+  show hold, is-equal seq-bind(xs, seq-pure), xs
+  fold xs
+
+rule seq-bind-append
+  seat xs, like seq
+  seat ys, like seq
+  seat k, like seq-kleisli
+  show hold, is-equal seq-bind(seq-append(xs, ys), k), seq-append(seq-bind(xs, k), seq-bind(ys, k))
+  fold xs
+    cite seq-append-assoc
+
+rule seq-bind-append-eq
+  take xs, like seq
+  take ys, like seq
+  take k, like seq-kleisli
+  like equal
+    like seq
+    head
+      call seq-bind
+        call seq-append
+          read xs
+          read ys
+        read k
+    head
+      call seq-append
+        call seq-bind
+          read xs
+          read k
+        call seq-bind
+          read ys
+          read k
+  back sift xs
+    case seq-nil
+      back equal-refl(seq-bind(ys, k))
+    case seq-cons
+      link h
+      link t
+      back
+        call equal-trans
+          seq-append(k(h), seq-bind(seq-append(t, ys), k))
+          seq-append(k(h), seq-append(seq-bind(t, k), seq-bind(ys, k)))
+          seq-append(seq-append(k(h), seq-bind(t, k)), seq-bind(ys, k))
+          call equal-cong
+            task
+              take r, like seq
+              like seq
+              back seq-append(k(h), r)
+            seq-bind(seq-append(t, ys), k)
+            seq-append(seq-bind(t, k), seq-bind(ys, k))
+            seq-bind-append-eq(t, ys, k)
+          call equal-symm
+            seq-append(seq-append(k(h), seq-bind(t, k)), seq-bind(ys, k))
+            seq-append(k(h), seq-append(seq-bind(t, k), seq-bind(ys, k)))
+            seq-append-assoc-eq(k(h), seq-bind(t, k), seq-bind(ys, k))
+
+rule seq-bind-assoc
+  take xs, like seq
+  take k1, like seq-kleisli
+  take k2, like seq-kleisli
+  like equal
+    like seq
+    head
+      call seq-bind
+        call seq-bind
+          read xs
+          read k1
+        read k2
+    head
+      call seq-bind
+        read xs
+        call seq-kleisli-comp
+          read k1
+          read k2
+  back sift xs
+    case seq-nil
+      back equal-refl(make seq-nil)
+    case seq-cons
+      link h
+      link t
+      back
+        call equal-trans
+          seq-bind(seq-append(k1(h), seq-bind(t, k1)), k2)
+          seq-append(seq-bind(k1(h), k2), seq-bind(seq-bind(t, k1), k2))
+          seq-append(seq-bind(k1(h), k2), seq-bind(t, seq-kleisli-comp(k1, k2)))
+          seq-bind-append-eq(k1(h), seq-bind(t, k1), k2)
+          call equal-cong
+            task
+              take r, like seq
+              like seq
+              back seq-append(seq-bind(k1(h), k2), r)
+            seq-bind(seq-bind(t, k1), k2)
+            seq-bind(t, seq-kleisli-comp(k1, k2))
+            seq-bind-assoc(t, k1, k2)

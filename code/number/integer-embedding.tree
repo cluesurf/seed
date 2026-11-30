@@ -1,0 +1,78 @@
+# Embedding of the inductive sign-magnitude integers (`form rung` in `number/integer.tree`)
+# into Term's built-in `integer`, preserving zero, Peano naturals, negation, successor,
+# predecessor, and addition (`combine`). Closes `math-foundations-0027`.
+
+load @term/seed/number/peano
+  find natural
+
+load @term/seed/number/embedding
+  find count
+
+load @term/seed/number/integer
+  find rung
+  find negate
+  find from-natural
+  find next
+  find back
+  find climb
+  find drop
+  find combine
+
+task to-integer
+  take z, like rung
+  like integer
+  sift z
+    case negsucc
+      link prior
+      back subtract(0, add(count(prior), 1))
+    case zero-int
+      back 0
+    case possucc
+      link prior
+      back add(count(prior), 1)
+
+rule to-integer-zero
+  show hold, is-equal to-integer(make zero-int), 0
+  calm hold
+
+rule to-integer-from-natural
+  seat n, like natural
+  show hold, is-equal to-integer(from-natural(n)), count(n)
+  fold n
+
+rule to-integer-negate
+  seat z, like rung
+  show hold, is-equal to-integer(negate(z)), subtract(0, to-integer(z))
+  fold z
+
+rule to-integer-next
+  seat z, like rung
+  show hold, is-equal to-integer(next(z)), add(to-integer(z), 1)
+  fold z
+
+rule to-integer-back
+  seat z, like rung
+  show hold, is-equal to-integer(back(z)), subtract(to-integer(z), 1)
+  fold z
+
+rule to-integer-climb
+  seat z, like rung
+  seat p, like natural
+  show hold, is-equal to-integer(climb(z, p)), add(to-integer(z), add(count(p), 1))
+  fold p
+    cite to-integer-next
+
+rule to-integer-drop
+  seat z, like rung
+  seat p, like natural
+  show hold, is-equal to-integer(drop(z, p)), subtract(to-integer(z), add(count(p), 1))
+  fold p
+    cite to-integer-back
+
+rule to-integer-combine
+  seat z, like rung
+  seat w, like rung
+  show hold, is-equal to-integer(combine(z, w)), add(to-integer(z), to-integer(w))
+  fold w
+    cite to-integer-climb
+    cite to-integer-drop

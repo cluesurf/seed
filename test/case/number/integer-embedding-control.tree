@@ -1,0 +1,45 @@
+# NEGATIVE CONTROL for code/number/integer-embedding.tree:
+# perturbed embedding identities on `rung`. Each must be refused.
+# Expected: 4 refusals.
+
+load @term/seed/number/peano
+  find natural
+
+load @term/seed/number/embedding
+  find count
+
+load @term/seed/number/integer
+  find rung
+  find negate
+  find next
+  find drop
+  find combine
+
+load @term/seed/number/integer-embedding
+  find to-integer
+
+# Perturbed negation: negate(z) does not leave to-integer(z) unchanged
+rule control-to-integer-negate-id
+  seat z, like rung
+  show hold, is-equal to-integer(negate(z)), to-integer(z)
+  fold z
+
+# Perturbed successor: next(z) adds 1, not 2
+rule control-to-integer-next-plus-two
+  seat z, like rung
+  show hold, is-equal to-integer(next(z)), add(to-integer(z), 2)
+  fold z
+
+# Perturbed drop: drop subtracts (count(p) + 1), not adds it
+rule control-to-integer-drop-adds
+  seat z, like rung
+  seat p, like natural
+  show hold, is-equal to-integer(drop(z, p)), add(to-integer(z), add(count(p), 1))
+  fold p
+
+# Perturbed combine: combine adds, not subtracts
+rule control-to-integer-combine-subtracts
+  seat z, like rung
+  seat w, like rung
+  show hold, is-equal to-integer(combine(z, w)), subtract(to-integer(z), to-integer(w))
+  fold w

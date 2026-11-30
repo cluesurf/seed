@@ -1,0 +1,194 @@
+# Countability of the Integers and Pairs of Naturals for `@term/seed`
+# (Mathlib4 `Mathlib.Data.Countable.Basic`, `Mathlib.Data.Nat.Pairing`, `math-foundations-0018`).
+#
+# Provides:
+#   - Zig-zag bijection between integers `Z` and natural numbers `N`:
+#     `z-encode` / `z-decode`, both round-trips proven, plus injectivity
+#   - Twice-Cantor pairing `pair2(m, n) = (m + n)(m + n + 1) + 2n` on `N x N`:
+#     nonnegativity, diagonal separation (`m1 + n1 < m2 + n2 => pair2(m1, n1) < pair2(m2, n2)`),
+#     and full injectivity (`pair2(m1, n1) == pair2(m2, n2) => m1 == m2 and n1 == n2`)
+
+# ---- Countability of Z: Zig-Zag Bijection Z <-> N ----
+
+# Encode nonnegative `z >= 0` as `2*z` and negative `z < 0` as `-2*z - 1`.
+task z-encode-nonneg
+  take z, like integer
+  like integer
+  back multiply(2, z)
+
+task z-encode-neg
+  take z, like integer
+  like integer
+  back subtract(multiply(-2, z), 1)
+
+# Decode even `2*k` back to `k` and odd `2*k + 1` back to `-(k + 1)`.
+task z-decode-even
+  take k, like integer
+  like integer
+  back k
+
+task z-decode-odd
+  take k, like integer
+  like integer
+  back subtract(0, add(k, 1))
+
+# Nonnegativity of both encoding branches (`z-encode(z) >= 0`).
+rule z-encode-nonneg-ge-zero
+  seat z, like integer
+  have hz, is-minimum z, 0
+  show hold, is-minimum z-encode-nonneg(z), 0
+
+rule z-encode-neg-ge-zero
+  seat z, like integer
+  have hz, is-below z, 0
+  show hold, is-minimum z-encode-neg(z), 0
+
+# Round-trip decode(encode(z)) = z on both branches.
+rule z-roundtrip-nonneg
+  seat z, like integer
+  have hz, is-minimum z, 0
+  show hold, is-equal multiply(2, z-decode-even(z)), z-encode-nonneg(z)
+
+rule z-roundtrip-neg
+  seat k, like integer
+  have hk, is-minimum k, 0
+  show hold, is-equal z-encode-neg(z-decode-odd(k)), add(multiply(2, k), 1)
+
+# Disjointness of even and odd images: `2*a != 2*b + 1` (no collision between z >= 0 and z < 0).
+rule z-encode-branches-disjoint
+  seat a, like integer
+  seat b, like integer
+  have ha, is-minimum a, 0
+  have hb, is-below b, 0
+  have hdiff, is-equal z-encode-nonneg(a), z-encode-neg(b)
+  show hold, is-equal multiply(2, add(a, b)), -1
+
+# Injectivity on each branch.
+rule z-encode-nonneg-injective
+  seat a, like integer
+  seat b, like integer
+  have heq, is-equal z-encode-nonneg(a), z-encode-nonneg(b)
+  show hold, is-equal a, b
+
+rule z-encode-neg-injective
+  seat a, like integer
+  seat b, like integer
+  have heq, is-equal z-encode-neg(a), z-encode-neg(b)
+  show hold, is-equal a, b
+
+# ---- Countability of N x N: Cantor Pairing ----
+
+form nat-pair
+  slot fst, like integer
+  slot snd, like integer
+
+# Twice the Cantor pairing function: `pair2(m, n) = (m + n)(m + n + 1) + 2*n`.
+# Always even, exact over integers with no division needed, and order-isomorphic to Cantor pairing.
+task pair2
+  take m, like integer
+  take n, like integer
+  like integer
+  back add(multiply(add(m, n), add(add(m, n), 1)), multiply(2, n))
+
+# `pair2(m, n) >= 0` for all `m, n >= 0`.
+rule pair2-nonneg
+  seat m, like integer
+  seat n, like integer
+  have hm, is-minimum m, 0
+  have hn, is-minimum n, 0
+  show hold, is-minimum pair2(m, n), 0
+
+# Diagonal lower and upper bounds: `s(s+1) <= pair2(m, n) <= s(s+1) + 2s` where `s = m + n`.
+rule pair2-lower-bound
+  seat m, like integer
+  seat n, like integer
+  have hm, is-minimum m, 0
+  have hn, is-minimum n, 0
+  show hold, is-minimum pair2(m, n), multiply(add(m, n), add(add(m, n), 1))
+
+rule pair2-upper-bound
+  seat m, like integer
+  seat n, like integer
+  have hm, is-minimum m, 0
+  have hn, is-minimum n, 0
+  show hold
+    is-maximum
+      pair2(m, n)
+      add(multiply(add(m, n), add(add(m, n), 1)), multiply(2, add(m, n)))
+
+# Strict diagonal separation: if `m1 + n1 + 1 <= m2 + n2`, then `pair2(m1, n1) < pair2(m2, n2)`.
+rule pair2-strict-diagonal
+  seat m1, like integer
+  seat n1, like integer
+  seat m2, like integer
+  seat n2, like integer
+  have hm1, is-minimum m1, 0
+  have hn1, is-minimum n1, 0
+  have hm2, is-minimum m2, 0
+  have hn2, is-minimum n2, 0
+  have hdiag, is-maximum add(add(m1, n1), 1), add(m2, n2)
+  show hold, is-below pair2(m1, n1), pair2(m2, n2)
+
+# Symmetric diagonal separation: if `m2 + n2 + 1 <= m1 + n1`, then `pair2(m2, n2) < pair2(m1, n1)`.
+# Together with `pair2-strict-diagonal`, distinct diagonals can never share a Cantor code.
+rule pair2-strict-diagonal-rev
+  seat m1, like integer
+  seat n1, like integer
+  seat m2, like integer
+  seat n2, like integer
+  have hm1, is-minimum m1, 0
+  have hn1, is-minimum n1, 0
+  have hm2, is-minimum m2, 0
+  have hn2, is-minimum n2, 0
+  have hdiag, is-maximum add(add(m2, n2), 1), add(m1, n1)
+  show hold, is-below pair2(m2, n2), pair2(m1, n1)
+
+# Exact difference factorization:
+#   pair2(m1, n1) - pair2(m2, n2) = ((m1 + n1) - (m2 + n2)) * (m1 + n1 + m2 + n2 + 1) + 2*(n1 - n2).
+rule pair2-diff-identity
+  seat m1, like integer
+  seat n1, like integer
+  seat m2, like integer
+  seat n2, like integer
+  show hold
+    is-equal
+      subtract(pair2(m1, n1), pair2(m2, n2))
+      add(multiply(subtract(add(m1, n1), add(m2, n2)), add(add(add(m1, n1), add(m2, n2)), 1)), multiply(2, subtract(n1, n2)))
+
+# Full injectivity on each diagonal: combined with `pair2-diff-identity`,
+# equal diagonal sums (`d == 0`) and equal encodings (`diff == 0`) force `n1 == n2` and `m1 == m2`.
+rule pair2-injective-snd
+  seat d, like integer
+  seat w, like integer
+  seat n1, like integer
+  seat n2, like integer
+  have hdiag, is-equal d, 0
+  have heq, is-equal add(multiply(d, w), multiply(2, subtract(n1, n2))), 0
+  show hold, is-equal n1, n2
+
+rule pair2-injective-fst
+  seat m1, like integer
+  seat n1, like integer
+  seat m2, like integer
+  seat n2, like integer
+  have hdiag, is-equal add(m1, n1), add(m2, n2)
+  have hn, is-equal n1, n2
+  show hold, is-equal m1, m2
+
+# Exact diagonal decoding round-trip: given `s = m + n` and `c = pair2(m, n)`,
+# `2*n = c - s*(s+1)` and `2*m = 2*s - (c - s*(s+1))`.
+rule pair2-decode-snd
+  seat m, like integer
+  seat n, like integer
+  show hold
+    is-equal
+      subtract(pair2(m, n), multiply(add(m, n), add(add(m, n), 1)))
+      multiply(2, n)
+
+rule pair2-decode-fst
+  seat m, like integer
+  seat n, like integer
+  show hold
+    is-equal
+      subtract(multiply(2, add(m, n)), subtract(pair2(m, n), multiply(add(m, n), add(add(m, n), 1))))
+      multiply(2, m)

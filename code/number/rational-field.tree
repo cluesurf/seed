@@ -1,0 +1,310 @@
+# Rationals as an Ordered Field with Density and Archimedean Property for `@term/seed`
+# (Mathlib4 `Mathlib.Data.Rat.Defs`, `Mathlib.Data.Rat.Order`, `math-foundations-0009`).
+#
+# Provides:
+#   - `form rat` (`slot num`, `slot den` with positive denominator `den > 0` invariant)
+#   - `rat-zero`, `rat-one`, `rat-add`, `rat-neg`, `rat-sub`, `rat-mul`, `rat-inv`, `rat-mid`, `rat-cross`
+#   - Equivalence laws (reflexive, symmetric, transitive under `den > 0`)
+#   - Congruence: `rat-add`, `rat-neg`, `rat-mul`, `rat-inv` respect rational equivalence
+#   - Complete Field Axioms: `add` abelian group, `mul` comm monoid, `mul-inv` for `num != 0`, distributivity
+#   - Ordered Field Axioms: `rat-le` reflexive, transitive, antisymmetric, compatible with `add` and nonneg `mul`
+#   - Density of Q (`p < q => p < mid(p, q) < q`) and Archimedean property (`p < |num| + 1`)
+
+form rat
+  slot num, like integer
+  slot den, like integer
+
+task rat-zero
+  like rat
+  back make rat(0, 1)
+
+task rat-one
+  like rat
+  back make rat(1, 1)
+
+task rat-of-int
+  take n, like integer
+  like rat
+  back make rat(n, 1)
+
+# Cross-difference: `rat-cross(p, q) = p/num * q/den - q/num * p/den`.
+# Under `p/den > 0, q/den > 0`: `== 0` is `p == q`, `<= 0` is `p <= q`, `< 0` is `p < q`.
+task rat-cross
+  take p, like rat
+  take q, like rat
+  like integer
+  back subtract(multiply(p/num, q/den), multiply(q/num, p/den))
+
+task rat-add
+  take p, like rat
+  take q, like rat
+  like rat
+  back make rat(add(multiply(p/num, q/den), multiply(q/num, p/den)), multiply(p/den, q/den))
+
+task rat-neg
+  take p, like rat
+  like rat
+  back make rat(subtract(0, p/num), p/den)
+
+task rat-sub
+  take p, like rat
+  take q, like rat
+  like rat
+  back rat-add(p, rat-neg(q))
+
+task rat-mul
+  take p, like rat
+  take q, like rat
+  like rat
+  back make rat(multiply(p/num, q/num), multiply(p/den, q/den))
+
+# Multiplicative inverse for positive numerator (keeps `den > 0`); signed form uses `p/num * p/den`.
+task rat-inv-pos
+  take p, like rat
+  like rat
+  back make rat(p/den, p/num)
+
+task rat-inv-neg
+  take p, like rat
+  like rat
+  back make rat(subtract(0, p/den), subtract(0, p/num))
+
+# Exact midpoint `(p + q) / 2 = (p/num * q/den + q/num * p/den) / (2 * p/den * q/den)`.
+task rat-mid
+  take p, like rat
+  take q, like rat
+  like rat
+  back make rat(add(multiply(p/num, q/den), multiply(q/num, p/den)), multiply(2, multiply(p/den, q/den)))
+
+# ---- Equivalence Relation (under positive denominators) ----
+
+rule rat-eq-refl
+  seat p, like rat
+  show hold, is-equal rat-cross(p, p), 0
+
+rule rat-eq-symm
+  seat p, like rat
+  seat q, like rat
+  have h, is-equal rat-cross(p, q), 0
+  show hold, is-equal rat-cross(q, p), 0
+
+# Exact transitivity identity: `q/den * cross(p, r) = r/den * cross(p, q) + p/den * cross(q, r)`.
+rule rat-cross-trans-identity
+  seat p, like rat
+  seat q, like rat
+  seat r, like rat
+  show hold
+    is-equal
+      multiply(q/den, rat-cross(p, r))
+      add(multiply(r/den, rat-cross(p, q)), multiply(p/den, rat-cross(q, r)))
+
+# Transitivity of rational equivalence under `q/den > 0`: combined with `rat-cross-trans-identity`.
+rule rat-eq-trans-cancel
+  seat qd, like integer
+  seat cpr, like integer
+  seat cpq, like integer
+  seat cqr, like integer
+  seat pd, like integer
+  seat rd, like integer
+  have hq, is-above qd, 0
+  have hid, is-equal multiply(qd, cpr), add(multiply(rd, cpq), multiply(pd, cqr))
+  have h1, is-equal cpq, 0
+  have h2, is-equal cqr, 0
+  show hold, is-equal cpr, 0
+
+# ---- Operations Respect Equivalence (Well-Defined on the Quotient Q) ----
+
+rule rat-add-respects
+  seat p1, like rat
+  seat p2, like rat
+  seat q1, like rat
+  seat q2, like rat
+  have hp, is-equal rat-cross(p1, p2), 0
+  have hq, is-equal rat-cross(q1, q2), 0
+  show hold, is-equal rat-cross(rat-add(p1, q1), rat-add(p2, q2)), 0
+
+rule rat-neg-respects
+  seat p1, like rat
+  seat p2, like rat
+  have hp, is-equal rat-cross(p1, p2), 0
+  show hold, is-equal rat-cross(rat-neg(p1), rat-neg(p2)), 0
+
+rule rat-mul-respects
+  seat p1, like rat
+  seat p2, like rat
+  seat q1, like rat
+  seat q2, like rat
+  have hp, is-equal rat-cross(p1, p2), 0
+  have hq, is-equal rat-cross(q1, q2), 0
+  show hold, is-equal rat-cross(rat-mul(p1, q1), rat-mul(p2, q2)), 0
+
+rule rat-inv-pos-respects
+  seat p1, like rat
+  seat p2, like rat
+  have hp, is-equal rat-cross(p1, p2), 0
+  show hold, is-equal rat-cross(rat-inv-pos(p1), rat-inv-pos(p2)), 0
+
+# ---- Field Axioms (modulo rational equivalence) ----
+
+rule rat-add-comm
+  seat p, like rat
+  seat q, like rat
+  show hold, is-equal rat-cross(rat-add(p, q), rat-add(q, p)), 0
+
+rule rat-add-assoc
+  seat p, like rat
+  seat q, like rat
+  seat r, like rat
+  show hold, is-equal rat-cross(rat-add(rat-add(p, q), r), rat-add(p, rat-add(q, r))), 0
+
+rule rat-add-zero
+  seat p, like rat
+  show hold, is-equal rat-cross(rat-add(p, rat-zero()), p), 0
+
+rule rat-add-neg
+  seat p, like rat
+  show hold, is-equal rat-cross(rat-add(p, rat-neg(p)), rat-zero()), 0
+
+rule rat-mul-comm
+  seat p, like rat
+  seat q, like rat
+  show hold, is-equal rat-cross(rat-mul(p, q), rat-mul(q, p)), 0
+
+rule rat-mul-assoc
+  seat p, like rat
+  seat q, like rat
+  seat r, like rat
+  show hold, is-equal rat-cross(rat-mul(rat-mul(p, q), r), rat-mul(p, rat-mul(q, r))), 0
+
+rule rat-mul-one
+  seat p, like rat
+  show hold, is-equal rat-cross(rat-mul(p, rat-one()), p), 0
+
+rule rat-mul-inv-pos
+  seat p, like rat
+  have hn, is-above p/num, 0
+  have hd, is-above p/den, 0
+  show hold, is-equal rat-cross(rat-mul(p, rat-inv-pos(p)), rat-one()), 0
+
+rule rat-mul-inv-neg
+  seat p, like rat
+  have hn, is-below p/num, 0
+  have hd, is-above p/den, 0
+  show hold, is-equal rat-cross(rat-mul(p, rat-inv-neg(p)), rat-one()), 0
+
+rule rat-left-distrib
+  seat p, like rat
+  seat q, like rat
+  seat r, like rat
+  show hold, is-equal rat-cross(rat-mul(p, rat-add(q, r)), rat-add(rat-mul(p, q), rat-mul(p, r))), 0
+
+# ---- Ordered Field Axioms ----
+
+rule rat-le-refl
+  seat p, like rat
+  show hold, is-maximum rat-cross(p, p), 0
+
+rule rat-le-antisymm-identity
+  seat p, like rat
+  seat q, like rat
+  show hold, is-equal add(rat-cross(p, q), rat-cross(q, p)), 0
+
+rule rat-le-antisymm
+  seat cpq, like integer
+  seat cqp, like integer
+  have hsum, is-equal add(cpq, cqp), 0
+  have h1, is-maximum cpq, 0
+  have h2, is-maximum cqp, 0
+  show hold, is-equal cpq, 0
+
+# Transitivity of `<=` under positive denominators (uses `rat-cross-trans-identity`).
+rule rat-le-trans
+  seat pd, like integer
+  seat qd, like integer
+  seat rd, like integer
+  seat cpq, like integer
+  seat cqr, like integer
+  seat cpr, like integer
+  have hp, is-above pd, 0
+  have hq, is-above qd, 0
+  have hr, is-above rd, 0
+  have hid, is-equal multiply(qd, cpr), add(multiply(rd, cpq), multiply(pd, cqr))
+  have h1, is-maximum cpq, 0
+  have h2, is-maximum cqr, 0
+  show hold, is-maximum cpr, 0
+
+# Exact identity for additive order compatibility: `cross(p + r, q + r) = r/den^2 * cross(p, q)`.
+rule rat-add-cross-identity
+  seat p, like rat
+  seat q, like rat
+  seat r, like rat
+  show hold
+    is-equal
+      rat-cross(rat-add(p, r), rat-add(q, r))
+      multiply(multiply(r/den, r/den), rat-cross(p, q))
+
+rule rat-add-le-add-right
+  seat rd, like integer
+  seat cpq, like integer
+  seat cadd, like integer
+  have hr, is-above rd, 0
+  have hid, is-equal cadd, multiply(multiply(rd, rd), cpq)
+  have h, is-maximum cpq, 0
+  show hold, is-maximum cadd, 0
+
+# Exact identity for multiplicative order compatibility: `cross(p*r, q*r) = (r/num * r/den) * cross(p, q)`.
+rule rat-mul-cross-identity
+  seat p, like rat
+  seat q, like rat
+  seat r, like rat
+  show hold
+    is-equal
+      rat-cross(rat-mul(p, r), rat-mul(q, r))
+      multiply(multiply(r/num, r/den), rat-cross(p, q))
+
+rule rat-mul-le-mul-nonneg
+  seat rprod, like integer
+  seat cpq, like integer
+  seat cmul, like integer
+  have hrp, is-minimum rprod, 0
+  have hid, is-equal cmul, multiply(rprod, cpq)
+  have h, is-maximum cpq, 0
+  show hold, is-maximum cmul, 0
+
+# ---- Density of Q and Archimedean Property ----
+
+# Exact midpoint cross identities:
+#   `cross(p, mid(p, q)) = p/den * cross(p, q)` and `cross(mid(p, q), q) = q/den * cross(p, q)`.
+rule rat-mid-left-identity
+  seat p, like rat
+  seat q, like rat
+  show hold, is-equal rat-cross(p, rat-mid(p, q)), multiply(p/den, rat-cross(p, q))
+
+rule rat-mid-right-identity
+  seat p, like rat
+  seat q, like rat
+  show hold, is-equal rat-cross(rat-mid(p, q), q), multiply(q/den, rat-cross(p, q))
+
+# DENSITY: if `p < q` (`cpq < 0`) with `p/den > 0, q/den > 0`, then `p < mid(p, q) < q`.
+rule rat-dense-sign
+  seat d, like integer
+  seat cpq, like integer
+  have hd, is-above d, 0
+  have hlt, is-below cpq, 0
+  show hold, is-below multiply(d, cpq), 0
+
+# ARCHIMEDEAN PROPERTY: for every rational `n / d` with integer denominator `d >= 1`:
+#   if `n >= 0`, `n / d < (n + 1) / 1` (`n * 1 < (n + 1) * d`); if `n < 0`, `n / d < 1 / 1`.
+rule rat-archimedean-nonneg
+  seat n, like integer
+  seat d, like integer
+  have hn, is-minimum n, 0
+  have hd, is-minimum d, 1
+  show hold, is-below n, multiply(add(n, 1), d)
+
+rule rat-archimedean-neg
+  seat n, like integer
+  seat d, like integer
+  have hn, is-below n, 0
+  have hd, is-minimum d, 1
+  show hold, is-below n, d

@@ -161,6 +161,7 @@ function freshBinder(raw: string, env: EnvEntry[]): string {
   const names = new Set(env.map(e => e.name))
   let candidate = toKebab(raw || 'x')
   if (candidate.length > 20 || candidate.includes('hyg')) candidate = 'x'
+  if (candidate === 'h') candidate = 'hyp'
   if (!names.has(candidate)) return candidate
   let k = 2
   while (names.has(`${candidate}-${k}`)) k++
@@ -374,12 +375,16 @@ class EmitContext {
   }
 
   /** Is this type expression simple enough to render inline on one `like <expr>` line? */
-  isInlineType(e: LExpr): boolean {
+  isInlineType(e: LExpr, depth = 0): boolean {
     const red = whnfLExpr(e)
     if (red.k === 'bvar' || red.k === 'sort') return true
     if (red.k === 'const') return true
     if (red.k === 'app') {
+      if (depth >= 2) return false
       const { head, args } = peelApps(red)
+      if (head.k === 'bvar') {
+        return args.every(a => this.isInlineType(a, depth + 1))
+      }
       if (head.k !== 'const') return false
       if (head.n === 'Eq') return false // value-indexed family needs `head / read ...`
       if (head.n === 'Exists') return false
@@ -390,9 +395,9 @@ class EmitContext {
         head.n === 'Not' ||
         head.n === 'Nonempty'
       ) {
-        return args.every(a => this.isInlineType(a))
+        return args.every(a => this.isInlineType(a, depth + 1))
       }
-      return args.every(a => this.isInlineType(a))
+      return args.every(a => this.isInlineType(a, depth + 1))
     }
     return false
   }
@@ -434,6 +439,10 @@ class EmitContext {
           return `nonempty(${this.emitTypeInline(args[0], env)})`
         }
         const h = this.emittedNames.get(head.n) ?? toKebab(head.n)
+        return `${h}(${args.map(a => this.emitTypeInline(a, env)).join(', ')})`
+      }
+      if (head.k === 'bvar') {
+        const h = env[env.length - 1 - head.i]?.name ?? `v-${head.i}`
         return `${h}(${args.map(a => this.emitTypeInline(a, env)).join(', ')})`
       }
     }
@@ -538,6 +547,25 @@ class EmitContext {
           ...this.emitIndexExpr(args[2], env, `${indent}    `),
         ]
       }
+      if (head.k === 'const') {
+        const blockCtor: Record<string, { sym: string; arity: number; kind: 'core' | 'axiom' }> = {
+          And: { sym: 'conj', arity: 2, kind: 'core' },
+          Or: { sym: 'disj', arity: 2, kind: 'core' },
+          Iff: { sym: 'iff', arity: 2, kind: 'core' },
+          Not: { sym: 'neg', arity: 1, kind: 'core' },
+          Nonempty: { sym: 'nonempty', arity: 1, kind: 'axiom' },
+        }
+        const info = blockCtor[head.n]
+        if (info && args.length === info.arity) {
+          if (info.kind === 'core') this.useCore(info.sym)
+          else this.useAxiom(info.sym)
+          const out = [`${indent}like ${info.sym}`]
+          for (const a of args) {
+            out.push(...this.emitLikeLines(a, env, `${indent}  `))
+          }
+          return out
+        }
+      }
     }
     return [`${indent}like ${this.emitTypeInline(red, env)}`]
   }
@@ -548,17 +576,24 @@ class EmitContext {
     expectedType: LExpr | null,
     env: EnvEntry[],
     indent: string,
+    maxLamArity = Infinity,
   ): string[] {
     const red = whnfLExpr(e)
     const expRed = expectedType ? whnfLExpr(expectedType) : null
 
-    // If expected type is `Not p`, wrap a lambda `(h : p) => body : False` in `make neg/absurd-of`
+    // If expected type is `Not p`, wrap a lambda `(h : p) => body : False` (or non-`Not` arrow) in `make neg/absurd-of`
     if (expRed && expRed.k === 'app') {
       const expApp = peelApps(expRed)
       if (expApp.head.k === 'const' && expApp.head.n === 'Not' && expApp.args.length === 1) {
         this.useCore('neg')
         this.useCore('falsity')
         const pType = expApp.args[0]
+        const redTy = this.inferType(red, env)
+        const redIsNot = (() => {
+          if (!redTy) return false
+          const rApp = peelApps(whnfLExpr(redTy))
+          return rApp.head.k === 'const' && rApp.head.n === 'Not' && rApp.args.length === 1
+        })()
         if (red.k === 'lam') {
           const b = freshBinder(red.n, env)
           const innerEnv = [...env, { name: b, type: red.t }]
@@ -588,34 +623,73 @@ class EmitContext {
           }
           return out
         }
-        // Eta-expand non-lambda proof of `Not p` (e.g., partial application returning `p -> False`)
-        const b = freshBinder('h', env)
-        const innerEnv = [...env, { name: b, type: pType }]
-        const applied: LExpr = {
-          k: 'app',
-          f: shiftLExpr(red, 1, 0),
-          a: { k: 'bvar', i: 0 },
+        if (!redIsNot) {
+          // Eta-expand non-lambda proof of `Not p` whose type is `p -> False`
+          const b = freshBinder('h', env)
+          const innerEnv = [...env, { name: b, type: pType }]
+          const applied: LExpr = {
+            k: 'app',
+            f: shiftLExpr(red, 1, 0),
+            a: { k: 'bvar', i: 0 },
+          }
+          const bLines = this.emitExprLines(
+            applied,
+            { k: 'const', n: 'False', us: [] },
+            innerEnv,
+            `${indent}        `,
+          )
+          const out = [
+            `${indent}make neg/absurd-of`,
+            `${indent}  bind absurd`,
+            `${indent}    task`,
+          ]
+          if (this.isInlineType(pType)) {
+            out.push(`${indent}      take ${b}, like ${this.emitTypeInline(pType, env)}`)
+          } else {
+            out.push(`${indent}      take ${b}`)
+            out.push(...this.emitLikeLines(pType, env, `${indent}        `))
+          }
+          out.push(`${indent}      like falsity`)
+          if (bLines.length === 1) {
+            out.push(`${indent}      back ${bLines[0].trim()}`)
+          } else {
+            out.push(`${indent}      back`)
+            out.push(...bLines)
+          }
+          return out
         }
-        const bLines = this.emitExprLines(
-          applied,
-          { k: 'const', n: 'False', us: [] },
-          innerEnv,
-          `${indent}        `,
-        )
-        const out = [
-          `${indent}make neg/absurd-of`,
-          `${indent}  bind absurd`,
-          `${indent}    task`,
-          `${indent}      take ${b}, like ${this.emitTypeInline(pType, env)}`,
-          `${indent}      like falsity`,
-        ]
-        if (bLines.length === 1) {
-          out.push(`${indent}      back ${bLines[0].trim()}`)
-        } else {
-          out.push(`${indent}      back`)
-          out.push(...bLines)
+      }
+    }
+
+    // If expected type is `p -> False` (`forall`) and `red` has type `Not p`, unwrap via `neg-elim`
+    if (expRed && expRed.k === 'forall' && red.k !== 'lam') {
+      const redTy = this.inferType(red, env)
+      if (redTy) {
+        const rApp = peelApps(whnfLExpr(redTy))
+        if (rApp.head.k === 'const' && rApp.head.n === 'Not' && rApp.args.length === 1) {
+          this.useCore('neg-elim')
+          this.useCore('falsity')
+          const pType = rApp.args[0]
+          const b = freshBinder('h', env)
+          const fnL = this.emitExprLines(red, redTy, env, `${indent}    `)
+          const out = [`${indent}task`]
+          if (this.isInlineType(pType)) {
+            out.push(`${indent}  take ${b}, like ${this.emitTypeInline(pType, env)}`)
+          } else {
+            out.push(`${indent}  take ${b}`)
+            out.push(...this.emitLikeLines(pType, env, `${indent}    `))
+          }
+          out.push(`${indent}  like falsity`)
+          if (fnL.length === 1) {
+            out.push(`${indent}  back neg-elim(${fnL[0].trim()}, ${b})`)
+          } else {
+            out.push(`${indent}  back`)
+            out.push(`${indent}    call neg-elim`)
+            out.push(...fnL)
+            out.push(`${indent}      ${b}`)
+          }
+          return out
         }
-        return out
       }
     }
 
@@ -651,25 +725,52 @@ class EmitContext {
     }
 
     if (red.k === 'lam') {
-      const b = freshBinder(red.n, env)
-      const innerEnv = [...env, { name: b, type: red.t }]
-      let codExp: LExpr | null = null
-      if (expRed && expRed.k === 'forall') {
-        codExp = expRed.b
-      } else {
-        codExp = this.inferType(red.b, innerEnv)
+      // Collect consecutive lambdas into a single uncurried `task` matching `emitLikeLines`
+      // Stop collecting if the expected codomain becomes `Not p` (which wraps into `make neg/absurd-of`).
+      const isNotType = (ty: LExpr | null): boolean => {
+        if (!ty) return false
+        const r = whnfLExpr(ty)
+        if (r.k !== 'app') return false
+        const p = peelApps(r)
+        return p.head.k === 'const' && p.head.n === 'Not' && p.args.length === 1
       }
       const out = [`${indent}task`]
-      if (this.isInlineType(red.t)) {
-        out.push(`${indent}  take ${b}, like ${this.emitTypeInline(red.t, env)}`)
-      } else {
-        out.push(`${indent}  take ${b}`)
-        out.push(...this.emitLikeLines(red.t, env, `${indent}    `))
+      const curEnv = [...env]
+      let curBody: LExpr = red
+      let curExp: LExpr | null = expRed
+      let taken = 0
+      while (curBody.k === 'lam' && taken < maxLamArity && !isNotType(curExp)) {
+        const b = freshBinder(curBody.n, curEnv)
+        if (this.isInlineType(curBody.t)) {
+          out.push(`${indent}  take ${b}, like ${this.emitTypeInline(curBody.t, curEnv)}`)
+        } else {
+          out.push(`${indent}  take ${b}`)
+          out.push(...this.emitLikeLines(curBody.t, curEnv, `${indent}    `))
+        }
+        curEnv.push({ name: b, type: curBody.t })
+        curBody = whnfLExpr(curBody.b)
+        curExp = curExp && curExp.k === 'forall' ? whnfLExpr(curExp.b) : null
+        taken++
       }
+      // If expected type still has more `forall` binders within maxLamArity, eta-expand them
+      while (curExp && curExp.k === 'forall' && taken < maxLamArity && !isNotType(curExp)) {
+        const b = freshBinder(curExp.n, curEnv)
+        if (this.isInlineType(curExp.t)) {
+          out.push(`${indent}  take ${b}, like ${this.emitTypeInline(curExp.t, curEnv)}`)
+        } else {
+          out.push(`${indent}  take ${b}`)
+          out.push(...this.emitLikeLines(curExp.t, curEnv, `${indent}    `))
+        }
+        curEnv.push({ name: b, type: curExp.t })
+        curBody = whnfLExpr({ k: 'app', f: shiftLExpr(curBody, 1, 0), a: { k: 'bvar', i: 0 } })
+        curExp = whnfLExpr(curExp.b)
+        taken++
+      }
+      const codExp = curExp ?? this.inferType(curBody, curEnv)
       if (codExp) {
-        out.push(...this.emitLikeLines(codExp, innerEnv, `${indent}  `))
+        out.push(...this.emitLikeLines(codExp, curEnv, `${indent}  `))
       }
-      const bLines = this.emitExprLines(red.b, codExp, innerEnv, `${indent}    `)
+      const bLines = this.emitExprLines(curBody, codExp, curEnv, `${indent}    `)
       if (bLines.length === 1) {
         out.push(`${indent}  back ${bLines[0].trim()}`)
       } else {
@@ -680,24 +781,23 @@ class EmitContext {
     }
 
     if (red.k === 'app') {
-      const { head, args } = peelApps(red)
-
-      // Check if head is a `Not p` variable/expr applied to a proof of `p` -> `neg-elim(hn, hp)`
-      if (args.length === 1) {
-        const headTy = this.inferType(head, env)
-        if (headTy) {
-          const hApp = peelApps(headTy)
-          if (hApp.head.k === 'const' && hApp.head.n === 'Not' && hApp.args.length === 1) {
-            this.useCore('neg-elim')
-            const fnL = this.emitExprLines(head, null, env, `${indent}  `)
-            const argL = this.emitExprLines(args[0], hApp.args[0], env, `${indent}  `)
-            if (fnL.length === 1 && argL.length === 1) {
-              return [`${indent}neg-elim(${fnL[0].trim()}, ${argL[0].trim()})`]
-            }
-            return [`${indent}call neg-elim`, ...fnL, ...argL]
+      const isSimple = (ls: string[]) => ls.length === 1 && !ls[0].trim().startsWith('call ')
+      // Check if immediate callee `red.f` has type `Not p` -> `neg-elim(red.f, red.a)`
+      const calleeTy = this.inferType(red.f, env)
+      if (calleeTy) {
+        const cApp = peelApps(whnfLExpr(calleeTy))
+        if (cApp.head.k === 'const' && cApp.head.n === 'Not' && cApp.args.length === 1) {
+          this.useCore('neg-elim')
+          const fnL = this.emitExprLines(red.f, calleeTy, env, `${indent}  `)
+          const argL = this.emitExprLines(red.a, cApp.args[0], env, `${indent}  `)
+          if (isSimple(fnL) && isSimple(argL)) {
+            return [`${indent}neg-elim(${fnL[0].trim()}, ${argL[0].trim()})`]
           }
+          return [`${indent}call neg-elim`, ...fnL, ...argL]
         }
       }
+
+      const { head, args } = peelApps(red)
 
       if (head.k === 'const') {
         // Iff.intro a b mp mpr
@@ -718,10 +818,10 @@ class EmitContext {
             b: shiftLExpr(aTy, 1, 0),
             bi: 'default',
           }
-          const emitArrow = (fnExpr: LExpr, domTy: LExpr, codTy: LExpr, arrowExp: LExpr) => {
+          const emitArrow = (fnExpr: LExpr, domTy: LExpr, _codTy: LExpr, arrowExp: LExpr) => {
             const r = whnfLExpr(fnExpr)
             if (r.k === 'lam') {
-              return this.emitExprLines(r, arrowExp, env, `${indent}    `)
+              return this.emitExprLines(r, arrowExp, env, `${indent}    `, 1)
             }
             // Eta-expand partial application (like `And.symm a b` or `Iff.mpr a b h`)
             const v = freshBinder('x', env)
@@ -732,7 +832,7 @@ class EmitContext {
               b: { k: 'app', f: shiftLExpr(r, 1, 0), a: { k: 'bvar', i: 0 } },
               bi: 'default',
             }
-            return this.emitExprLines(etaLam, arrowExp, env, `${indent}    `)
+            return this.emitExprLines(etaLam, arrowExp, env, `${indent}    `, 1)
           }
           return [
             `${indent}make iff/iff-of`,
@@ -743,12 +843,29 @@ class EmitContext {
           ]
         }
 
-        // Iff.mp a b h x  or  Iff.mpr a b h x
+        // Iff.mp a b h (partially applied: a -> b)
+        if ((head.n === 'Iff.mp' || head.n === 'Iff.mpr') && args.length === 3) {
+          const domTy = head.n === 'Iff.mp' ? args[0] : args[1]
+          const eta: LExpr = {
+            k: 'lam',
+            n: 'x',
+            t: domTy,
+            b: {
+              k: 'app',
+              f: shiftLExpr(red, 1, 0),
+              a: { k: 'bvar', i: 0 },
+            },
+            bi: 'default',
+          }
+          return this.emitExprLines(eta, expectedType, env, indent)
+        }
+
+        // Iff.mp a b h x  or  Iff.mpr a b h x (plus any trailing args)
         if ((head.n === 'Iff.mp' || head.n === 'Iff.mpr') && args.length === 4) {
           const fn = head.n === 'Iff.mp' ? this.useCore('iff-mp') : this.useCore('iff-mpr')
           const hL = this.emitExprLines(args[2], null, env, `${indent}  `)
           const xL = this.emitExprLines(args[3], null, env, `${indent}  `)
-          if (hL.length === 1 && xL.length === 1) {
+          if (isSimple(hL) && isSimple(xL)) {
             return [`${indent}${fn}(${hL[0].trim()}, ${xL[0].trim()})`]
           }
           return [`${indent}call ${fn}`, ...hL, ...xL]
@@ -759,26 +876,43 @@ class EmitContext {
           this.useCore('conj-intro')
           const l1 = this.emitExprLines(args[2], args[0], env, `${indent}  `)
           const l2 = this.emitExprLines(args[3], args[1], env, `${indent}  `)
-          if (l1.length === 1 && l2.length === 1) {
+          if (isSimple(l1) && isSimple(l2)) {
             return [`${indent}conj-intro(${l1[0].trim()}, ${l2[0].trim()})`]
           }
           return [`${indent}call conj-intro`, ...l1, ...l2]
+        }
+
+        // And.left a b  /  And.right a b (partially applied)
+        if ((head.n === 'And.left' || head.n === 'And.right') && args.length === 2) {
+          const domTy: LExpr = {
+            k: 'app',
+            f: { k: 'app', f: { k: 'const', n: 'And', us: [] }, a: args[0] },
+            a: args[1],
+          }
+          const eta: LExpr = {
+            k: 'lam',
+            n: 'x',
+            t: domTy,
+            b: { k: 'app', f: shiftLExpr(red, 1, 0), a: { k: 'bvar', i: 0 } },
+            bi: 'default',
+          }
+          return this.emitExprLines(eta, expectedType, env, indent)
         }
 
         // And.left a b h  /  And.right a b h
         if ((head.n === 'And.left' || head.n === 'And.right') && args.length === 3) {
           const fn = head.n === 'And.left' ? this.useCore('conj-left') : this.useCore('conj-right')
           const hL = this.emitExprLines(args[2], null, env, `${indent}  `)
-          if (hL.length === 1) return [`${indent}${fn}(${hL[0].trim()})`]
+          if (isSimple(hL)) return [`${indent}${fn}(${hL[0].trim()})`]
           return [`${indent}call ${fn}`, ...hL]
         }
 
-        // And.rec a b motive f h
-        if ((head.n === 'And.rec' || head.n === 'And.casesOn') && args.length === 5) {
+        // And.rec a b motive f h [extra...]
+        if ((head.n === 'And.rec' || head.n === 'And.casesOn') && args.length >= 5) {
           const [aTy, bTy, _motive, fExpr, hExpr] =
             head.n === 'And.casesOn'
               ? [args[0], args[1], args[2], args[4], args[3]]
-              : args
+              : args.slice(0, 5)
           const leftApp: LExpr = {
             k: 'app',
             f: { k: 'app', f: { k: 'app', f: { k: 'const', n: 'And.left', us: [] }, a: aTy }, a: bTy },
@@ -789,12 +923,40 @@ class EmitContext {
             f: { k: 'app', f: { k: 'app', f: { k: 'const', n: 'And.right', us: [] }, a: aTy }, a: bTy },
             a: hExpr,
           }
-          const lowered: LExpr = {
+          let lowered: LExpr = {
             k: 'app',
             f: { k: 'app', f: fExpr, a: leftApp },
             a: rightApp,
           }
+          for (const ex of args.slice(5)) {
+            lowered = { k: 'app', f: lowered, a: ex }
+          }
           return this.emitExprLines(lowered, expectedType, env, indent)
+        }
+
+        // Or.inl a b  /  Or.inr a b (partially applied: a -> Or a b, b -> Or a b)
+        if ((head.n === 'Or.inl' || head.n === 'Or.inr') && args.length === 2) {
+          const domTy = head.n === 'Or.inl' ? args[0] : args[1]
+          const codTy: LExpr = {
+            k: 'app',
+            f: { k: 'app', f: { k: 'const', n: 'Or', us: [] }, a: args[0] },
+            a: args[1],
+          }
+          const eta: LExpr = {
+            k: 'lam',
+            n: 'x',
+            t: domTy,
+            b: { k: 'app', f: shiftLExpr(red, 1, 0), a: { k: 'bvar', i: 0 } },
+            bi: 'default',
+          }
+          const expArrow: LExpr = {
+            k: 'forall',
+            n: 'x',
+            t: domTy,
+            b: shiftLExpr(codTy, 1, 0),
+            bi: 'default',
+          }
+          return this.emitExprLines(eta, expectedType ?? expArrow, env, indent)
         }
 
         // Or.inl a b ha  /  Or.inr a b hb
@@ -802,27 +964,33 @@ class EmitContext {
           const fn = head.n === 'Or.inl' ? this.useCore('disj-left') : this.useCore('disj-right')
           const targetTy = head.n === 'Or.inl' ? args[0] : args[1]
           const hL = this.emitExprLines(args[2], targetTy, env, `${indent}  `)
-          if (hL.length === 1) return [`${indent}${fn}(${hL[0].trim()})`]
+          if (isSimple(hL)) return [`${indent}${fn}(${hL[0].trim()})`]
           return [`${indent}call ${fn}`, ...hL]
         }
 
-        // Or.elim a b c h f g  OR  Or.rec a b motive f g h  OR  Or.casesOn a b motive h f g
+        // Or.elim a b c h f g  OR  Or.rec a b motive f g h  OR  Or.casesOn a b motive h f g  (plus any trailing args)
         if (
           (head.n === 'Or.elim' || head.n === 'Or.rec' || head.n === 'Or.casesOn') &&
-          args.length === 6
+          args.length >= 6
         ) {
           const [aTy, bTy, _c, hExpr, fExpr, gExpr] =
             head.n === 'Or.rec'
               ? [args[0], args[1], args[2], args[5], args[3], args[4]]
-              : args
+              : args.slice(0, 6)
+          const extra = args.slice(6)
           const hLines = this.emitExprLines(hExpr, null, env, indent)
           const hInline = hLines.length === 1 ? hLines[0].trim() : 'h'
           const lv = freshBinder('hl', env)
           const rv = freshBinder('hr', env)
           const lEnv = [...env, { name: lv, type: aTy }]
           const rEnv = [...env, { name: rv, type: bTy }]
-          const lApp: LExpr = { k: 'app', f: shiftLExpr(fExpr, 1, 0), a: { k: 'bvar', i: 0 } }
-          const rApp: LExpr = { k: 'app', f: shiftLExpr(gExpr, 1, 0), a: { k: 'bvar', i: 0 } }
+          let lApp: LExpr = { k: 'app', f: shiftLExpr(fExpr, 1, 0), a: { k: 'bvar', i: 0 } }
+          let rApp: LExpr = { k: 'app', f: shiftLExpr(gExpr, 1, 0), a: { k: 'bvar', i: 0 } }
+          for (const ex of extra) {
+            const shiftedEx = shiftLExpr(ex, 1, 0)
+            lApp = { k: 'app', f: lApp, a: shiftedEx }
+            rApp = { k: 'app', f: rApp, a: shiftedEx }
+          }
           const lBody = this.emitExprLines(
             lApp,
             expectedType ? shiftLExpr(expectedType, 1, 0) : null,
@@ -865,12 +1033,74 @@ class EmitContext {
           return [`${indent}call falsity-elim-hold`, ...hL]
         }
 
+        // Iff.rfl / Iff.refl when expected type is `Iff lhs rhs` with nominal `Not p` vs `p -> False`
+        if ((head.n === 'Iff.rfl' || head.n === 'Iff.refl') && expRed && expRed.k === 'app') {
+          const eApp = peelApps(expRed)
+          if (eApp.head.k === 'const' && eApp.head.n === 'Iff' && eApp.args.length === 2) {
+            const [lhs, rhs] = eApp.args.map(whnfLExpr)
+            const isNot = (x: LExpr) => {
+              const p = peelApps(x)
+              return p.head.k === 'const' && p.head.n === 'Not' && p.args.length === 1
+            }
+            if (isNot(lhs) !== isNot(rhs)) {
+              const idLam = (dom: LExpr): LExpr => ({
+                k: 'lam',
+                n: 'h',
+                t: dom,
+                b: { k: 'bvar', i: 0 },
+                bi: 'default',
+              })
+              const expandedIff: LExpr = {
+                k: 'app',
+                f: {
+                  k: 'app',
+                  f: {
+                    k: 'app',
+                    f: { k: 'app', f: { k: 'const', n: 'Iff.intro', us: [] }, a: lhs },
+                    a: rhs,
+                  },
+                  a: idLam(lhs),
+                },
+                a: idLam(rhs),
+              }
+              return this.emitExprLines(expandedIff, expRed, env, indent, maxLamArity)
+            }
+          }
+        }
+
         // Eq.refl α a  /  rfl α a
         if ((head.n === 'Eq.refl' || head.n === 'rfl') && args.length === 2) {
           this.useCore('equal-refl')
           const aL = this.emitExprLines(args[1], args[0], env, `${indent}  `)
           if (aL.length === 1) return [`${indent}equal-refl(${aL[0].trim()})`]
           return [`${indent}call equal-refl`, ...aL]
+        }
+
+        // Eq.symm α a b h -> equal-symm(a, b, h)
+        if (head.n === 'Eq.symm' && args.length === 4) {
+          this.useCore('equal-symm')
+          const aL = this.emitExprLines(args[1], args[0], env, `${indent}  `)
+          const bL = this.emitExprLines(args[2], args[0], env, `${indent}  `)
+          const hL = this.emitExprLines(args[3], null, env, `${indent}  `)
+          if (aL.length === 1 && bL.length === 1 && hL.length === 1) {
+            return [`${indent}equal-symm(${aL[0].trim()}, ${bL[0].trim()}, ${hL[0].trim()})`]
+          }
+          return [`${indent}call equal-symm`, ...aL, ...bL, ...hL]
+        }
+
+        // congrArg α β a1 a2 f h -> equal-cong(f, a1, a2, h)
+        if (head.n === 'congrArg' && args.length === 6) {
+          this.useCore('equal-cong')
+          const fL = this.emitExprLines(args[4], null, env, `${indent}  `, 1)
+          const a1L = this.emitExprLines(args[2], args[0], env, `${indent}  `)
+          const a2L = this.emitExprLines(args[3], args[0], env, `${indent}  `)
+          const hL = this.emitExprLines(args[5], null, env, `${indent}  `)
+          if (fL.length === 1 && a1L.length === 1 && a2L.length === 1 && hL.length === 1) {
+            return [
+              `${indent}equal-cong(${fL[0].trim()}, ${a1L[0].trim()}, ${a2L[0].trim()}, ${hL[0].trim()})`,
+            ]
+          }
+          return [`${indent}call equal-cong`, ...fL, ...a1L, ...a2L, ...hL]
         }
 
         // Function.comp α β γ g f -> compose(g, f)
@@ -905,19 +1135,64 @@ class EmitContext {
           const targetDecl = this.declMap.get(head.n)
           const targetName = this.emittedNames.get(head.n)!
           let nHeads = 0
+          const paramTemplateArities: number[] = []
+          const instParamTypes: LExpr[] = []
           if (targetDecl) {
-            let t = whnfLExpr(targetDecl.type)
-            while (t.k === 'forall' && isSort(whnfLExpr(t.t))) {
+            let tRaw = whnfLExpr(targetDecl.type)
+            let tInst = whnfLExpr(targetDecl.type)
+            let argIdx = 0
+            while (tRaw.k === 'forall' && isSort(whnfLExpr(tRaw.t))) {
               nHeads++
-              t = whnfLExpr(t.b)
+              tRaw = whnfLExpr(tRaw.b)
+              if (tInst.k === 'forall') {
+                tInst = argIdx < args.length ? whnfLExpr(substLExpr(tInst.b, 0, args[argIdx])) : whnfLExpr(tInst.b)
+              }
+              argIdx++
+            }
+            while (tRaw.k === 'forall') {
+              // Count leading `forall` binders in the UNINSTANTIATED parameter type
+              let pArity = 0
+              let pCur = whnfLExpr(tRaw.t)
+              while (pCur.k === 'forall') {
+                pArity++
+                pCur = whnfLExpr(pCur.b)
+              }
+              paramTemplateArities.push(pArity)
+              if (tInst.k === 'forall') {
+                instParamTypes.push(whnfLExpr(tInst.t))
+                tInst = argIdx < args.length ? whnfLExpr(substLExpr(tInst.b, 0, args[argIdx])) : whnfLExpr(tInst.b)
+              }
+              tRaw = whnfLExpr(tRaw.b)
+              argIdx++
             }
           }
+          const nParams = paramTemplateArities.length
           const valArgs = args.slice(nHeads)
+          // Partial application of an emitted declaration: eta-expand missing value parameters
+          if (valArgs.length < nParams && instParamTypes.length === nParams) {
+            const missing = nParams - valArgs.length
+            let body: LExpr = shiftLExpr(red, missing, 0)
+            for (let k = 0; k < missing; k++) {
+              body = { k: 'app', f: body, a: { k: 'bvar', i: missing - 1 - k } }
+            }
+            let eta: LExpr = body
+            for (let k = missing - 1; k >= 0; k--) {
+              const pTy = shiftLExpr(instParamTypes[valArgs.length + k], k, 0)
+              eta = { k: 'lam', n: 'x', t: pTy, b: eta, bi: 'default' }
+            }
+            return this.emitExprLines(eta, expectedType, env, indent, maxLamArity)
+          }
           if (valArgs.length === 0) {
             return [`${indent}${targetName}()`]
           }
-          const rendered = valArgs.map(a => this.emitExprLines(a, null, env, `${indent}  `))
-          if (rendered.every(r => r.length === 1)) {
+          const rendered = valArgs.map((a, idx) => {
+            const expP = idx < instParamTypes.length ? instParamTypes[idx] : null
+            const maxA = idx < paramTemplateArities.length && paramTemplateArities[idx] > 0
+              ? paramTemplateArities[idx]
+              : Infinity
+            return this.emitExprLines(a, expP, env, `${indent}  `, maxA)
+          })
+          if (rendered.every(r => r.length === 1 && !r[0].trim().startsWith('call '))) {
             return [`${indent}${targetName}(${rendered.map(r => r[0].trim()).join(', ')})`]
           }
           const out = [`${indent}call ${targetName}`]
@@ -936,11 +1211,20 @@ class EmitContext {
         }
       }
 
-      // General function application `f(a1, a2, ...)`
+      // General function application `f(a1, a2, ...)` (prefix `call` on local bvars to avoid `label-or-call`)
       const hLines = this.emitExprLines(head, null, env, `${indent}  `)
       const argLines = args.map(a => this.emitExprLines(a, null, env, `${indent}  `))
-      if (hLines.length === 1 && argLines.every(al => al.length === 1)) {
-        return [`${indent}${hLines[0].trim()}(${argLines.map(al => al[0].trim()).join(', ')})`]
+      if (
+        hLines.length === 1 &&
+        argLines.every(al => al.length === 1 && !al[0].trim().startsWith('call '))
+      ) {
+        const prefix = head.k === 'bvar' ? 'call ' : ''
+        return [`${indent}${prefix}${hLines[0].trim()}(${argLines.map(al => al[0].trim()).join(', ')})`]
+      }
+      if (hLines.length === 1) {
+        const out = [`${indent}call ${hLines[0].trim()}`]
+        for (const al of argLines) out.push(...al)
+        return out
       }
       const out = [`${indent}call`, ...hLines]
       for (const al of argLines) out.push(...al)
@@ -965,8 +1249,16 @@ class EmitContext {
       const dom = whnfLExpr(t.t)
       const b = freshBinder(t.n, env)
       if (isSort(dom)) {
-        // Peel type/Prop parameters into `head`
-        if (v && v.k !== 'lam') break
+        // Peel type/Prop parameters into `head` (eta-expanding if value is not a lambda)
+        if (v && v.k !== 'lam') {
+          v = {
+            k: 'lam',
+            n: b,
+            t: dom,
+            b: { k: 'app', f: shiftLExpr(v, 1, 0), a: { k: 'bvar', i: 0 } },
+            bi: t.bi,
+          }
+        }
         heads.push({ name: b, isProp: isPropSort(dom) })
         env.push({ name: b, type: dom })
         t = whnfLExpr(t.b)

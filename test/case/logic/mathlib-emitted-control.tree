@@ -1,5 +1,5 @@
-# NEGATIVE CONTROL for Mathlib4 v4.35.0 emitted module (Mathlib.Basic.Logic.Basic, Mathlib.Logic.Equiv.Defs, Mathlib.Order.Defs.PartialOrder)
-# Expected: 13 refusals.
+# NEGATIVE CONTROL for Mathlib4 v4.35.0 emitted module (Mathlib.Basic.Logic.Basic, Mathlib.Logic.Function.Defs, Mathlib.Order.Defs.PartialOrder, Mathlib.Algebra.Group.Defs)
+# Expected: 60 refusals.
 
 load @term/seed/atom/flag
   find flag
@@ -8,40 +8,13 @@ load @term/seed/atom/flag
   find not-flag
 
 load @term/seed/logic/mathlib-emitted
-  find m4-and-symm
-# Perturbed from And.symm: conjunction does not equal its left projection on all flags
-rule control-m4-and-symm-false
+  find m4-iff-trans
+# Perturbed from Iff.trans: arbitrary propositions/flags are not equivalent
+rule control-m4-iff-trans-false
   seat a, like flag
   seat b, like flag
-  show hold, is-equal both(a, b), a
+  show hold, is-equal a, b
   fold a, b
-
-# Perturbed from and_comm: conjunction does not equal its left projection on all flags
-rule control-m4-and-comm-false
-  seat a, like flag
-  seat b, like flag
-  show hold, is-equal both(a, b), a
-  fold a, b
-
-# Perturbed from Or.symm: disjunction does not equal conjunction on all flags
-rule control-m4-or-symm-false
-  seat a, like flag
-  seat b, like flag
-  show hold, is-equal either(a, b), both(a, b)
-  fold a, b
-
-# Perturbed from or_comm: disjunction does not equal conjunction on all flags
-rule control-m4-or-comm-false
-  seat a, like flag
-  seat b, like flag
-  show hold, is-equal either(a, b), both(a, b)
-  fold a, b
-
-# Perturbed from not_not_intro: negation does not equal identity on all flags
-rule control-m4-not-not-intro-false
-  seat a, like flag
-  show hold, is-equal not-flag(a), a
-  fold a
 
 # Perturbed from trivial: false universal constant claim
 rule control-m4-trivial-false
@@ -63,6 +36,13 @@ rule control-m4-iff-refl-false
   show hold, is-equal a, b
   fold a, b
 
+# Perturbed from Iff.rfl: arbitrary propositions/flags are not equivalent
+rule control-m4-iff-rfl-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
 # Perturbed from not_false: negation does not equal identity on all flags
 rule control-m4-not-false-false
   seat a, like flag
@@ -75,21 +55,359 @@ rule control-m4-mt-false
   show hold, is-equal not-flag(a), a
   fold a
 
+# Perturbed from Eq.comm: false universal constant claim
+rule control-m4-eq-comm-false
+  seat a, like flag
+  show hold, is-equal a, make yes
+  fold a
+
+# Perturbed from Or.imp: disjunction does not equal conjunction on all flags
+rule control-m4-or-imp-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from Or.imp_right: disjunction does not equal conjunction on all flags
+rule control-m4-or-imp-right-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from iff_of_true: arbitrary propositions/flags are not equivalent
+rule control-m4-iff-of-true-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
+# Perturbed from Iff.comm: arbitrary propositions/flags are not equivalent
+rule control-m4-iff-comm-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
+# Perturbed from forall_imp: disjunction does not equal conjunction on all flags
+rule control-m4-forall-imp-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from Or.symm: disjunction does not equal conjunction on all flags
+rule control-m4-or-symm-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from Or.comm: disjunction does not equal conjunction on all flags
+rule control-m4-or-comm-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from or_comm: disjunction does not equal conjunction on all flags
+rule control-m4-or-comm-2-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from Or.resolve_left: disjunction does not equal conjunction on all flags
+rule control-m4-or-resolve-left-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from not_congr: negation does not equal identity on all flags
+rule control-m4-not-congr-false
+  seat a, like flag
+  show hold, is-equal not-flag(a), a
+  fold a
+
+# Perturbed from Iff.not: negation does not equal identity on all flags
+rule control-m4-iff-not-false
+  seat a, like flag
+  show hold, is-equal not-flag(a), a
+  fold a
+
+# Perturbed from not_not_intro: negation does not equal identity on all flags
+rule control-m4-not-not-intro-false
+  seat a, like flag
+  show hold, is-equal not-flag(a), a
+  fold a
+
+# Perturbed from And.symm: conjunction does not equal its left projection on all flags
+rule control-m4-and-symm-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal both(a, b), a
+  fold a, b
+
+# Perturbed from And.comm: conjunction does not equal its left projection on all flags
+rule control-m4-and-comm-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal both(a, b), a
+  fold a, b
+
+# Perturbed from and_comm: conjunction does not equal its left projection on all flags
+rule control-m4-and-comm-2-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal both(a, b), a
+  fold a, b
+
+# Perturbed from And.imp: conjunction does not equal its left projection on all flags
+rule control-m4-and-imp-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal both(a, b), a
+  fold a, b
+
+# Perturbed from And.imp_right: conjunction does not equal its left projection on all flags
+rule control-m4-and-imp-right-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal both(a, b), a
+  fold a, b
+
+# Perturbed from not_and_of_not_or_not: conjunction does not equal its left projection on all flags
+rule control-m4-not-and-of-not-or-not-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal both(a, b), a
+  fold a, b
+
+# Perturbed from iff_def: arbitrary propositions/flags are not equivalent
+rule control-m4-iff-def-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
+# Perturbed from and_congr: conjunction does not equal its left projection on all flags
+rule control-m4-and-congr-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal both(a, b), a
+  fold a, b
+
+# Perturbed from not_of_not_imp: negation does not equal identity on all flags
+rule control-m4-not-of-not-imp-false
+  seat a, like flag
+  show hold, is-equal not-flag(a), a
+  fold a
+
+# Perturbed from eq_comm: false universal constant claim
+rule control-m4-eq-comm-2-false
+  seat a, like flag
+  show hold, is-equal a, make yes
+  fold a
+
+# Perturbed from iff_true_intro: arbitrary propositions/flags are not equivalent
+rule control-m4-iff-true-intro-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
+# Perturbed from imp_congr_left: false universal constant claim
+rule control-m4-imp-congr-left-false
+  seat a, like flag
+  show hold, is-equal a, make yes
+  fold a
+
+# Perturbed from congr_arg: false universal constant claim
+rule control-m4-congr-arg-false
+  seat a, like flag
+  show hold, is-equal a, make yes
+  fold a
+
+# Perturbed from Or.elim3: disjunction does not equal conjunction on all flags
+rule control-m4-or-elim3-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from BAll.imp_left: false universal constant claim
+rule control-m4-ball-imp-left-false
+  seat a, like flag
+  show hold, is-equal a, make yes
+  fold a
+
+# Perturbed from and_iff_left_of_imp: conjunction does not equal its left projection on all flags
+rule control-m4-and-iff-left-of-imp-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal both(a, b), a
+  fold a, b
+
+# Perturbed from and_iff_right_of_imp: conjunction does not equal its left projection on all flags
+rule control-m4-and-iff-right-of-imp-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal both(a, b), a
+  fold a, b
+
+# Perturbed from Or.neg_resolve_left: disjunction does not equal conjunction on all flags
+rule control-m4-or-neg-resolve-left-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from imp_true_iff: arbitrary propositions/flags are not equivalent
+rule control-m4-imp-true-iff-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
+# Perturbed from forall_true_iff: disjunction does not equal conjunction on all flags
+rule control-m4-forall-true-iff-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from BAll.imp_right: false universal constant claim
+rule control-m4-ball-imp-right-false
+  seat a, like flag
+  show hold, is-equal a, make yes
+  fold a
+
+# Perturbed from or_iff_right_of_imp: disjunction does not equal conjunction on all flags
+rule control-m4-or-iff-right-of-imp-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from false_imp_iff: arbitrary propositions/flags are not equivalent
+rule control-m4-false-imp-iff-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
+# Perturbed from iff_def': arbitrary propositions/flags are not equivalent
+rule control-m4-iff-def-2-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
+# Perturbed from Or.imp_left: disjunction does not equal conjunction on all flags
+rule control-m4-or-imp-left-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from or_assoc: disjunction does not equal conjunction on all flags
+rule control-m4-or-assoc-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from Or.imp3: disjunction does not equal conjunction on all flags
+rule control-m4-or-imp3-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from or_congr: disjunction does not equal conjunction on all flags
+rule control-m4-or-congr-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from Iff.or: disjunction does not equal conjunction on all flags
+rule control-m4-iff-or-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from Iff.and: conjunction does not equal its left projection on all flags
+rule control-m4-iff-and-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal both(a, b), a
+  fold a, b
+
+# Perturbed from imp_self: false universal constant claim
+rule control-m4-imp-self-false
+  seat a, like flag
+  show hold, is-equal a, make yes
+  fold a
+
+# Perturbed from id.eq_1: applying not-flag twice then flipping does not equal identity
+rule control-m4-id-eq-1-false
+  seat a, like flag
+  show hold, is-equal not-flag(not-flag(not-flag(a))), a
+  fold a
+
+# Perturbed from of_iff_true: arbitrary propositions/flags are not equivalent
+rule control-m4-of-iff-true-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
+# Perturbed from forall_true_iff': disjunction does not equal conjunction on all flags
+rule control-m4-forall-true-iff-2-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
+# Perturbed from iff_comm: arbitrary propositions/flags are not equivalent
+rule control-m4-iff-comm-2-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
+# Perturbed from iff_true_left: arbitrary propositions/flags are not equivalent
+rule control-m4-iff-true-left-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
+# Perturbed from iff_true_right: arbitrary propositions/flags are not equivalent
+rule control-m4-iff-true-right-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal a, b
+  fold a, b
+
+# Perturbed from Function.mt: false universal constant claim
+rule control-m4-function-mt-false
+  seat a, like flag
+  show hold, is-equal a, make yes
+  fold a
+
+# Perturbed from Or.resolve_right: disjunction does not equal conjunction on all flags
+rule control-m4-or-resolve-right-false
+  seat a, like flag
+  seat b, like flag
+  show hold, is-equal either(a, b), both(a, b)
+  fold a, b
+
 # Perturbed from Function.comp_assoc: applying not-flag twice then flipping does not equal identity
 rule control-m4-function-comp-assoc-false
   seat a, like flag
   show hold, is-equal not-flag(not-flag(not-flag(a))), a
   fold a
-
-# Perturbed from Function.id_comp: applying not-flag twice then flipping does not equal identity
-rule control-m4-function-id-comp-false
-  seat a, like flag
-  show hold, is-equal not-flag(not-flag(not-flag(a))), a
-  fold a
-
-# Perturbed from Or.elim: disjunction does not equal conjunction on all flags
-rule control-m4-or-elim-false
-  seat a, like flag
-  seat b, like flag
-  show hold, is-equal either(a, b), both(a, b)
-  fold a, b

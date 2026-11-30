@@ -1,0 +1,41 @@
+# NEGATIVE CONTROL for code/set/countable.tree: false countability & pairing claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/set/countable
+  find z-encode-nonneg
+  find z-encode-neg
+  find pair2
+
+# false: z-encode-nonneg is nonnegative without `z >= 0`
+rule control-z-encode-nonneg-unbounded
+  seat z, like integer
+  show hold, is-minimum z-encode-nonneg(z), 0
+
+# false: Cantor pairing is symmetric (`pair2(m, n) != pair2(n, m)`)
+rule control-pair2-comm
+  seat m, like integer
+  seat n, like integer
+  have hm, is-minimum m, 0
+  have hn, is-minimum n, 0
+  show hold, is-equal pair2(m, n), pair2(n, m)
+
+# false: pair2(m, n) is strictly less than m + n for all m, n >= 0
+rule control-pair2-below-sum
+  seat m, like integer
+  seat n, like integer
+  have hm, is-minimum m, 0
+  have hn, is-minimum n, 0
+  show hold, is-below pair2(m, n), add(m, n)
+
+# false: equal diagonal sum implies equal Cantor pairing
+rule control-same-diag-implies-equal
+  seat m1, like integer
+  seat n1, like integer
+  seat m2, like integer
+  seat n2, like integer
+  have hm1, is-minimum m1, 0
+  have hn1, is-minimum n1, 0
+  have hm2, is-minimum m2, 0
+  have hn2, is-minimum n2, 0
+  have hdiag, is-equal add(m1, n1), add(m2, n2)
+  show hold, is-equal pair2(m1, n1), pair2(m2, n2)

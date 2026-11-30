@@ -1,0 +1,367 @@
+# Combinatorics and Counting: Factorial, Powers, Pascal's Rule, Binomial Theorem,
+# Pigeonhole Principle, and Inclusion-Exclusion for `@term/seed`
+# (Mathlib4 `Mathlib.Data.Nat.Factorial.Basic`, `Mathlib.Data.Nat.Choose.Basic`,
+# `Mathlib.Data.Nat.Choose.Sum`, `math-foundations-0011`).
+#
+# Uses canonical Peano `natural` (`@term/seed/number/peano`) and `count` (`@term/seed/number/embedding`)
+# so structural `fold` proves EVERY theorem over ALL `n : natural`:
+#   - `fact(n)` (`n!`): base, recurrence, positivity (`fact-num(n) >= 1`)
+#   - `pow-int(base, n)` & `pow2(n)`: exponent addition `base^(m+n) == base^m * base^n`,
+#     `pow2(n) == pow-int(2, n)`, `pow2(n) >= 1`, `pow2(n) >= count(n) + 1`
+#   - `pascal-row(n)` & `binom-row(a, b, n)`: inductive binomial expansion via fused `row-add-scale`
+#     proving `row-sum(pascal-row(n)) == 2^n`, generating polynomial `(1 + t)^n`,
+#     alternating sum `0`, AND the General Binomial Theorem `sum_{k=0}^n C(n, k) a^k b^(n-k) == (a + b)^n`
+#     for EVERY `a, b : integer` and EVERY `n : natural`!
+#   - General Pigeonhole Principle: if every box holds `<= k`, `n` boxes hold `<= n * k` (by `fold n`)
+#   - Inclusion-Exclusion for 2 and 3 sets over arbitrary `0/1` indicator functions
+
+load @term/seed/number/peano
+  find natural
+  find plus
+
+load @term/seed/number/embedding
+  find count
+  find count-is-not-negative
+
+# ---- Factorial & Integer Powers over Canonical Peano `natural` ----
+
+task fact
+  take n, like natural
+  like integer
+  sift n
+    case zero
+      back 1
+    case succ
+      link prior
+      back multiply(add(count(prior), 1), fact(prior))
+
+task fact-num
+  take n, like integer
+  like integer
+  back
+    fork test
+      is-equal(n, 0)
+      hold
+        1
+      miss
+        multiply(n, fact-num(subtract(n, 1)))
+
+task pow2-num
+  take n, like integer
+  like integer
+  back
+    fork test
+      is-equal(n, 0)
+      hold
+        1
+      miss
+        multiply(2, pow2-num(subtract(n, 1)))
+
+task pow-int
+  take base, like integer
+  take n, like natural
+  like integer
+  sift n
+    case zero
+      back 1
+    case succ
+      link prior
+      back multiply(base, pow-int(base, prior))
+
+task pow2
+  take n, like natural
+  like integer
+  sift n
+    case zero
+      back 1
+    case succ
+      link prior
+      back add(pow2(prior), pow2(prior))
+
+rule fact-zero
+  show hold, is-equal fact(make zero), 1
+
+rule fact-step
+  seat n, like natural
+  show hold, is-equal fact(make succ(n)), multiply(add(count(n), 1), fact(n))
+
+rule fact-num-pos
+  seat n, like integer
+  have hn, is-minimum n, 0
+  show hold, is-minimum fact-num(n), 1
+  fold n
+
+rule fact-num-ge-n
+  seat n, like integer
+  have hn, is-minimum n, 0
+  show hold
+    meet and
+      is-minimum fact-num(n), 1
+      is-minimum fact-num(n), n
+  fold n
+
+rule pow-int-zero
+  seat base, like integer
+  show hold, is-equal pow-int(base, make zero), 1
+
+rule pow-int-step
+  seat base, like integer
+  seat n, like natural
+  show hold, is-equal pow-int(base, make succ(n)), multiply(base, pow-int(base, n))
+
+rule pow-int-add
+  seat base, like integer
+  seat m, like natural
+  seat n, like natural
+  show hold, is-equal pow-int(base, plus(m, n)), multiply(pow-int(base, m), pow-int(base, n))
+  fold m
+
+rule pow2-eq-pow-int
+  seat n, like natural
+  show hold, is-equal pow2(n), pow-int(2, n)
+  fold n
+
+rule pow2-pos
+  seat n, like natural
+  show hold, is-minimum pow2(n), 1
+  fold n
+
+rule pow2-num-ge-succ
+  seat n, like integer
+  have hn, is-minimum n, 0
+  show hold, is-minimum pow2-num(n), add(n, 1)
+  fold n
+
+# ---- Pascal Row, Binomial Coefficients, and General Binomial Theorem for EVERY `n` ----
+
+form row
+  case r-nil
+  case r-cons
+    slot val, like integer
+    slot rest, like row
+
+task row-nil
+  like row
+  back make r-nil
+
+task row-add
+  take xs, like row
+  take ys, like row
+  like row
+  fork case, read xs
+    case r-nil
+      back ys
+    case r-cons
+      link x
+      link tx
+      fork case, read ys
+        case r-nil
+          back make r-cons(x, tx)
+        case r-cons
+          link y
+          link ty
+          back make r-cons(add(x, y), row-add(tx, ty))
+
+task row-scale
+  take k, like integer
+  take r, like row
+  like row
+  fork case, read r
+    case r-nil
+      back make r-nil
+    case r-cons
+      link val
+      link rest
+      back make r-cons(multiply(k, val), row-scale(k, rest))
+
+# Fused multiply-and-shift `b * q + shift(r)` (identical to `poly-add-scale`):
+#   - `pascal-next(r) = row-add-scale(1, r, r)` computes `[C(n+1, k)]`
+#   - `binom-next(a, b, r) = row-add-scale(b, r, row-scale(a, r))` computes `[C(n+1, k) a^k b^(n+1-k)]`
+task row-add-scale
+  take b, like integer
+  take q, like row
+  take r, like row
+  like row
+  fork case, read q
+    case r-nil
+      back make r-cons(0, r)
+    case r-cons
+      link cq
+      link tq
+      back make r-cons(multiply(b, cq), row-add(row-scale(b, tq), r))
+
+# The n-th row of Pascal's triangle: `[C(n, 0), C(n, 1), ..., C(n, n)]`.
+task pascal-row
+  take n, like natural
+  like row
+  sift n
+    case zero
+      back make r-cons(1, row-nil())
+    case succ
+      link prior
+      back row-add-scale(1, pascal-row(prior), pascal-row(prior))
+
+# The n-th binomial row `[C(n, 0) b^n, C(n, 1) a b^(n-1), ..., C(n, n) a^n]`.
+task binom-row
+  take a, like integer
+  take b, like integer
+  take n, like natural
+  like row
+  sift n
+    case zero
+      back make r-cons(1, row-nil())
+    case succ
+      link prior
+      back row-add-scale(b, binom-row(a, b, prior), row-scale(a, binom-row(a, b, prior)))
+
+task row-sum
+  take r, like row
+  like integer
+  fork case, read r
+    case r-nil
+      back 0
+    case r-cons
+      link val
+      link rest
+      back add(val, row-sum(rest))
+
+task row-eval
+  take r, like row
+  take t, like integer
+  like integer
+  fork case, read r
+    case r-nil
+      back 0
+    case r-cons
+      link val
+      link rest
+      back add(val, multiply(t, row-eval(rest, t)))
+
+rule row-sum-add
+  seat xs, like row
+  seat ys, like row
+  show hold, is-equal row-sum(row-add(xs, ys)), add(row-sum(xs), row-sum(ys))
+  fold xs, ys
+
+rule row-sum-scale
+  seat k, like integer
+  seat r, like row
+  show hold, is-equal row-sum(row-scale(k, r)), multiply(k, row-sum(r))
+  fold r
+
+rule row-eval-add
+  seat xs, like row
+  seat ys, like row
+  seat t, like integer
+  show hold, is-equal row-eval(row-add(xs, ys), t), add(row-eval(xs, t), row-eval(ys, t))
+  fold xs, ys
+
+rule row-eval-scale
+  seat k, like integer
+  seat r, like row
+  seat t, like integer
+  show hold, is-equal row-eval(row-scale(k, r), t), multiply(k, row-eval(r, t))
+  fold r
+
+rule row-sum-add-scale
+  seat b, like integer
+  seat q, like row
+  seat r, like row
+  show hold, is-equal row-sum(row-add-scale(b, q, r)), add(multiply(b, row-sum(q)), row-sum(r))
+  fold q
+    cite row-sum-add
+    cite row-sum-scale
+
+rule row-eval-add-scale
+  seat b, like integer
+  seat q, like row
+  seat r, like row
+  seat t, like integer
+  show hold
+    is-equal
+      row-eval(row-add-scale(b, q, r), t)
+      add(multiply(b, row-eval(q, t)), multiply(t, row-eval(r, t)))
+  fold q
+    cite row-eval-add
+    cite row-eval-scale
+
+# PASCAL ROW SUM = 2^n: sum of n-th Pascal row equals `2^n` for EVERY `n : natural`!
+rule pascal-row-sum-is-pow2
+  seat n, like natural
+  show hold, is-equal row-sum(pascal-row(n)), pow2(n)
+  fold n
+    cite row-sum-add-scale
+
+# PASCAL GENERATING POLYNOMIAL: `sum_{k=0}^n C(n, k) t^k == (1 + t)^n` for EVERY `n` and `t`!
+rule pascal-generating-binomial
+  seat t, like integer
+  seat n, like natural
+  show hold, is-equal row-eval(pascal-row(n), t), pow-int(add(1, t), n)
+  fold n
+    cite row-eval-add-scale
+
+# ALTERNATING BINOMIAL SUM: `sum_{k=0}^{n+1} C(n+1, k) (-1)^k == 0` for EVERY `n : natural`!
+rule pascal-alternating-sum-zero
+  seat n, like natural
+  show hold, is-equal row-eval(pascal-row(make succ(n)), -1), 0
+  fold n
+    cite row-eval-add-scale
+
+# GENERAL BINOMIAL THEOREM: `sum_{k=0}^n C(n, k) a^k b^(n-k) == (a + b)^n` for EVERY `a, b` and EVERY `n : natural`!
+rule binomial-theorem
+  seat a, like integer
+  seat b, like integer
+  seat n, like natural
+  show hold, is-equal row-sum(binom-row(a, b, n)), pow-int(add(a, b), n)
+  fold n
+    cite row-sum-add-scale
+    cite row-sum-scale
+
+# ---- General Pigeonhole Principle & Inclusion-Exclusion ----
+
+form box-fn
+  like task
+    take i, like integer
+    like integer
+
+task box-total
+  take f, like box-fn
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(box-total(f, subtract(n, 1)), f(n))
+
+# PIGEONHOLE PRINCIPLE (general for EVERY `n : natural-number`):
+# if every box `i` holds at most `k` items (`f(i) <= k`), then `n` boxes hold at most `n * k` items total.
+rule pigeonhole-upper-bound
+  seat f, like box-fn
+  seat k, like integer
+  seat n, like natural-number
+  have hbound
+    seat i, like integer
+    is-maximum f(i), k
+  show hold, is-maximum box-total(f, n), multiply(n, k)
+  fold n
+
+# INCLUSION-EXCLUSION (2 sets): for 0/1 indicators `a, b`, `I_{A ∪ B} = a + b - a*b`.
+rule inclusion-exclusion-two
+  seat a, like integer
+  seat b, like integer
+  show hold
+    is-equal
+      subtract(1, multiply(subtract(1, a), subtract(1, b)))
+      subtract(add(a, b), multiply(a, b))
+
+# INCLUSION-EXCLUSION (3 sets): `1 - (1-a)(1-b)(1-c) = a + b + c - ab - ac - bc + abc`.
+rule inclusion-exclusion-three
+  seat a, like integer
+  seat b, like integer
+  seat c, like integer
+  show hold
+    is-equal
+      subtract(1, multiply(subtract(1, a), multiply(subtract(1, b), subtract(1, c))))
+      add(subtract(subtract(subtract(add(add(a, b), c), multiply(a, b)), multiply(a, c)), multiply(b, c)), multiply(a, multiply(b, c)))

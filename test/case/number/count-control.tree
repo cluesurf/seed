@@ -1,0 +1,42 @@
+# NEGATIVE CONTROL for code/number/count.tree: false combinatorics & binomial claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/number/peano
+  find natural
+
+load @term/seed/number/embedding
+  find count
+
+load @term/seed/number/count
+  find fact
+  find pow2
+  find pow-int
+  find pascal-row
+  find row-sum
+  find binom-row
+
+# false: Pascal row sum equals count(n) + 1 (fails at n = 2: 4 != 3)
+rule control-pascal-sum-linear
+  seat n, like natural
+  show hold, is-equal row-sum(pascal-row(n)), add(count(n), 1)
+  fold n
+
+# false: `(a + b)^n == a^n + b^n` (freshman's dream fails at n = 2)
+rule control-freshman-dream
+  seat a, like integer
+  seat b, like integer
+  seat n, like natural
+  show hold, is-equal row-sum(binom-row(a, b, n)), add(pow-int(a, n), pow-int(b, n))
+  fold n
+
+# false: `2^n <= count(n)` for all n
+rule control-pow2-le-n
+  seat n, like natural
+  show hold, is-maximum pow2(n), count(n)
+  fold n
+
+# false: `n! == 2^n` for all n
+rule control-fact-eq-pow2
+  seat n, like natural
+  show hold, is-equal fact(n), pow2(n)
+  fold n
