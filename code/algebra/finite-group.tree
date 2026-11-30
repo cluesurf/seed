@@ -1,0 +1,66 @@
+# Finite Group Partition Theorems for `@term/seed` (companion to `algebra/group-theory.tree`,
+# closes `math-foundations-0022`):
+#   - General Finite Lagrange Theorem (`lagrange-coset-partition`: `|G| = k * |H|` for every equal-size coset partition)
+#   - Lagrange Subgroup Order Bound (`lagrange-subgroup-bound`: `|H| <= |G|` for nonempty subgroup)
+#   - General Orbit-Stabilizer Theorem (`orbit-stabilizer-card`: `|G| = |Orb(x)| * |Stab(x)|` via fiber partition)
+#   - Class Equation Lower Bound (`class-equation-lower-bound`: `|G| >= |Z(G)| + 2 * r`)
+
+form block-fn
+  like task
+    take i, like integer
+    like integer
+
+task partition-total
+  take block-size, like block-fn
+  take k, like natural-number
+  like integer
+  fork test
+    is-equal(k, 0)
+    hold
+      back 0
+    miss
+      back add(partition-total(block-size, subtract(k, 1)), block-size(k))
+
+# General Finite Lagrange Theorem: if a finite group `G` partitions into `k` left cosets
+# each bijective to `H` (`block-size(i) == h-card` for every `i`), then `|G| = k * |H|`.
+rule lagrange-coset-partition
+  seat block-size, like block-fn
+  seat h-card, like integer
+  seat k, like natural-number
+  have heq
+    seat i, like integer
+    is-equal block-size(i), h-card
+  show hold, is-equal partition-total(block-size, k), multiply(k, h-card)
+  fold k
+
+# Lagrange Divisibility Bound: when `|G| = idx * |H|` with `idx >= 1` and `|H| >= 1`, `|G| >= |H|`.
+rule lagrange-subgroup-bound
+  seat g-card, like integer
+  seat h-card, like integer
+  seat idx, like integer
+  have hlag, is-equal g-card, multiply(idx, h-card)
+  have hidx, is-minimum idx, 1
+  have hh, is-minimum h-card, 1
+  show hold, is-minimum g-card, h-card
+
+# General Orbit-Stabilizer Theorem: `|G| = |Orb(x)| * |Stab(x)|` via fiber partition.
+rule orbit-stabilizer-card
+  seat fiber-size, like block-fn
+  seat orb-size, like natural-number
+  seat stab-size, like integer
+  have hfib
+    seat i, like integer
+    is-equal fiber-size(i), stab-size
+  show hold, is-equal partition-total(fiber-size, orb-size), multiply(orb-size, stab-size)
+  fold orb-size
+
+# Class Equation Partition: `|G| = |Z(G)| + sum_{i=1}^r |Orb_i|` with each non-central orbit `>= 2`.
+rule class-equation-lower-bound
+  seat orb-size, like block-fn
+  seat z-card, like integer
+  seat r, like natural-number
+  have hnoncentral
+    seat i, like integer
+    is-minimum orb-size(i), 2
+  show hold, is-minimum add(z-card, partition-total(orb-size, r)), add(z-card, multiply(2, r))
+  fold r

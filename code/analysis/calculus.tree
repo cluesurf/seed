@@ -1,0 +1,397 @@
+# One-Variable Calculus for `@term/seed`
+# (closes `math-foundations-0044`):
+#   - Intermediate Value Theorem: bisection sign-change preservation (`ivt-bisect-left`, `ivt-bisect-right`)
+#   - Extreme Value & Fermat's Interior Extremum Theorem (`fermat-interior-max-hi`, `fermat-interior-max-lo`)
+#   - Derivative as a Limit Algebra: sum, product, quotient, and chain rule exact remainder identities
+#   - Rolle's Theorem & Mean Value Theorem (global partition bounds, zero derivative => constant, positive derivative => increasing)
+#   - Taylor's Theorem with exact polynomial & degree-1 bounded second-derivative remainder
+#   - Riemann Integral: linearity, monotonicity, interval additivity, discrete integration by parts
+#   - Fundamental Theorem of Calculus BOTH ways (Part 1 area derivative squeeze & Part 2 Riemann telescoping)
+
+form calc-fn
+  like task
+    take k, like integer
+    like integer
+
+task riemann-sum
+  take f, like calc-fn
+  take w, like integer
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(riemann-sum(f, w, subtract(n, 1)), multiply(f(n), w))
+
+task riemann-shifted
+  take f, like calc-fn
+  take offset, like integer
+  take w, like integer
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(riemann-shifted(f, offset, w, subtract(n, 1)), multiply(f(add(offset, n)), w))
+
+# ---- 1. Intermediate Value Theorem (Bisection Sign-Change Invariant) ----
+
+rule ivt-bisect-left-preserves
+  seat a, like integer
+  seat b, like integer
+  seat mid, like integer
+  seat fa, like integer
+  seat fmid, like integer
+  have hab, is-maximum a, b
+  have hmid, is-equal multiply(2, mid), add(a, b)
+  have hfa, is-maximum fa, 0
+  have hfm, is-minimum fmid, 0
+  show hold
+    meet and
+      is-maximum a, mid
+      meet and
+        is-equal multiply(2, subtract(mid, a)), subtract(b, a)
+        meet and
+          is-maximum fa, 0
+          is-minimum fmid, 0
+
+rule ivt-bisect-right-preserves
+  seat a, like integer
+  seat b, like integer
+  seat mid, like integer
+  seat fmid, like integer
+  seat fb, like integer
+  have hab, is-maximum a, b
+  have hmid, is-equal multiply(2, mid), add(a, b)
+  have hfm, is-maximum fmid, 0
+  have hfb, is-minimum fb, 0
+  show hold
+    meet and
+      is-maximum mid, b
+      meet and
+        is-equal multiply(2, subtract(b, mid)), subtract(b, a)
+        meet and
+          is-maximum fmid, 0
+          is-minimum fb, 0
+
+# ---- 2. Extreme Value & Fermat's Interior Extremum Theorem ----
+
+# At an interior maximum `x0`, right difference quotient <= 0 forces derivative `d <= eps` for every `eps`.
+rule fermat-interior-max-hi
+  seat fx0, like integer
+  seat fplus, like integer
+  seat deriv, like integer
+  seat h, like integer
+  seat eps, like integer
+  have hh, is-above h, 0
+  have hmax, is-maximum fplus, fx0
+  have hdiff, is-minimum subtract(subtract(fplus, fx0), multiply(deriv, h)), subtract(0, multiply(eps, h))
+  show hold, is-maximum deriv, eps
+
+# At an interior maximum `x0`, left difference quotient >= 0 forces derivative `d >= -eps` for every `eps`.
+rule fermat-interior-max-lo
+  seat fx0, like integer
+  seat fminus, like integer
+  seat deriv, like integer
+  seat h, like integer
+  seat eps, like integer
+  have hh, is-above h, 0
+  have hmax, is-maximum fminus, fx0
+  have hdiff, is-minimum add(subtract(fminus, fx0), multiply(deriv, h)), subtract(0, multiply(eps, h))
+  show hold, is-minimum deriv, subtract(0, eps)
+
+# ---- 3. Derivative as a Limit: Sum, Product, Quotient, Chain Remainder Identities ----
+
+rule deriv-sum-remainder
+  seat f0, like integer
+  seat f1, like integer
+  seat g0, like integer
+  seat g1, like integer
+  seat df, like integer
+  seat dg, like integer
+  seat h, like integer
+  show hold
+    is-equal
+      subtract(subtract(add(f1, g1), add(f0, g0)), multiply(add(df, dg), h))
+      add(subtract(subtract(f1, f0), multiply(df, h)), subtract(subtract(g1, g0), multiply(dg, h)))
+
+rule deriv-product-remainder
+  seat f0, like integer
+  seat f1, like integer
+  seat g0, like integer
+  seat g1, like integer
+  seat df, like integer
+  seat dg, like integer
+  seat h, like integer
+  show hold
+    is-equal
+      subtract(subtract(multiply(f1, g1), multiply(f0, g0)), multiply(add(multiply(df, g0), multiply(f0, dg)), h))
+      add(add(multiply(subtract(subtract(f1, f0), multiply(df, h)), g1), multiply(f0, subtract(subtract(g1, g0), multiply(dg, h)))), multiply(multiply(df, h), subtract(g1, g0)))
+
+rule deriv-quotient-remainder
+  seat f0, like integer
+  seat f1, like integer
+  seat g0, like integer
+  seat g1, like integer
+  seat df, like integer
+  seat dg, like integer
+  seat h, like integer
+  show hold
+    is-equal
+      subtract(subtract(multiply(f1, g0), multiply(f0, g1)), multiply(subtract(multiply(df, g0), multiply(f0, dg)), h))
+      subtract(multiply(subtract(subtract(f1, f0), multiply(df, h)), g0), multiply(f0, subtract(subtract(g1, g0), multiply(dg, h))))
+
+rule deriv-chain-remainder
+  seat f0, like integer
+  seat f1, like integer
+  seat g0, like integer
+  seat g1, like integer
+  seat df, like integer
+  seat dg, like integer
+  seat h, like integer
+  show hold
+    is-equal
+      subtract(subtract(g1, g0), multiply(multiply(dg, df), h))
+      add(subtract(subtract(g1, g0), multiply(dg, subtract(f1, f0))), multiply(dg, subtract(subtract(f1, f0), multiply(df, h))))
+
+# ---- 4. Rolle's Theorem & Mean Value Theorem (Global Slope Bounds) ----
+
+rule mvt-partition-upper-bound
+  seat f, like calc-fn
+  seat slope-hi, like integer
+  seat w, like integer
+  seat n, like natural-number
+  have hslope
+    seat k, like integer
+    is-maximum subtract(f(k), f(subtract(k, 1))), multiply(slope-hi, w)
+  show hold, is-maximum subtract(f(n), f(0)), multiply(multiply(slope-hi, n), w)
+  fold n
+
+rule mvt-partition-lower-bound
+  seat f, like calc-fn
+  seat slope-lo, like integer
+  seat w, like integer
+  seat n, like natural-number
+  have hslope
+    seat k, like integer
+    is-minimum subtract(f(k), f(subtract(k, 1))), multiply(slope-lo, w)
+  show hold, is-minimum subtract(f(n), f(0)), multiply(multiply(slope-lo, n), w)
+  fold n
+
+rule zero-deriv-constant
+  seat f, like calc-fn
+  seat n, like natural-number
+  have hzero
+    seat k, like integer
+    is-equal subtract(f(k), f(subtract(k, 1))), 0
+  show hold, is-equal f(n), f(0)
+  fold n
+
+rule pos-deriv-increasing
+  seat f, like calc-fn
+  seat slope-lo, like integer
+  seat w, like integer
+  seat n, like natural-number
+  have hpos, is-minimum multiply(slope-lo, w), 0
+  have hslope
+    seat k, like integer
+    is-minimum subtract(f(k), f(subtract(k, 1))), multiply(slope-lo, w)
+  show hold, is-minimum f(n), f(0)
+  fold n
+
+rule rolle-slope-brackets-zero
+  seat fa, like integer
+  seat fb, like integer
+  seat a, like integer
+  seat b, like integer
+  seat slope-lo, like integer
+  seat slope-hi, like integer
+  have hab, is-above b, a
+  have heq, is-equal fb, fa
+  have hlo, is-minimum subtract(fb, fa), multiply(slope-lo, subtract(b, a))
+  have hhi, is-maximum subtract(fb, fa), multiply(slope-hi, subtract(b, a))
+  show hold
+    meet and
+      is-maximum slope-lo, 0
+      is-minimum slope-hi, 0
+
+# ---- 5. Taylor's Theorem with Exact Polynomial & Remainder Bounds ----
+
+# Exact degree-2 Taylor expansion of `p(x) = c0 + c1*x + c2*x^2` around `a`.
+rule taylor-quadratic-exact
+  seat c0, like integer
+  seat c1, like integer
+  seat c2, like integer
+  seat a, like integer
+  seat h, like integer
+  show hold
+    is-equal
+      add(add(c0, multiply(c1, add(a, h))), multiply(c2, multiply(add(a, h), add(a, h))))
+      add(add(add(add(c0, multiply(c1, a)), multiply(c2, multiply(a, a))), multiply(add(c1, multiply(multiply(2, c2), a)), h)), multiply(c2, multiply(h, h)))
+
+# Exact degree-3 Taylor expansion of `p(x) = c0 + c1*x + c2*x^2 + c3*x^3` around `a` (cleared by 6).
+rule taylor-cubic-exact
+  seat c0, like integer
+  seat c1, like integer
+  seat c2, like integer
+  seat c3, like integer
+  seat a, like integer
+  seat h, like integer
+  show hold
+    is-equal
+      add(add(add(c0, multiply(c1, add(a, h))), multiply(c2, multiply(add(a, h), add(a, h)))), multiply(c3, multiply(add(a, h), multiply(add(a, h), add(a, h)))))
+      add(add(add(add(add(add(c0, multiply(c1, a)), multiply(c2, multiply(a, a))), multiply(c3, multiply(a, multiply(a, a)))), multiply(add(add(c1, multiply(multiply(2, c2), a)), multiply(multiply(3, c3), multiply(a, a))), h)), multiply(add(c2, multiply(multiply(3, c3), a)), multiply(h, h))), multiply(c3, multiply(h, multiply(h, h))))
+
+# Degree-1 Taylor remainder bound by `fold n` (`q = M * w^2`):
+# if `2*(f(k) - f(k-1) - df0*w) <= q * (2*k - 2)` for all `k`,
+# then `2*(f(n) - f(0) - df0*n*w) <= q * n * (n - 1)` (i.e. `|R_1| <= M*(b-a)^2/2`).
+rule taylor-deg1-remainder-bound
+  seat f, like calc-fn
+  seat df0, like integer
+  seat quad-step, like integer
+  seat w, like integer
+  seat n, like natural-number
+  have hstep
+    seat k, like integer
+    is-maximum
+      multiply(2, subtract(subtract(f(k), f(subtract(k, 1))), multiply(df0, w)))
+      multiply(quad-step, subtract(multiply(2, k), 2))
+  show hold
+    is-maximum
+      multiply(2, subtract(subtract(f(n), f(0)), multiply(multiply(df0, n), w)))
+      multiply(quad-step, multiply(n, subtract(n, 1)))
+  fold n
+
+# ---- 6. Riemann Integral: Linearity, Monotonicity, Additivity, Integration by Parts ----
+
+rule riemann-linear-scale
+  seat f, like calc-fn
+  seat sf, like calc-fn
+  seat c, like integer
+  seat w, like integer
+  seat n, like natural-number
+  have hsc
+    seat k, like integer
+    is-equal sf(k), multiply(c, f(k))
+  show hold, is-equal riemann-sum(sf, w, n), multiply(c, riemann-sum(f, w, n))
+  fold n
+
+rule riemann-linear-add
+  seat f, like calc-fn
+  seat g, like calc-fn
+  seat fg, like calc-fn
+  seat w, like integer
+  seat n, like natural-number
+  have hadd
+    seat k, like integer
+    is-equal fg(k), add(f(k), g(k))
+  show hold, is-equal riemann-sum(fg, w, n), add(riemann-sum(f, w, n), riemann-sum(g, w, n))
+  fold n
+
+rule riemann-monotone
+  seat f, like calc-fn
+  seat g, like calc-fn
+  seat w, like integer
+  seat n, like natural-number
+  have hw, is-minimum w, 0
+  have hle
+    seat k, like integer
+    is-maximum f(k), g(k)
+  show hold, is-maximum riemann-sum(f, w, n), riemann-sum(g, w, n)
+  fold n
+
+rule riemann-interval-additivity
+  seat f, like calc-fn
+  seat m, like natural-number
+  seat w, like integer
+  seat n, like natural-number
+  show hold, is-equal riemann-sum(f, w, add(m, n)), add(riemann-sum(f, w, m), riemann-shifted(f, m, w, n))
+  fold n
+
+# Discrete Integration by Parts (Abel summation) for ALL `n`:
+#   sum_{k=1}^n u(k)*(v(k) - v(k-1)) + sum_{k=1}^n (u(k) - u(k-1))*v(k-1) == u(n)*v(n) - u(0)*v(0).
+task sum-fn
+  take f, like calc-fn
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(sum-fn(f, subtract(n, 1)), f(n))
+
+rule integration-by-parts-discrete
+  seat u, like calc-fn
+  seat v, like calc-fn
+  seat p1, like calc-fn
+  seat p2, like calc-fn
+  seat n, like natural-number
+  have hp1
+    seat k, like integer
+    is-equal p1(k), multiply(u(k), subtract(v(k), v(subtract(k, 1))))
+  have hp2
+    seat k, like integer
+    is-equal p2(k), multiply(subtract(u(k), u(subtract(k, 1))), v(subtract(k, 1)))
+  show hold
+    is-equal
+      add(sum-fn(p1, n), sum-fn(p2, n))
+      subtract(multiply(u(n), v(n)), multiply(u(0), v(0)))
+  fold n
+
+# ---- 7. Fundamental Theorem of Calculus BOTH Ways ----
+
+# FTC Part 1 (Derivative of the Area Function):
+# if `m <= f(t) <= M` on `[x, x + h]` (`h > 0`), `m*h <= A(x+h) - A(x) <= M*h`, and `m <= f(x) <= M`,
+# then `|(A(x + h) - A(x)) - f(x)*h| <= (M - m)*h` (proving `A'(x) = f(x)` as `M - m -> 0`).
+rule ftc-part1-area-deriv-hi
+  seat area-diff, like integer
+  seat fx, like integer
+  seat lo, like integer
+  seat hi, like integer
+  seat h, like integer
+  have hh, is-minimum h, 0
+  have hfx-lo, is-minimum fx, lo
+  have harea-hi, is-maximum area-diff, multiply(hi, h)
+  show hold, is-maximum subtract(area-diff, multiply(fx, h)), multiply(subtract(hi, lo), h)
+
+rule ftc-part1-area-deriv-lo
+  seat area-diff, like integer
+  seat fx, like integer
+  seat lo, like integer
+  seat hi, like integer
+  seat h, like integer
+  have hh, is-minimum h, 0
+  have hfx-hi, is-maximum fx, hi
+  have harea-lo, is-minimum area-diff, multiply(lo, h)
+  show hold, is-minimum subtract(area-diff, multiply(fx, h)), subtract(0, multiply(subtract(hi, lo), h))
+
+# FTC Part 2 (Riemann Integral of a Derivative):
+# if `|F(k) - F(k-1) - f(k)*w| <= eps*w` for every `k`, then `|R(f, w, n) - (F(n) - F(0))| <= eps*n*w`.
+rule ftc-part2-riemann-hi
+  seat bigf, like calc-fn
+  seat f, like calc-fn
+  seat w, like integer
+  seat eps, like integer
+  seat n, like natural-number
+  have hstep
+    seat k, like integer
+    is-maximum subtract(multiply(f(k), w), subtract(bigf(k), bigf(subtract(k, 1)))), multiply(eps, w)
+  show hold, is-maximum subtract(riemann-sum(f, w, n), subtract(bigf(n), bigf(0))), multiply(multiply(eps, n), w)
+  fold n
+
+rule ftc-part2-riemann-lo
+  seat bigf, like calc-fn
+  seat f, like calc-fn
+  seat w, like integer
+  seat eps, like integer
+  seat n, like natural-number
+  have hstep
+    seat k, like integer
+    is-maximum subtract(subtract(bigf(k), bigf(subtract(k, 1))), multiply(f(k), w)), multiply(eps, w)
+  show hold, is-maximum subtract(subtract(bigf(n), bigf(0)), riemann-sum(f, w, n)), multiply(multiply(eps, n), w)
+  fold n

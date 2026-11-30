@@ -1,0 +1,39 @@
+# NEGATIVE CONTROL for code/number/real-complete.tree:
+# every false real-completeness claim must be refused.
+# Expected: 4 refusals.
+
+load @term/seed/number/real-complete
+  find pow-base
+
+# False: removing `x > 0` breaks Heron monotonicity (`x = -1, a = 0 => y = -1/2 > -1`).
+rule fail-heron-without-pos
+  seat a, like integer
+  seat x, like integer
+  seat y, like integer
+  have hge, is-minimum multiply(x, x), a
+  have hstep, is-equal multiply(multiply(2, x), y), add(multiply(x, x), a)
+  show hold, is-maximum y, x
+
+# False: removing nonnegativity breaks square root uniqueness (`x = -2, y = 2 => x^2 = y^2`).
+rule fail-sqrt-unique-signed
+  seat x, like integer
+  seat y, like integer
+  have hsq, is-equal multiply(x, x), multiply(y, y)
+  show hold, is-equal x, y
+
+# False: Cantor trisection cannot avoid `r` in the wrong half (`2*r >= a + b` does not force `c > r` in `[a + 2w, b]`).
+rule fail-cantor-wrong-third
+  seat a, like integer
+  seat b, like integer
+  seat w, like integer
+  seat r, like integer
+  seat c, like integer
+  have hw, is-above w, 0
+  have hlen, is-equal subtract(b, a), multiply(3, w)
+  have hclo, is-minimum c, add(a, multiply(2, w))
+  show hold, is-above c, r
+
+# False: `2^n` is not bounded below by `3^n + 1` (`n = 0 => 1 >= 2` is false).
+rule fail-pow2-exceeds-pow3
+  seat n, like natural-number
+  show hold, is-minimum pow-base(2, n), add(pow-base(3, n), 1)

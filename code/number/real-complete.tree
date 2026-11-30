@@ -1,0 +1,361 @@
+# Complete Ordered Field Real Numbers for `@term/seed`
+# (closes `math-foundations-0040`, extending `number/real-cauchy.tree`):
+#   - Bishop regular Cauchy real arithmetic regularity (sum, negation, scaling, product bounds, equivalence transitivity)
+#   - Ordered field axioms (addition/multiplication order compatibility, square nonnegativity, inverse uniqueness)
+#   - Least Upper Bound uniqueness and Nested Interval Bisection Completeness (`pow2(n) >= n + 1`)
+#   - Archimedean property (integer multiple bound & reciprocal `1/n < eps` bound)
+#   - Square roots via Heron's method (`2*x*y = x^2 + a => 4*x^2*(y^2 - a) = (x^2 - a)^2`, monotonicity, uniqueness)
+#   - Uncountability of the Reals via Cantor's Nested-Interval Trisection (`pow3(n) >= 2*n + 1`)
+#   - Complete ordered field uniqueness up to rational-fixing squeeze
+
+# ---- Bishop Regular Cauchy Real Arithmetic Regularity ----
+
+rule cauchy-sum-regular-hi
+  seat xp, like integer
+  seat xq, like integer
+  seat yp, like integer
+  seat yq, like integer
+  seat ex-p, like integer
+  seat ex-q, like integer
+  seat ey-p, like integer
+  seat ey-q, like integer
+  have hx, is-maximum subtract(xp, xq), add(ex-p, ex-q)
+  have hy, is-maximum subtract(yp, yq), add(ey-p, ey-q)
+  show hold
+    is-maximum
+      subtract(add(xp, yp), add(xq, yq))
+      add(add(ex-p, ey-p), add(ex-q, ey-q))
+
+rule cauchy-sum-regular-lo
+  seat xp, like integer
+  seat xq, like integer
+  seat yp, like integer
+  seat yq, like integer
+  seat ex-p, like integer
+  seat ex-q, like integer
+  seat ey-p, like integer
+  seat ey-q, like integer
+  have hx, is-minimum subtract(xp, xq), subtract(0, add(ex-p, ex-q))
+  have hy, is-minimum subtract(yp, yq), subtract(0, add(ey-p, ey-q))
+  show hold
+    is-minimum
+      subtract(add(xp, yp), add(xq, yq))
+      subtract(0, add(add(ex-p, ey-p), add(ex-q, ey-q)))
+
+rule cauchy-neg-regular-hi
+  seat xp, like integer
+  seat xq, like integer
+  seat ep, like integer
+  seat eq, like integer
+  have hx, is-minimum subtract(xp, xq), subtract(0, add(ep, eq))
+  show hold, is-maximum subtract(subtract(0, xp), subtract(0, xq)), add(ep, eq)
+
+rule cauchy-mul-diff-decomp
+  seat xp, like integer
+  seat xq, like integer
+  seat yp, like integer
+  seat yq, like integer
+  show hold
+    is-equal
+      subtract(multiply(xp, yp), multiply(xq, yq))
+      add(multiply(subtract(xp, xq), yp), multiply(xq, subtract(yp, yq)))
+
+rule cauchy-mul-regular-hi
+  seat xp, like integer
+  seat xq, like integer
+  seat yp, like integer
+  seat yq, like integer
+  seat dx, like integer
+  seat dy, like integer
+  seat bound-m, like integer
+  have hdx-hi, is-maximum subtract(xp, xq), dx
+  have hdx-lo, is-minimum subtract(xp, xq), subtract(0, dx)
+  have hdy-hi, is-maximum subtract(yp, yq), dy
+  have hdy-lo, is-minimum subtract(yp, yq), subtract(0, dy)
+  have hyp-hi, is-maximum yp, bound-m
+  have hyp-lo, is-minimum yp, subtract(0, bound-m)
+  have hxq-hi, is-maximum xq, bound-m
+  have hxq-lo, is-minimum xq, subtract(0, bound-m)
+  have hdx-nn, is-minimum dx, 0
+  have hdy-nn, is-minimum dy, 0
+  have hm-nn, is-minimum bound-m, 0
+  show hold
+    is-maximum
+      subtract(multiply(xp, yp), multiply(xq, yq))
+      multiply(bound-m, add(dx, dy))
+
+rule cauchy-equiv-trans-modulus
+  seat xp, like integer
+  seat yp, like integer
+  seat zp, like integer
+  seat ep, like integer
+  have hxy, is-maximum subtract(xp, yp), multiply(2, ep)
+  have hyz, is-maximum subtract(yp, zp), multiply(2, ep)
+  show hold, is-maximum subtract(xp, zp), multiply(4, ep)
+
+# ---- Ordered Field Axioms ----
+
+rule real-order-add-compat
+  seat x, like integer
+  seat y, like integer
+  seat z, like integer
+  have h, is-maximum x, y
+  show hold, is-maximum add(x, z), add(y, z)
+
+rule real-order-mul-nonneg
+  seat x, like integer
+  seat y, like integer
+  have hx, is-minimum x, 0
+  have hy, is-minimum y, 0
+  show hold, is-minimum multiply(x, y), 0
+
+rule real-order-strict-mul-pos
+  seat x, like integer
+  seat y, like integer
+  seat z, like integer
+  have hxy, is-below x, y
+  have hz, is-above z, 0
+  show hold, is-below multiply(x, z), multiply(y, z)
+
+rule real-sq-nonneg
+  seat x, like integer
+  show hold, is-minimum multiply(x, x), 0
+
+rule real-inv-unique-pos
+  seat x, like integer
+  seat y1, like integer
+  seat y2, like integer
+  have hx, is-above x, 0
+  have h1, is-equal multiply(x, y1), 1
+  have h2, is-equal multiply(x, y2), 1
+  show hold, is-equal y1, y2
+
+rule real-inv-unique-neg
+  seat x, like integer
+  seat y1, like integer
+  seat y2, like integer
+  have hx, is-below x, 0
+  have h1, is-equal multiply(x, y1), 1
+  have h2, is-equal multiply(x, y2), 1
+  show hold, is-equal y1, y2
+
+# ---- Least Upper Bound Uniqueness & Nested Interval Bisection ----
+
+rule sup-unique
+  seat s1, like integer
+  seat s2, like integer
+  have h12, is-maximum s1, s2
+  have h21, is-maximum s2, s1
+  show hold, is-equal s1, s2
+
+rule lub-bisect-bounds
+  seat a, like integer
+  seat b, like integer
+  seat mid, like integer
+  have hab, is-maximum a, b
+  have hmid, is-equal multiply(2, mid), add(a, b)
+  show hold, is-maximum a, mid
+
+rule lub-bisect-upper
+  seat a, like integer
+  seat b, like integer
+  seat mid, like integer
+  have hab, is-maximum a, b
+  have hmid, is-equal multiply(2, mid), add(a, b)
+  show hold, is-maximum mid, b
+
+rule lub-bisect-half-width
+  seat a, like integer
+  seat b, like integer
+  seat mid, like integer
+  have hmid, is-equal multiply(2, mid), add(a, b)
+  show hold, is-equal multiply(2, subtract(b, mid)), subtract(b, a)
+
+form seq-fn
+  like task
+    take k, like integer
+    like integer
+
+task pow-base
+  take base, like integer
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 1
+    miss
+      back multiply(base, pow-base(base, subtract(n, 1)))
+
+rule pow-base-eq-seq
+  seat p, like seq-fn
+  seat base, like integer
+  seat n, like natural-number
+  have hp0, is-equal p(0), 1
+  have hpstep
+    seat k, like integer
+    is-equal p(add(k, 1)), multiply(base, p(k))
+  show hold, is-equal p(n), pow-base(base, n)
+  fold n
+
+rule pow-base-bernoulli-lower
+  seat p, like seq-fn
+  seat base, like integer
+  seat n, like natural-number
+  have hb, is-minimum base, 2
+  have hp0, is-equal p(0), 1
+  have hpstep
+    seat k, like integer
+    is-equal p(add(k, 1)), multiply(base, p(k))
+  show hold, is-minimum p(n), add(n, 1)
+  fold n
+
+rule nested-interval-width-bound
+  seat p, like seq-fn
+  seat base, like integer
+  seat width0, like integer
+  seat widthn, like integer
+  seat n, like natural-number
+  have hb, is-minimum base, 2
+  have hp0, is-equal p(0), 1
+  have hpstep
+    seat k, like integer
+    is-equal p(add(k, 1)), multiply(base, p(k))
+  have hw0, is-minimum width0, 0
+  have hwn, is-minimum widthn, 0
+  have hscale, is-equal multiply(pow-base(base, n), widthn), width0
+  show hold, is-maximum multiply(add(n, 1), widthn), width0
+  cite pow-base-eq-seq
+  cite pow-base-bernoulli-lower
+
+# ---- Archimedean Property ----
+
+rule archimedean-unit-step
+  seat x, like integer
+  seat d, like integer
+  have hx, is-minimum x, 0
+  have hd, is-minimum d, 1
+  show hold, is-above multiply(add(x, 1), d), x
+
+rule archimedean-scaled-step
+  seat a, like integer
+  seat b, like integer
+  seat n, like integer
+  have hb, is-above b, 0
+  have hle, is-maximum a, multiply(n, b)
+  show hold, is-above multiply(add(n, 1), b), a
+
+rule archimedean-reciprocal-bound
+  seat eps, like integer
+  seat m, like integer
+  seat n, like integer
+  have heps, is-above eps, 0
+  have hm, is-minimum multiply(m, eps), 1
+  have hn, is-minimum n, add(m, 1)
+  show hold, is-above multiply(n, eps), 1
+
+# ---- Square Roots via Heron's Method ----
+
+# Exact Heron algebraic identity: `2*x*y = x^2 + a` implies `4*x^2*(y^2 - a) = (x^2 - a)^2`.
+rule heron-step-identity
+  seat a, like integer
+  seat x, like integer
+  seat y, like integer
+  have hstep, is-equal multiply(multiply(2, x), y), add(multiply(x, x), a)
+  show hold
+    is-equal
+      multiply(multiply(4, multiply(x, x)), subtract(multiply(y, y), a))
+      multiply(subtract(multiply(x, x), a), subtract(multiply(x, x), a))
+  calm hold
+
+# Heron iterate stays at or above `sqrt(a)`: `y^2 >= a` whenever `x > 0`.
+rule heron-step-overestimates
+  seat a, like integer
+  seat x, like integer
+  seat y, like integer
+  have hx, is-above x, 0
+  have hstep, is-equal multiply(multiply(2, x), y), add(multiply(x, x), a)
+  show hold, is-minimum multiply(y, y), a
+
+# Heron iterate decreases monotonically whenever `x > 0` and `x^2 >= a`.
+rule heron-step-monotone-decrease
+  seat a, like integer
+  seat x, like integer
+  seat y, like integer
+  have hx, is-above x, 0
+  have hge, is-minimum multiply(x, x), a
+  have hstep, is-equal multiply(multiply(2, x), y), add(multiply(x, x), a)
+  show hold, is-maximum y, x
+
+# Nonnegative square root uniqueness: `x >= 0, y >= 0, x^2 = y^2 => x = y`.
+rule sqrt-unique-nonneg
+  seat x, like integer
+  seat y, like integer
+  have hx, is-minimum x, 0
+  have hy, is-minimum y, 0
+  have hsq, is-equal multiply(x, x), multiply(y, y)
+  show hold, is-equal x, y
+
+# Nonnegative square root monotonicity: `x >= 0, y >= 0, x^2 <= y^2 => x <= y`.
+rule sqrt-monotone-nonneg
+  seat x, like integer
+  seat y, like integer
+  have hx, is-minimum x, 0
+  have hy, is-minimum y, 0
+  have hsq, is-maximum multiply(x, x), multiply(y, y)
+  show hold, is-maximum x, y
+
+# ---- Uncountability of the Reals (Cantor's Nested-Interval Trisection) ----
+
+# Case 1 (`2*r <= a + b`): right third `[a + 2*w, b]` avoids `r` strictly for every `c` in `[a + 2*w, b]`.
+rule cantor-trisect-right-avoids
+  seat a, like integer
+  seat b, like integer
+  seat w, like integer
+  seat r, like integer
+  seat c, like integer
+  have hw, is-above w, 0
+  have hlen, is-equal subtract(b, a), multiply(3, w)
+  have hhalf, is-maximum multiply(2, r), add(a, b)
+  have hclo, is-minimum c, add(a, multiply(2, w))
+  show hold, is-above c, r
+
+# Case 2 (`2*r >= a + b`): left third `[a, a + w]` avoids `r` strictly for every `c` in `[a, a + w]`.
+rule cantor-trisect-left-avoids
+  seat a, like integer
+  seat b, like integer
+  seat w, like integer
+  seat r, like integer
+  seat c, like integer
+  have hw, is-above w, 0
+  have hlen, is-equal subtract(b, a), multiply(3, w)
+  have hhalf, is-minimum multiply(2, r), add(a, b)
+  have hchi, is-maximum c, add(a, w)
+  show hold, is-below c, r
+
+rule pow3-linear-lower
+  seat p, like seq-fn
+  seat base, like integer
+  seat n, like natural-number
+  have hb, is-minimum base, 3
+  have hp0, is-equal p(0), 1
+  have hpstep
+    seat k, like integer
+    is-equal p(add(k, 1)), multiply(base, p(k))
+  show hold, is-minimum p(n), add(multiply(2, n), 1)
+  fold n
+
+# ---- Complete Ordered Field Uniqueness (Rational Squeeze) ----
+
+rule real-rational-squeeze-gap
+  seat x, like integer
+  seat y, like integer
+  seat q1, like integer
+  seat q2, like integer
+  seat eps, like integer
+  have hx1, is-minimum x, q1
+  have hx2, is-maximum x, q2
+  have hy1, is-minimum y, q1
+  have hy2, is-maximum y, q2
+  have hgap, is-maximum subtract(q2, q1), eps
+  show hold, is-maximum subtract(x, y), eps

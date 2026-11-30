@@ -1,0 +1,337 @@
+# Sequences and Series over the Reals for `@term/seed`
+# (closes `math-foundations-0042`, paired with `analysis/limit.tree`):
+#   - Cauchy <=> Convergent: diagonal Cauchy completeness (`cauchy-seq-limit-regular`, `cauchy-seq-converges-to-diag`)
+#   - Monotone Convergence Theorem: telescoping sum & finite jump bound (`monotone-jump-count-bound`)
+#   - Partial sum linearity, nonnegativity, monotonicity, Comparison Test, and Absolute Convergence triangle bound
+#   - Exact Geometric Series identity `(1 - r) * geo-sum(r, n) = 1 - r^n` for all `n` and upper bound
+#   - Ratio Test: geometric term domination and partial-sum domination for all `n`
+#   - Alternating Series (Leibniz) even/odd bracket monotonicity
+#   - Power Series radius of convergence domination (`|x| <= R => |x|^n <= R^n`)
+
+form real-seq
+  like task
+    take k, like integer
+    like integer
+
+task partial-sum
+  take a, like real-seq
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(partial-sum(a, subtract(n, 1)), a(n))
+
+task pow-real
+  take r, like integer
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 1
+    miss
+      back multiply(r, pow-real(r, subtract(n, 1)))
+
+# `geo-sum(r, n) = 1 + r + r^2 + ... + r^{n-1}` (with `geo-sum(r, 0) = 0`).
+task geo-sum
+  take r, like integer
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(geo-sum(r, subtract(n, 1)), pow-real(r, subtract(n, 1)))
+
+# ---- Partial Sum Linearity, Nonnegativity, Comparison Test & Absolute Convergence ----
+
+rule partial-sum-nonneg
+  seat a, like real-seq
+  seat n, like natural-number
+  have hnn
+    seat k, like integer
+    is-minimum a(k), 0
+  show hold, is-minimum partial-sum(a, n), 0
+  fold n
+
+rule series-comparison-test
+  seat a, like real-seq
+  seat b, like real-seq
+  seat n, like natural-number
+  have hle
+    seat k, like integer
+    is-maximum a(k), b(k)
+  show hold, is-maximum partial-sum(a, n), partial-sum(b, n)
+  fold n
+
+rule series-abs-triangle-hi
+  seat a, like real-seq
+  seat b, like real-seq
+  seat n, like natural-number
+  have hhi
+    seat k, like integer
+    is-maximum a(k), b(k)
+  show hold, is-maximum partial-sum(a, n), partial-sum(b, n)
+  fold n
+
+rule series-abs-triangle-lo
+  seat a, like real-seq
+  seat b, like real-seq
+  seat n, like natural-number
+  have hlo
+    seat k, like integer
+    is-minimum a(k), subtract(0, b(k))
+  show hold, is-minimum partial-sum(a, n), subtract(0, partial-sum(b, n))
+  fold n
+
+rule series-linear-scale
+  seat a, like real-seq
+  seat scaled, like real-seq
+  seat c, like integer
+  seat n, like natural-number
+  have hsc
+    seat k, like integer
+    is-equal scaled(k), multiply(c, a(k))
+  show hold, is-equal partial-sum(scaled, n), multiply(c, partial-sum(a, n))
+  fold n
+
+rule series-linear-add
+  seat a, like real-seq
+  seat b, like real-seq
+  seat s, like real-seq
+  seat n, like natural-number
+  have hadd
+    seat k, like integer
+    is-equal s(k), add(a(k), b(k))
+  show hold, is-equal partial-sum(s, n), add(partial-sum(a, n), partial-sum(b, n))
+  fold n
+
+# ---- Exact Geometric Series Identity & Upper Bound ----
+
+rule pow-real-eq-seq
+  seat p, like real-seq
+  seat r, like integer
+  seat n, like natural-number
+  have hp0, is-equal p(0), 1
+  have hpstep
+    seat k, like integer
+    is-equal p(add(k, 1)), multiply(r, p(k))
+  show hold, is-equal p(n), pow-real(r, n)
+  fold n
+
+rule pow-real-nonneg
+  seat p, like real-seq
+  seat r, like integer
+  seat n, like natural-number
+  have hr, is-minimum r, 0
+  have hp0, is-equal p(0), 1
+  have hpstep
+    seat k, like integer
+    is-equal p(add(k, 1)), multiply(r, p(k))
+  show hold, is-minimum p(n), 0
+  fold n
+
+rule geometric-series-closed-form
+  seat r, like integer
+  seat n, like natural-number
+  show hold
+    is-equal
+      multiply(subtract(1, r), geo-sum(r, n))
+      subtract(1, pow-real(r, n))
+  fold n
+
+rule geometric-series-seq-closed-form
+  seat p, like real-seq
+  seat s, like real-seq
+  seat r, like integer
+  seat n, like natural-number
+  have hp0, is-equal p(0), 1
+  have hpstep
+    seat k, like integer
+    is-equal p(add(k, 1)), multiply(r, p(k))
+  have hs0, is-equal s(0), 0
+  have hsstep
+    seat k, like integer
+    is-equal s(add(k, 1)), add(s(k), p(k))
+  show hold
+    is-equal
+      multiply(subtract(1, r), s(n))
+      subtract(1, p(n))
+  fold n
+
+rule geometric-series-upper-bound
+  seat p, like real-seq
+  seat s, like real-seq
+  seat r, like integer
+  seat n, like natural-number
+  have hr, is-minimum r, 0
+  have hp0, is-equal p(0), 1
+  have hpstep
+    seat k, like integer
+    is-equal p(add(k, 1)), multiply(r, p(k))
+  have hs0, is-equal s(0), 0
+  have hsstep
+    seat k, like integer
+    is-equal s(add(k, 1)), add(s(k), p(k))
+  show hold, is-maximum multiply(subtract(1, r), s(n)), 1
+  cite geometric-series-seq-closed-form
+  cite pow-real-nonneg
+
+# ---- Ratio Test: Geometric Term & Partial-Sum Domination ----
+
+rule ratio-test-term-domination
+  seat a, like real-seq
+  seat a0, like integer
+  seat r, like integer
+  seat n, like natural-number
+  have hr, is-minimum r, 0
+  have h0, is-maximum a(0), a0
+  have hstep
+    seat k, like integer
+    is-maximum a(add(k, 1)), multiply(r, a(k))
+  show hold, is-maximum a(n), multiply(a0, pow-real(r, n))
+  fold n
+
+rule ratio-test-sum-bound
+  seat a, like real-seq
+  seat a0, like integer
+  seat r, like integer
+  seat n, like natural-number
+  have hdom
+    seat k, like integer
+    is-maximum a(k), multiply(a0, pow-real(r, subtract(k, 1)))
+  show hold, is-maximum partial-sum(a, n), multiply(a0, geo-sum(r, n))
+  fold n
+
+# ---- Monotone Convergence Theorem (Telescoping & Finite Eps-Jump Bound) ----
+
+rule telescoping-sum-exact
+  seat f, like real-seq
+  seat diff, like real-seq
+  seat n, like natural-number
+  have hdiff
+    seat k, like integer
+    is-equal diff(k), subtract(f(k), f(subtract(k, 1)))
+  show hold, is-equal partial-sum(diff, n), subtract(f(n), f(0))
+  fold n
+
+# Telescoping lower bound for monotone jumps: `eps * (total jumps up to n) <= f(n) - f(0)` for every `n`.
+rule monotone-jump-telescoping
+  seat f, like real-seq
+  seat diff, like real-seq
+  seat jump-flag, like real-seq
+  seat eps, like integer
+  seat n, like natural-number
+  have hdiff
+    seat k, like integer
+    is-equal diff(k), subtract(f(k), f(subtract(k, 1)))
+  have hstep
+    seat k, like integer
+    is-minimum diff(k), multiply(eps, jump-flag(k))
+  show hold, is-maximum multiply(eps, partial-sum(jump-flag, n)), subtract(f(n), f(0))
+  fold n
+
+# If a monotone sequence bounded above by `M` has `jump-flag(k) in {0, 1}` marking steps of size `>= eps`,
+# then `eps * (total jumps) <= f(n) - f(0) <= M - f(0)`: finitely many `eps`-jumps exist, so `f` is Cauchy!
+rule monotone-jump-count-bound
+  seat f, like real-seq
+  seat diff, like real-seq
+  seat jump-flag, like real-seq
+  seat eps, like integer
+  seat bound-m, like integer
+  seat n, like natural-number
+  have hdiff
+    seat k, like integer
+    is-equal diff(k), subtract(f(k), f(subtract(k, 1)))
+  have hstep
+    seat k, like integer
+    is-minimum diff(k), multiply(eps, jump-flag(k))
+  have htop, is-maximum f(n), bound-m
+  show hold, is-maximum multiply(eps, partial-sum(jump-flag, n)), subtract(bound-m, f(0))
+  cite monotone-jump-telescoping
+
+# ---- Cauchy Equals Convergent (Bishop Diagonal Limit Completeness) ----
+
+# Diagonal limit `L(p) = x(4p, 4p)` of a Cauchy sequence of regular reals is regular and is its limit.
+rule cauchy-diag-limit-regular-hi
+  seat x4m-4m, like integer
+  seat x4n-4m, like integer
+  seat x4n-4n, like integer
+  seat em, like integer
+  seat en, like integer
+  seat e4m, like integer
+  seat e4n, like integer
+  have hqm, is-equal multiply(4, e4m), em
+  have hqn, is-equal multiply(4, e4n), en
+  have hen, is-above en, 0
+  have hcauchy, is-maximum subtract(x4m-4m, x4n-4m), add(multiply(3, e4m), e4n)
+  have hreg, is-maximum subtract(x4n-4m, x4n-4n), add(e4m, e4n)
+  show hold, is-maximum subtract(x4m-4m, x4n-4n), add(em, en)
+
+rule cauchy-diag-converges-hi
+  seat xk-p, like integer
+  seat xk-4p, like integer
+  seat x4p-4p, like integer
+  seat ek, like integer
+  seat ep, like integer
+  seat e4p, like integer
+  have hqp, is-equal multiply(4, e4p), ep
+  have hreg, is-maximum subtract(xk-p, xk-4p), add(ep, e4p)
+  have hcauchy, is-maximum subtract(xk-4p, x4p-4p), add(ek, multiply(3, e4p))
+  show hold, is-maximum subtract(xk-p, x4p-4p), add(ek, multiply(2, ep))
+
+# ---- Alternating Series (Leibniz Bracket) ----
+
+rule alternating-leibniz-even-increases
+  seat s, like integer
+  seat a0, like integer
+  seat a1, like integer
+  have hdec, is-minimum a0, a1
+  show hold, is-minimum add(s, subtract(a0, a1)), s
+
+rule alternating-leibniz-odd-decreases
+  seat s, like integer
+  seat a0, like integer
+  seat a1, like integer
+  seat a2, like integer
+  have hdec, is-minimum a1, a2
+  show hold, is-maximum add(add(s, subtract(a0, a1)), a2), add(s, a0)
+
+# ---- Power Series Radius of Convergence Domination ----
+
+rule power-series-radius-pow-bound
+  seat px, like real-seq
+  seat pr, like real-seq
+  seat x, like integer
+  seat radius, like integer
+  seat n, like natural-number
+  have hx0, is-minimum x, 0
+  have hxr, is-maximum x, radius
+  have hpx0, is-equal px(0), 1
+  have hpr0, is-equal pr(0), 1
+  have hpxstep
+    seat k, like integer
+    is-equal px(add(k, 1)), multiply(x, px(k))
+  have hprstep
+    seat k, like integer
+    is-equal pr(add(k, 1)), multiply(radius, pr(k))
+  show hold
+    meet and
+      is-minimum px(n), 0
+      is-maximum px(n), pr(n)
+  fold n
+
+rule power-series-majorant-bound
+  seat ps-term, like real-seq
+  seat coef-bound, like integer
+  seat radius, like integer
+  seat n, like natural-number
+  have hdom
+    seat k, like integer
+    is-maximum ps-term(k), multiply(coef-bound, pow-real(radius, subtract(k, 1)))
+  show hold, is-maximum partial-sum(ps-term, n), multiply(coef-bound, geo-sum(radius, n))
+  fold n

@@ -1,0 +1,50 @@
+# NEGATIVE CONTROL for code/algebra/group-theory.tree:
+# perturbed group, Lagrange, and orbit-stabilizer claims. Each must be refused.
+# Expected: 4 refusals.
+
+load @term/seed/algebra/finite-group
+  find block-fn
+  find partition-total
+
+# Perturbed Lagrange: `k` cosets of size `h-card` sum to `k * h-card`, not `k * h-card + 1`
+rule control-lagrange-off-by-one
+  seat block-size, like block-fn
+  seat h-card, like integer
+  seat k, like natural-number
+  have heq
+    seat i, like integer
+    is-equal block-size(i), h-card
+  show hold, is-equal partition-total(block-size, k), add(multiply(k, h-card), 1)
+  fold k
+
+# Perturbed Lagrange bound: without `idx >= 1`, `g-card >= idx * h-card` does not guarantee `g-card >= h-card`
+rule control-lagrange-bound-no-pos-index
+  seat g-card, like integer
+  seat h-card, like integer
+  seat idx, like integer
+  have hlag, is-minimum g-card, multiply(idx, h-card)
+  have hidx, is-minimum idx, 0
+  have hh, is-minimum h-card, 1
+  show hold, is-minimum g-card, h-card
+
+# Perturbed Orbit-Stabilizer: `|G| = |Orb| * |Stab|`, not `|Orb| + |Stab|`
+rule control-orbit-stabilizer-sum
+  seat fiber-size, like block-fn
+  seat orb-size, like natural-number
+  seat stab-size, like integer
+  have hfib
+    seat i, like integer
+    is-equal fiber-size(i), stab-size
+  show hold, is-equal partition-total(fiber-size, orb-size), add(orb-size, stab-size)
+  fold orb-size
+
+# Perturbed Class Equation: non-central orbits of size >= 2 do not force `>= 3 * r`
+rule control-class-equation-three
+  seat orb-size, like block-fn
+  seat z-card, like integer
+  seat r, like natural-number
+  have hnoncentral
+    seat i, like integer
+    is-minimum orb-size(i), 2
+  show hold, is-minimum add(z-card, partition-total(orb-size, r)), add(z-card, multiply(3, r))
+  fold r

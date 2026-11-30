@@ -1,0 +1,51 @@
+# NEGATIVE CONTROL for code/analysis/calculus.tree:
+# false Fermat, Rolle, Riemann monotonicity, and FTC claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/analysis/calculus
+  find riemann-sum
+
+# False: Fermat interior maximum bound fails if `h` can be negative (`h = -1`).
+rule control-fermat-without-pos-h
+  seat fx0, like integer
+  seat fplus, like integer
+  seat deriv, like integer
+  seat h, like integer
+  seat eps, like integer
+  have hmax, is-maximum fplus, fx0
+  have hdiff, is-minimum subtract(subtract(fplus, fx0), multiply(deriv, h)), subtract(0, multiply(eps, h))
+  show hold, is-maximum deriv, eps
+
+# False: Riemann monotonicity fails when mesh width `w` can be negative (`w = -1`).
+rule control-riemann-monotone-neg-width
+  seat f, like calc-fn
+  seat g, like calc-fn
+  seat w, like integer
+  seat n, like natural-number
+  have hle
+    seat k, like integer
+    is-maximum f(k), g(k)
+  show hold, is-maximum riemann-sum(f, w, n), riemann-sum(g, w, n)
+  fold n
+
+# False: Rolle bracket fails without `b > a` (`a = b` allows any `slope-lo > 0`).
+rule control-rolle-degenerate-interval
+  seat fa, like integer
+  seat fb, like integer
+  seat a, like integer
+  seat b, like integer
+  seat slope-lo, like integer
+  have heq, is-equal fb, fa
+  have hlo, is-minimum subtract(fb, fa), multiply(slope-lo, subtract(b, a))
+  show hold, is-maximum slope-lo, 0
+
+# False: FTC Part 1 area derivative squeeze fails without `h >= 0`.
+rule control-ftc1-without-nonneg-h
+  seat area-diff, like integer
+  seat fx, like integer
+  seat lo, like integer
+  seat hi, like integer
+  seat h, like integer
+  have hfx-lo, is-minimum fx, lo
+  have harea-hi, is-maximum area-diff, multiply(hi, h)
+  show hold, is-maximum subtract(area-diff, multiply(fx, h)), multiply(subtract(hi, lo), h)

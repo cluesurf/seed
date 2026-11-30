@@ -1,0 +1,41 @@
+# NEGATIVE CONTROL for code/algebra/quotient.tree:
+# perturbed quotient ring decomposition and Z/pZ inverse identities. Each must be refused.
+# Expected: 4 refusals.
+
+# Perturbed ring multiplication decomposition: missing `a2 * (b1 - b2)` term fails
+rule control-quot-ring-mul-decomp-missing
+  seat a1, like integer
+  seat a2, like integer
+  seat b1, like integer
+  seat b2, like integer
+  show hold, is-equal subtract(multiply(a1, b1), multiply(a2, b2)), multiply(subtract(a1, a2), b1)
+
+# Perturbed Bezout inverse: `u * a + v * p = 1` gives `u * a - 1 = (-v) * p`, not `v * p`
+rule control-zmod-bezout-wrong-sign
+  seat a, like integer
+  seat p, like integer
+  seat u, like integer
+  seat v, like integer
+  have hbez, is-equal add(multiply(u, a), multiply(v, p)), 1
+  show hold, is-equal subtract(multiply(u, a), 1), multiply(v, p)
+
+# Perturbed inverse uniqueness: `(u1 - u2) * a` equals `(q1 - q2) * p`, not `(q1 + q2) * p`
+rule control-zmod-inv-unique-wrong-sum
+  seat a, like integer
+  seat p, like integer
+  seat u1, like integer
+  seat u2, like integer
+  seat q1, like integer
+  seat q2, like integer
+  have h1, is-equal subtract(multiply(u1, a), 1), multiply(q1, p)
+  have h2, is-equal subtract(multiply(u2, a), 1), multiply(q2, p)
+  show hold, is-equal multiply(subtract(u1, u2), a), multiply(add(q1, q2), p)
+
+# Perturbed Bezout: `u * a + v * p = 2` does not make `u * a - 1` a multiple `(-v) * p`
+rule control-zmod-bezout-two
+  seat a, like integer
+  seat p, like integer
+  seat u, like integer
+  seat v, like integer
+  have hbez, is-equal add(multiply(u, a), multiply(v, p)), 2
+  show hold, is-equal subtract(multiply(u, a), 1), multiply(subtract(0, v), p)

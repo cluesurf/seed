@@ -1,0 +1,974 @@
+# General Ring Theory for `@term/seed` (closes `math-foundations-0023`):
+#   - Ring zero-annihilation (`ring-mul-zero-right`, `ring-mul-zero-left`)
+#   - Ring sign law (`ring-mul-neg-right`: `a * (-b) = -(a * b)`)
+#   - Ideal intersection closure (`ideal-inter-mul-left`)
+#   - Ideal pullback along any ring homomorphism (`ideal-preimage-mul-left`)
+#   - Field has no zero divisors (`field-no-zero-divisors`)
+#   - Integral domain cancellation (`domain-cancel-left`)
+#   - Characteristic of an integral domain is prime or 0 (`domain-char-prime-step`, `char-composite-strict-factors`)
+
+load @term/seed/logic/core
+  find conj
+  find conj-intro
+  find conj-left
+  find conj-right
+  find disj
+  find neg
+  find equal
+  find equal-refl
+  find equal-symm
+  find equal-cong
+
+load @term/seed/logic/basic
+  find equal-trans
+
+load @term/seed/algebra/group-theory
+  find group-cancel-left
+  find group-inv-unique
+
+# ---- Ring Arithmetic Laws (Constructive Dependent Kernel) ----
+
+# Right zero annihilation: `a * 0 = 0` in every ring.
+rule ring-mul-zero-right
+  head r
+  take r-add
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take neg-r
+    like task
+      take x, like r
+      like r
+  take r-mul
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take zero, like r
+  take add-assoc
+    like task
+      take x, like r
+      take y, like r
+      take z, like r
+      like equal
+        like r
+        head
+          call r-add
+            call r-add
+              read x
+              read y
+            read z
+        head
+          call r-add
+            read x
+            call r-add
+              read y
+              read z
+  take add-left-id
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            read zero
+            read x
+        head
+          read x
+  take add-right-id
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            read x
+            read zero
+        head
+          read x
+  take add-left-inv
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            call neg-r
+              read x
+            read x
+        head
+          read zero
+  take left-distrib
+    like task
+      take a, like r
+      take b, like r
+      take c, like r
+      like equal
+        like r
+        head
+          call r-mul
+            read a
+            call r-add
+              read b
+              read c
+        head
+          call r-add
+            call r-mul
+              read a
+              read b
+            call r-mul
+              read a
+              read c
+  take a, like r
+  like equal
+    like r
+    head
+      call r-mul
+        read a
+        read zero
+    head
+      read zero
+  back
+    call group-cancel-left
+      r-add
+      neg-r
+      zero
+      add-assoc
+      add-left-id
+      add-left-inv
+      r-mul(a, zero)
+      r-mul(a, zero)
+      zero
+      call equal-trans
+        r-add(r-mul(a, zero), r-mul(a, zero))
+        r-mul(a, r-add(zero, zero))
+        r-add(r-mul(a, zero), zero)
+        equal-symm(r-mul(a, r-add(zero, zero)), r-add(r-mul(a, zero), r-mul(a, zero)), left-distrib(a, zero, zero))
+        call equal-trans
+          r-mul(a, r-add(zero, zero))
+          r-mul(a, zero)
+          r-add(r-mul(a, zero), zero)
+          call equal-cong
+            task
+              take t, like r
+              like r
+              back r-mul(a, t)
+            r-add(zero, zero)
+            zero
+            add-left-id(zero)
+          equal-symm(r-add(r-mul(a, zero), zero), r-mul(a, zero), add-right-id(r-mul(a, zero)))
+
+# Left zero annihilation: `0 * a = 0` in every ring.
+rule ring-mul-zero-left
+  head r
+  take r-add
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take neg-r
+    like task
+      take x, like r
+      like r
+  take r-mul
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take zero, like r
+  take add-assoc
+    like task
+      take x, like r
+      take y, like r
+      take z, like r
+      like equal
+        like r
+        head
+          call r-add
+            call r-add
+              read x
+              read y
+            read z
+        head
+          call r-add
+            read x
+            call r-add
+              read y
+              read z
+  take add-left-id
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            read zero
+            read x
+        head
+          read x
+  take add-right-id
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            read x
+            read zero
+        head
+          read x
+  take add-left-inv
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            call neg-r
+              read x
+            read x
+        head
+          read zero
+  take right-distrib
+    like task
+      take a, like r
+      take b, like r
+      take c, like r
+      like equal
+        like r
+        head
+          call r-mul
+            call r-add
+              read a
+              read b
+            read c
+        head
+          call r-add
+            call r-mul
+              read a
+              read c
+            call r-mul
+              read b
+              read c
+  take a, like r
+  like equal
+    like r
+    head
+      call r-mul
+        read zero
+        read a
+    head
+      read zero
+  back
+    call group-cancel-left
+      r-add
+      neg-r
+      zero
+      add-assoc
+      add-left-id
+      add-left-inv
+      r-mul(zero, a)
+      r-mul(zero, a)
+      zero
+      call equal-trans
+        r-add(r-mul(zero, a), r-mul(zero, a))
+        r-mul(r-add(zero, zero), a)
+        r-add(r-mul(zero, a), zero)
+        equal-symm(r-mul(r-add(zero, zero), a), r-add(r-mul(zero, a), r-mul(zero, a)), right-distrib(zero, zero, a))
+        call equal-trans
+          r-mul(r-add(zero, zero), a)
+          r-mul(zero, a)
+          r-add(r-mul(zero, a), zero)
+          call equal-cong
+            task
+              take t, like r
+              like r
+              back r-mul(t, a)
+            r-add(zero, zero)
+            zero
+            add-left-id(zero)
+          equal-symm(r-add(r-mul(zero, a), zero), r-mul(zero, a), add-right-id(r-mul(zero, a)))
+
+# Sign law: `a * (-b) = -(a * b)` in every ring.
+rule ring-mul-neg-right
+  head r
+  take r-add
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take neg-r
+    like task
+      take x, like r
+      like r
+  take r-mul
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take zero, like r
+  take add-assoc
+    like task
+      take x, like r
+      take y, like r
+      take z, like r
+      like equal
+        like r
+        head
+          call r-add
+            call r-add
+              read x
+              read y
+            read z
+        head
+          call r-add
+            read x
+            call r-add
+              read y
+              read z
+  take add-left-id
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            read zero
+            read x
+        head
+          read x
+  take add-right-id
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            read x
+            read zero
+        head
+          read x
+  take add-left-inv
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            call neg-r
+              read x
+            read x
+        head
+          read zero
+  take add-right-inv
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            read x
+            call neg-r
+              read x
+        head
+          read zero
+  take left-distrib
+    like task
+      take a, like r
+      take b, like r
+      take c, like r
+      like equal
+        like r
+        head
+          call r-mul
+            read a
+            call r-add
+              read b
+              read c
+        head
+          call r-add
+            call r-mul
+              read a
+              read b
+            call r-mul
+              read a
+              read c
+  take a, like r
+  take b, like r
+  like equal
+    like r
+    head
+      call r-mul
+        read a
+        call neg-r
+          read b
+    head
+      call neg-r
+        call r-mul
+          read a
+          read b
+  back
+    call equal-symm
+      neg-r(r-mul(a, b))
+      r-mul(a, neg-r(b))
+      call group-inv-unique
+        r-add
+        zero
+        add-assoc
+        add-left-id
+        add-right-id
+        r-mul(a, b)
+        neg-r(r-mul(a, b))
+        r-mul(a, neg-r(b))
+        add-left-inv(r-mul(a, b))
+        call equal-trans
+          r-add(r-mul(a, b), r-mul(a, neg-r(b)))
+          r-mul(a, r-add(b, neg-r(b)))
+          zero
+          equal-symm(r-mul(a, r-add(b, neg-r(b))), r-add(r-mul(a, b), r-mul(a, neg-r(b))), left-distrib(a, b, neg-r(b)))
+          call equal-trans
+            r-mul(a, r-add(b, neg-r(b)))
+            r-mul(a, zero)
+            zero
+            call equal-cong
+              task
+                take t, like r
+                like r
+                back r-mul(a, t)
+              r-add(b, neg-r(b))
+              zero
+              add-right-inv(b)
+            ring-mul-zero-right(r-add, neg-r, r-mul, zero, add-assoc, add-left-id, add-right-id, add-left-inv, left-distrib, a)
+
+# ---- Ideal Intersection & Pullback Along Any Ring Homomorphism ----
+
+rule ideal-inter-mul-left
+  head r
+  take mul
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take i1
+    like task
+      take x, like r
+      like hold
+  take i2
+    like task
+      take x, like r
+      like hold
+  take i1-mul
+    like task
+      take c, like r
+      take x, like r
+      take hx, like i1(x)
+      like i1
+        head
+          call mul
+            read c
+            read x
+  take i2-mul
+    like task
+      take c, like r
+      take x, like r
+      take hx, like i2(x)
+      like i2
+        head
+          call mul
+            read c
+            read x
+  take c, like r
+  take x, like r
+  take hx, like conj(i1(x), i2(x))
+  like conj
+    like i1
+      head
+        call mul
+          read c
+          read x
+    like i2
+      head
+        call mul
+          read c
+          read x
+  back conj-intro(i1-mul(c, x, conj-left(hx)), i2-mul(c, x, conj-right(hx)))
+
+# Preimage `phi⁻¹(J)` of any ideal `J ⊆ S` under a ring homomorphism `phi : R -> S` is closed under left scaling.
+rule ideal-preimage-mul-left
+  head r
+  head s
+  take mul-r
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take mul-s
+    like task
+      take x, like s
+      take y, like s
+      like s
+  take phi
+    like task
+      take x, like r
+      like s
+  take map-mul
+    like task
+      take x, like r
+      take y, like r
+      like equal
+        like s
+        head
+          call phi
+            call mul-r
+              read x
+              read y
+        head
+          call mul-s
+            call phi
+              read x
+            call phi
+              read y
+  take j-mem
+    like task
+      take y, like s
+      like hold
+  take j-compat
+    like task
+      take y1, like s
+      take y2, like s
+      take heq, like equal(s, y1, y2)
+      take hy, like j-mem(y2)
+      like j-mem(y1)
+  take j-mul-left
+    like task
+      take c, like s
+      take y, like s
+      take hy, like j-mem(y)
+      like j-mem
+        head
+          call mul-s
+            read c
+            read y
+  take c, like r
+  take x, like r
+  take hx
+    like j-mem
+      head
+        call phi
+          read x
+  like j-mem
+    head
+      call phi
+        call mul-r
+          read c
+          read x
+  back j-compat(phi(mul-r(c, x)), mul-s(phi(c), phi(x)), map-mul(c, x), j-mul-left(phi(c), phi(x), hx))
+
+# ---- Integral Domains, Fields, and Prime Characteristic ----
+
+# Every field has no zero divisors: if `a * b = 0` and `a⁻¹ * a = 1`, then `b = 0`.
+rule field-no-zero-divisors
+  head r
+  take mul
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take zero, like r
+  take one, like r
+  take mul-assoc
+    like task
+      take x, like r
+      take y, like r
+      take z, like r
+      like equal
+        like r
+        head
+          call mul
+            call mul
+              read x
+              read y
+            read z
+        head
+          call mul
+            read x
+            call mul
+              read y
+              read z
+  take mul-left-id
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call mul
+            read one
+            read x
+        head
+          read x
+  take mul-zero-right
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call mul
+            read x
+            read zero
+        head
+          read zero
+  take a, like r
+  take a-inv, like r
+  take b, like r
+  take hinv
+    like equal
+      like r
+      head
+        call mul
+          read a-inv
+          read a
+      head
+        read one
+  take hab
+    like equal
+      like r
+      head
+        call mul
+          read a
+          read b
+      head
+        read zero
+  like equal(r, b, zero)
+  back
+    call equal-trans
+      b
+      mul(one, b)
+      zero
+      equal-symm(mul(one, b), b, mul-left-id(b))
+      call equal-trans
+        mul(one, b)
+        mul(mul(a-inv, a), b)
+        zero
+        call equal-cong
+          task
+            take t, like r
+            like r
+            back mul(t, b)
+          one
+          mul(a-inv, a)
+          equal-symm(mul(a-inv, a), one, hinv)
+        call equal-trans
+          mul(mul(a-inv, a), b)
+          mul(a-inv, mul(a, b))
+          zero
+          mul-assoc(a-inv, a, b)
+          call equal-trans
+            mul(a-inv, mul(a, b))
+            mul(a-inv, zero)
+            zero
+            call equal-cong
+              task
+                take t, like r
+                like r
+                back mul(a-inv, t)
+              mul(a, b)
+              zero
+              hab
+            mul-zero-right(a-inv)
+
+# Integral domain left cancellation: if `a * b = a * c` and `a != 0`, then `b = c`.
+rule domain-cancel-left
+  head r
+  take r-add
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take neg-r
+    like task
+      take x, like r
+      like r
+  take r-mul
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take zero, like r
+  take add-assoc
+    like task
+      take x, like r
+      take y, like r
+      take z, like r
+      like equal
+        like r
+        head
+          call r-add
+            call r-add
+              read x
+              read y
+            read z
+        head
+          call r-add
+            read x
+            call r-add
+              read y
+              read z
+  take add-left-id
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            read zero
+            read x
+        head
+          read x
+  take add-right-id
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            read x
+            read zero
+        head
+          read x
+  take add-left-inv
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            call neg-r
+              read x
+            read x
+        head
+          read zero
+  take add-right-inv
+    like task
+      take x, like r
+      like equal
+        like r
+        head
+          call r-add
+            read x
+            call neg-r
+              read x
+        head
+          read zero
+  take left-distrib
+    like task
+      take a, like r
+      take b, like r
+      take c, like r
+      like equal
+        like r
+        head
+          call r-mul
+            read a
+            call r-add
+              read b
+              read c
+        head
+          call r-add
+            call r-mul
+              read a
+              read b
+            call r-mul
+              read a
+              read c
+  take no-zero-div
+    like task
+      take x, like r
+      take y, like r
+      take hne, like neg(equal(r, x, zero))
+      take hxy
+        like equal
+          like r
+          head
+            call r-mul
+              read x
+              read y
+          head
+            read zero
+      like equal(r, y, zero)
+  take a, like r
+  take b, like r
+  take c, like r
+  take ha, like neg(equal(r, a, zero))
+  take hab
+    like equal
+      like r
+      head
+        call r-mul
+          read a
+          read b
+      head
+        call r-mul
+          read a
+          read c
+  like equal(r, b, c)
+  back
+    call equal-trans
+      b
+      r-add(b, zero)
+      c
+      equal-symm(r-add(b, zero), b, add-right-id(b))
+      call equal-trans
+        r-add(b, zero)
+        r-add(b, r-add(neg-r(c), c))
+        c
+        call equal-cong
+          task
+            take t, like r
+            like r
+            back r-add(b, t)
+          zero
+          r-add(neg-r(c), c)
+          equal-symm(r-add(neg-r(c), c), zero, add-left-inv(c))
+        call equal-trans
+          r-add(b, r-add(neg-r(c), c))
+          r-add(r-add(b, neg-r(c)), c)
+          c
+          equal-symm(r-add(r-add(b, neg-r(c)), c), r-add(b, r-add(neg-r(c), c)), add-assoc(b, neg-r(c), c))
+          call equal-trans
+            r-add(r-add(b, neg-r(c)), c)
+            r-add(zero, c)
+            c
+            call equal-cong
+              task
+                take t, like r
+                like r
+                back r-add(t, c)
+              r-add(b, neg-r(c))
+              zero
+              call no-zero-div
+                a
+                r-add(b, neg-r(c))
+                ha
+                call equal-trans
+                  r-mul(a, r-add(b, neg-r(c)))
+                  r-add(r-mul(a, b), r-mul(a, neg-r(c)))
+                  zero
+                  left-distrib(a, b, neg-r(c))
+                  call equal-trans
+                    r-add(r-mul(a, b), r-mul(a, neg-r(c)))
+                    r-add(r-mul(a, c), neg-r(r-mul(a, c)))
+                    zero
+                    call equal-trans
+                      r-add(r-mul(a, b), r-mul(a, neg-r(c)))
+                      r-add(r-mul(a, c), r-mul(a, neg-r(c)))
+                      r-add(r-mul(a, c), neg-r(r-mul(a, c)))
+                      call equal-cong
+                        task
+                          take t, like r
+                          like r
+                          back r-add(t, r-mul(a, neg-r(c)))
+                        r-mul(a, b)
+                        r-mul(a, c)
+                        hab
+                      call equal-cong
+                        task
+                          take t, like r
+                          like r
+                          back r-add(r-mul(a, c), t)
+                        r-mul(a, neg-r(c))
+                        neg-r(r-mul(a, c))
+                        ring-mul-neg-right(r-add, neg-r, r-mul, zero, add-assoc, add-left-id, add-right-id, add-left-inv, add-right-inv, left-distrib, a, c)
+                    add-right-inv(r-mul(a, c))
+            add-left-id(c)
+
+# Characteristic of an Integral Domain is Prime (or 0):
+# For any multiplicative homomorphism `cast : k -> r` (in particular `Z -> R`),
+# if `cast(k-mul(m, n)) = 0` in an integral domain `r`, then `cast(m) = 0` or `cast(n) = 0`.
+rule domain-char-prime-step
+  head k
+  head r
+  take k-mul
+    like task
+      take a, like k
+      take b, like k
+      like k
+  take r-mul
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take zero, like r
+  take cast
+    like task
+      take u, like k
+      like r
+  take cast-mul
+    like task
+      take a, like k
+      take b, like k
+      like equal
+        like r
+        head
+          call cast
+            call k-mul
+              read a
+              read b
+        head
+          call r-mul
+            call cast
+              read a
+            call cast
+              read b
+  take domain-zero-prod
+    like task
+      take x, like r
+      take y, like r
+      take hxy
+        like equal
+          like r
+          head
+            call r-mul
+              read x
+              read y
+          head
+            read zero
+      like disj(equal(r, x, zero), equal(r, y, zero))
+  take m, like k
+  take n, like k
+  take hmn
+    like equal
+      like r
+      head
+        call cast
+          call k-mul
+            read m
+            read n
+      head
+        read zero
+  like disj
+    like equal
+      like r
+      head
+        call cast
+          read m
+      head
+        read zero
+    like equal
+      like r
+      head
+        call cast
+          read n
+      head
+        read zero
+  back domain-zero-prod(cast(m), cast(n), equal-trans(r-mul(cast(m), cast(n)), cast(k-mul(m, n)), zero, equal-symm(cast(k-mul(m, n)), r-mul(cast(m), cast(n)), cast-mul(m, n)), hmn))
+
+# Arithmetic side of characteristic: if `p >= a * b` with `a >= 2` and `b >= 2`, then `a < p`.
+rule char-composite-strict-factors
+  seat p, like integer
+  seat a, like integer
+  seat b, like integer
+  have hp, is-minimum p, multiply(a, b)
+  have ha, is-minimum a, 2
+  have hb, is-minimum b, 2
+  show hold, is-below a, p

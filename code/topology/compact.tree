@@ -1,0 +1,1249 @@
+# Metric & Topological Continuity Equivalence, Compactness, Heine-Borel, and Connectedness
+# for `@term/seed` (closes `math-foundations-0043`, extending `topology/metric.tree`):
+#   - Continuity BOTH ways:
+#       * `metric-open-preimage-of-eps-delta`: epsilon-delta continuity => metric-open preimages
+#       * `metric-open-ball-is-open`: open metric balls are metric-open (via triangle inequality)
+#       * `eps-delta-of-metric-open-preimage`: metric-open preimages => epsilon-delta continuity
+#   - Compactness:
+#       * `compact-image`: continuous image of a compact set is compact
+#       * `compact-closed-subset`: closed subset of a compact set is compact
+#   - Heine-Borel:
+#       * `heine-borel-union-cover`: finite subcovers of `[a, m]` and `[m, b]` combine to finitely cover `[a, b]`
+#       * `metric-ball-subball-hi` & `heine-borel-half-diam-step`: 1D metric ball & interval bisection bounds
+#   - Connectedness:
+#       * `connected-image`: continuous image of a connected space is connected
+
+load @term/seed/logic/core
+  find falsity
+  find falsity-elim-hold
+  find conj
+  find disj
+  find exists
+
+load @term/seed/topology/metric
+  find preimage
+
+# ---- Helper Combinators ----
+
+task open-ball-set
+  head a
+  head r-type
+  take lt
+    like task
+      take u, like r-type
+      take v, like r-type
+      like hold
+  take dist
+    like task
+      take p, like a
+      take q, like a
+      like r-type
+  take center, like a
+  take rad, like r-type
+  like task
+    take y, like a
+    like hold
+  back
+    task
+      take y, like a
+      like hold
+      back lt(dist(center, y), rad)
+
+task cover-slice
+  head idx
+  head a
+  take cov
+    like task
+      take i, like idx
+      take x, like a
+      like hold
+  take i, like idx
+  like task
+    take x, like a
+    like hold
+  back
+    task
+      take x, like a
+      like hold
+      back cov(i, x)
+
+# ---- 1. Continuity BOTH Ways (Metric Epsilon-Delta <=> Topological Open Preimages) ----
+
+# Direction 1 (`eps-delta => open preimages`):
+# If `f : X -> Y` is epsilon-delta continuous at every `x`, then for every metric-open set `u` in `Y`,
+# its preimage `{ x | u(f(x)) }` is metric-open in `X`.
+rule metric-open-preimage-of-eps-delta
+  head x-type
+  head y-type
+  head r-type
+  take pos
+    like task
+      take e, like r-type
+      like hold
+  take lt
+    like task
+      take a, like r-type
+      take b, like r-type
+      like hold
+  take dx
+    like task
+      take p, like x-type
+      take q, like x-type
+      like r-type
+  take dy
+    like task
+      take p, like y-type
+      take q, like y-type
+      like r-type
+  take f
+    like task
+      take x, like x-type
+      like y-type
+  take hf
+    like hold
+      seat x, like x-type
+      seat eps, like r-type
+      have heps, like pos(eps)
+      find delta, like r-type
+      like conj
+        like pos(delta)
+        like hold
+          seat z, like x-type
+          have hxz
+            like lt
+              head
+                call dx
+                  read x
+                  read z
+              head
+                read delta
+          like lt
+            head
+              call dy
+                call f
+                  read x
+                call f
+                  read z
+            head
+              read eps
+  take u
+    like task
+      take y, like y-type
+      like hold
+  take hu
+    like hold
+      seat y, like y-type
+      have hy, like u(y)
+      find eps, like r-type
+      like conj
+        like pos(eps)
+        like hold
+          seat w, like y-type
+          have hyw
+            like lt
+              head
+                call dy
+                  read y
+                  read w
+              head
+                read eps
+          like u(w)
+  like hold
+    seat x, like x-type
+    have hx
+      like u
+        head
+          call f
+            read x
+    find delta, like r-type
+    like conj
+      like pos(delta)
+      like hold
+        seat z, like x-type
+        have hxz
+          like lt
+            head
+              call dx
+                read x
+                read z
+            head
+              read delta
+        like u
+          head
+            call f
+              read z
+  back
+    task
+      take x
+      take hx
+      back sift hu(f(x), hx)
+        case witness-of
+          link eps
+          link heps-pair
+          back sift heps-pair
+            case both
+              link heps-pos
+              link heps-ball
+              back sift hf(x, eps, heps-pos)
+                case witness-of
+                  link delta
+                  link hdelta-pair
+                  back sift hdelta-pair
+                    case both
+                      link hdelta-pos
+                      link hdelta-map
+                      back
+                        make exists/witness-of
+                          bind witness, delta
+                          bind proof
+                            make conj/both
+                              bind left, hdelta-pos
+                              bind right
+                                task
+                                  take z
+                                  take hxz
+                                  back heps-ball(f(z), hdelta-map(z, hxz))
+
+# Open metric ball `B(center, rad)` is metric-open (via `rad - dist(center, y) > 0` and triangle inequality).
+rule metric-open-ball-is-open
+  head a
+  head r-type
+  take pos
+    like task
+      take e, like r-type
+      like hold
+  take lt
+    like task
+      take u, like r-type
+      take v, like r-type
+      like hold
+  take sub-r
+    like task
+      take u, like r-type
+      take v, like r-type
+      like r-type
+  take dist
+    like task
+      take p, like a
+      take q, like a
+      like r-type
+  take pos-sub-of-lt
+    like task
+      take u, like r-type
+      take v, like r-type
+      take huv, like lt(u, v)
+      like pos
+        head
+          call sub-r
+            read v
+            read u
+  take tri-ball
+    like task
+      take c, like a
+      take y, like a
+      take z, like a
+      take rad, like r-type
+      take hcy
+        like lt
+          head
+            call dist
+              read c
+              read y
+          head
+            read rad
+      take hyz
+        like lt
+          head
+            call dist
+              read y
+              read z
+          head
+            call sub-r
+              read rad
+              call dist
+                read c
+                read y
+      like lt
+        head
+          call dist
+            read c
+            read z
+        head
+          read rad
+  take center, like a
+  take rad, like r-type
+  like hold
+    seat y, like a
+    have hy
+      like lt
+        head
+          call dist
+            read center
+            read y
+        head
+          read rad
+    find delta, like r-type
+    like conj
+      like pos(delta)
+      like hold
+        seat z, like a
+        have hyz
+          like lt
+            head
+              call dist
+                read y
+                read z
+            head
+              read delta
+        like lt
+          head
+            call dist
+              read center
+              read z
+          head
+            read rad
+  back
+    task
+      take y
+      take hy
+      back
+        make exists/witness-of
+          bind witness, sub-r(rad, dist(center, y))
+          bind proof
+            make conj/both
+              bind left, pos-sub-of-lt(dist(center, y), rad, hy)
+              bind right
+                task
+                  take z
+                  take hyz
+                  back tri-ball(center, y, z, rad, hy, hyz)
+
+# Direction 2 (`open preimages => eps-delta`):
+# If `f` pulls back every metric-open set (in particular open balls `B_Y(f(x), eps)`) to a metric-open set in `X`,
+# then `f` is epsilon-delta continuous at every `x` and every `eps > 0`!
+rule eps-delta-of-metric-open-preimage
+  head x-type
+  head y-type
+  head r-type
+  take pos
+    like task
+      take e, like r-type
+      like hold
+  take lt
+    like task
+      take a, like r-type
+      take b, like r-type
+      like hold
+  take sub-r
+    like task
+      take a, like r-type
+      take b, like r-type
+      like r-type
+  take dx
+    like task
+      take p, like x-type
+      take q, like x-type
+      like r-type
+  take dy
+    like task
+      take p, like y-type
+      take q, like y-type
+      like r-type
+  take dy-refl-lt
+    like task
+      take y, like y-type
+      take eps, like r-type
+      take heps, like pos(eps)
+      like lt
+        head
+          call dy
+            read y
+            read y
+        head
+          read eps
+  take pos-sub-of-lt
+    like task
+      take u, like r-type
+      take v, like r-type
+      take huv, like lt(u, v)
+      like pos
+        head
+          call sub-r
+            read v
+            read u
+  take tri-ball-y
+    like task
+      take c, like y-type
+      take y, like y-type
+      take z, like y-type
+      take rad, like r-type
+      take hcy
+        like lt
+          head
+            call dy
+              read c
+              read y
+          head
+            read rad
+      take hyz
+        like lt
+          head
+            call dy
+              read y
+              read z
+          head
+            call sub-r
+              read rad
+              call dy
+                read c
+                read y
+      like lt
+        head
+          call dy
+            read c
+            read z
+        head
+          read rad
+  take f
+    like task
+      take x, like x-type
+      like y-type
+  take x0, like x-type
+  take eps0, like r-type
+  take heps0, like pos(eps0)
+  take hpre-open
+    like task
+      take hball-open
+        like hold
+          seat y, like y-type
+          have hy
+            like lt
+              head
+                call dy
+                  call f
+                    read x0
+                  read y
+              head
+                read eps0
+          find rad, like r-type
+          like conj
+            like pos(rad)
+            like hold
+              seat w, like y-type
+              have hyw
+                like lt
+                  head
+                    call dy
+                      read y
+                      read w
+                  head
+                    read rad
+              like lt
+                head
+                  call dy
+                    call f
+                      read x0
+                    read w
+                head
+                  read eps0
+      take x, like x-type
+      take hx
+        like lt
+          head
+            call dy
+              call f
+                read x0
+              call f
+                read x
+          head
+            read eps0
+      like hold
+        find delta, like r-type
+        like conj
+          like pos(delta)
+          like hold
+            seat z, like x-type
+            have hxz
+              like lt
+                head
+                  call dx
+                    read x
+                    read z
+                head
+                  read delta
+            like lt
+              head
+                call dy
+                  call f
+                    read x0
+                  call f
+                    read z
+              head
+                read eps0
+  like hold
+    find delta, like r-type
+    like conj
+      like pos(delta)
+      like hold
+        seat z, like x-type
+        have hxz
+          like lt
+            head
+              call dx
+                read x0
+                read z
+            head
+              read delta
+        like lt
+          head
+            call dy
+              call f
+                read x0
+              call f
+                read z
+          head
+            read eps0
+  back
+    call hpre-open
+      call metric-open-ball-is-open
+        read pos
+        read lt
+        read sub-r
+        read dy
+        read pos-sub-of-lt
+        read tri-ball-y
+        call f
+          read x0
+        read eps0
+      read x0
+      call dy-refl-lt
+        call f
+          read x0
+        read eps0
+        read heps0
+
+# ---- 2. Compactness: Continuous Image & Closed Subset ----
+
+# Helper: continuous pullback of an indexed open family `cov-y` is open at every index `i`.
+rule compact-image-open-pull
+  head idx
+  head x-type
+  head y-type
+  take open-x
+    like task
+      take s
+        like task
+          take x, like x-type
+          like hold
+      like hold
+  take open-y
+    like task
+      take s
+        like task
+          take y, like y-type
+          like hold
+      like hold
+  take f
+    like task
+      take x, like x-type
+      like y-type
+  take hf
+    like task
+      take u
+        like task
+          take y, like y-type
+          like hold
+      take hu, like open-y(u)
+      like open-x
+        head
+          call preimage
+            read x-type
+            read y-type
+            read f
+            read u
+  take cov-y
+    like task
+      take i, like idx
+      take y, like y-type
+      like hold
+  take hopen-y
+    like task
+      take i, like idx
+      like open-y
+        head
+          call cover-slice
+            read idx
+            read y-type
+            read cov-y
+            read i
+  like hold
+    seat i, like idx
+    like open-x
+      head
+        call preimage
+          read x-type
+          read y-type
+          read f
+          call cover-slice
+            read idx
+            read y-type
+            read cov-y
+            read i
+  back
+    task
+      take i
+      back hf(cover-slice(cov-y, i), hopen-y(i))
+
+# Continuous image of a compact set `k` is compact:
+# pulling back any open cover `cov-y` of `f(k)` along continuous `f` yields an open cover of `k`,
+# whose finite subcover `s : fin-idx` directly covers `f(k)`.
+rule compact-image
+  head idx
+  head fin-idx
+  head x-type
+  head y-type
+  take mem-fin
+    like task
+      take s, like fin-idx
+      take i, like idx
+      like hold
+  take open-x
+    like task
+      take s
+        like task
+          take x, like x-type
+          like hold
+      like hold
+  take open-y
+    like task
+      take s
+        like task
+          take y, like y-type
+          like hold
+      like hold
+  take f
+    like task
+      take x, like x-type
+      like y-type
+  take hf
+    like task
+      take u
+        like task
+          take y, like y-type
+          like hold
+      take hu, like open-y(u)
+      like open-x
+        head
+          call preimage
+            read x-type
+            read y-type
+            read f
+            read u
+  take k
+    like task
+      take x, like x-type
+      like hold
+  take cov-y
+    like task
+      take i, like idx
+      take y, like y-type
+      like hold
+  take hopen-y
+    like task
+      take i, like idx
+      like open-y
+        head
+          call cover-slice
+            read idx
+            read y-type
+            read cov-y
+            read i
+  take hcover-img
+    like hold
+      seat x, like x-type
+      have hx, like k(x)
+      find i, like idx
+      like cov-y
+        head
+          read i
+        head
+          call f
+            read x
+  take hk-compact
+    like task
+      take hopen-pull
+        like hold
+          seat i, like idx
+          like open-x
+            head
+              call preimage
+                read x-type
+                read y-type
+                read f
+                call cover-slice
+                  read idx
+                  read y-type
+                  read cov-y
+                  read i
+      take hcov-pull
+        like hold
+          seat x, like x-type
+          have hx, like k(x)
+          find i, like idx
+          like cov-y
+            head
+              read i
+            head
+              call f
+                read x
+      like hold
+        find s, like fin-idx
+        seat x, like x-type
+        have hx, like k(x)
+        find i, like idx
+        like conj
+          like mem-fin(s, i)
+          like cov-y
+            head
+              read i
+            head
+              call f
+                read x
+  like hold
+    find s, like fin-idx
+    seat x, like x-type
+    have hx, like k(x)
+    find i, like idx
+    like conj
+      like mem-fin(s, i)
+      like cov-y
+        head
+          read i
+        head
+          call f
+            read x
+  back
+    call hk-compact
+      call compact-image-open-pull
+        read open-x
+        read open-y
+        read f
+        read hf
+        read cov-y
+        read hopen-y
+      read hcover-img
+
+# Helper step for closed subset of a compact set: eliminating `comp(x)` from a fixed finite subcover `s`.
+rule compact-closed-step
+  head idx
+  head fin-idx
+  head x-type
+  take mem-fin
+    like task
+      take s, like fin-idx
+      take i, like idx
+      like hold
+  take k
+    like task
+      take x, like x-type
+      like hold
+  take closed-s
+    like task
+      take x, like x-type
+      like hold
+  take comp
+    like task
+      take x, like x-type
+      like hold
+  take hsub-k
+    like task
+      take x, like x-type
+      take hs, like closed-s(x)
+      like k(x)
+  take hdisj
+    like task
+      take x, like x-type
+      take h1, like closed-s(x)
+      take h2, like comp(x)
+      like falsity
+  take cov
+    like task
+      take i, like idx
+      take x, like x-type
+      like hold
+  take s, like fin-idx
+  take hcov-k
+    like hold
+      seat x, like x-type
+      have hx, like k(x)
+      like disj
+        like comp(x)
+        like hold
+          find i, like idx
+          like conj(mem-fin(s, i), cov(i, x))
+  like hold
+    seat x, like x-type
+    have hx, like closed-s(x)
+    find i, like idx
+    like conj(mem-fin(s, i), cov(i, x))
+  back
+    task
+      take x
+      take hcs
+      back sift hcov-k(x, hsub-k(x, hcs))
+        case left
+          link hcp
+          back falsity-elim-hold(hdisj(x, hcs, hcp))
+        case right
+          link hcov-cs
+          back hcov-cs
+
+# Closed subset `closed-s` of a compact set `k` is compact:
+# given any open cover `cov` of `closed-s`, a finite subcover `s : fin-idx` of `k` by `cov ∪ {comp}`
+# restricts directly to a finite subcover of `closed-s` (since `closed-s` and `comp` are disjoint).
+rule compact-closed-subset
+  head idx
+  head fin-idx
+  head x-type
+  take mem-fin
+    like task
+      take s, like fin-idx
+      take i, like idx
+      like hold
+  take k
+    like task
+      take x, like x-type
+      like hold
+  take closed-s
+    like task
+      take x, like x-type
+      like hold
+  take comp
+    like task
+      take x, like x-type
+      like hold
+  take hsub-k
+    like task
+      take x, like x-type
+      take hs, like closed-s(x)
+      like k(x)
+  take hdisj
+    like task
+      take x, like x-type
+      take h1, like closed-s(x)
+      take h2, like comp(x)
+      like falsity
+  take cov
+    like task
+      take i, like idx
+      take x, like x-type
+      like hold
+  take hfin-cover-k
+    like hold
+      find s, like fin-idx
+      seat x, like x-type
+      have hx, like k(x)
+      like disj
+        like comp(x)
+        like hold
+          find i, like idx
+          like conj(mem-fin(s, i), cov(i, x))
+  like hold
+    find s, like fin-idx
+    seat x, like x-type
+    have hx, like closed-s(x)
+    find i, like idx
+    like conj(mem-fin(s, i), cov(i, x))
+  back sift hfin-cover-k
+    case witness-of
+      link s
+      link hcov-k
+      back
+        make exists/witness-of
+          bind witness, s
+          bind proof
+            call compact-closed-step
+              read mem-fin
+              read k
+              read closed-s
+              read comp
+              read hsub-k
+              read hdisj
+              read cov
+              read s
+              read hcov-k
+
+# ---- 3. Heine-Borel Bisection Cover Refinement ----
+
+# If finite subcovers `s1` and `s2` cover `[a, mid]` and `[mid, b]`,
+# then their finite union `s-union` covers `[a, b]`.
+rule heine-borel-union-cover
+  head idx
+  head fin-idx
+  head r-type
+  take mem-fin
+    like task
+      take s, like fin-idx
+      take i, like idx
+      like hold
+  take le
+    like task
+      take u, like r-type
+      take v, like r-type
+      like hold
+  take le-total
+    like task
+      take u, like r-type
+      take v, like r-type
+      like disj(le(u, v), le(v, u))
+  take cov
+    like task
+      take i, like idx
+      take x, like r-type
+      like hold
+  take a, like r-type
+  take mid, like r-type
+  take b, like r-type
+  take s1, like fin-idx
+  take s2, like fin-idx
+  take s-union, like fin-idx
+  take hs1-in
+    like task
+      take i, like idx
+      take h1, like mem-fin(s1, i)
+      like mem-fin(s-union, i)
+  take hs2-in
+    like task
+      take i, like idx
+      take h2, like mem-fin(s2, i)
+      like mem-fin(s-union, i)
+  take hcov1
+    like hold
+      seat x, like r-type
+      have hlo, like le(a, x)
+      have hhi, like le(x, mid)
+      find i, like idx
+      like conj(mem-fin(s1, i), cov(i, x))
+  take hcov2
+    like hold
+      seat x, like r-type
+      have hlo, like le(mid, x)
+      have hhi, like le(x, b)
+      find i, like idx
+      like conj(mem-fin(s2, i), cov(i, x))
+  like hold
+    find s, like fin-idx
+    seat x, like r-type
+    have hlo, like le(a, x)
+    have hhi, like le(x, b)
+    find i, like idx
+    like conj(mem-fin(s, i), cov(i, x))
+  back
+    make exists/witness-of
+      bind witness, s-union
+      bind proof
+        task
+          take x
+          take hlo
+          take hhi
+          back sift le-total(x, mid)
+            case left
+              link hxm
+              back sift hcov1(x, hlo, hxm)
+                case witness-of
+                  link i
+                  link hi
+                  back sift hi
+                    case both
+                      link hs1
+                      link hmem
+                      back
+                        make exists/witness-of
+                          bind witness, i
+                          bind proof
+                            make conj/both
+                              bind left, hs1-in(i, hs1)
+                              bind right, hmem
+            case right
+              link hmx
+              back sift hcov2(x, hmx, hhi)
+                case witness-of
+                  link i
+                  link hi
+                  back sift hi
+                    case both
+                      link hs2
+                      link hmem
+                      back
+                        make exists/witness-of
+                          bind witness, i
+                          bind proof
+                            make conj/both
+                              bind left, hs2-in(i, hs2)
+                              bind right, hmem
+
+# ---- 4. Connectedness: Continuous Image of a Connected Space is Connected ----
+
+# Helpers: pull back a covering pair `(u, v)` and its disjointness along `f : X -> Y`.
+rule connected-pull-cover
+  head x-type
+  head y-type
+  take f
+    like task
+      take x, like x-type
+      like y-type
+  take u
+    like task
+      take y, like y-type
+      like hold
+  take v
+    like task
+      take y, like y-type
+      like hold
+  take hcov-y
+    like task
+      take y, like y-type
+      like disj(u(y), v(y))
+  like hold
+    seat x, like x-type
+    like disj
+      like u
+        head
+          call f
+            read x
+      like v
+        head
+          call f
+            read x
+  back
+    task
+      take x
+      back hcov-y(f(x))
+
+rule connected-pull-disj
+  head x-type
+  head y-type
+  take f
+    like task
+      take x, like x-type
+      like y-type
+  take u
+    like task
+      take y, like y-type
+      like hold
+  take v
+    like task
+      take y, like y-type
+      like hold
+  take hdisj-y
+    like task
+      take y, like y-type
+      take h1, like u(y)
+      take h2, like v(y)
+      like falsity
+  like hold
+    seat x, like x-type
+    have h1
+      like u
+        head
+          call f
+            read x
+    have h2
+      like v
+        head
+          call f
+            read x
+    like falsity
+  back
+    task
+      take x
+      take h1
+      take h2
+      back hdisj-y(f(x), h1, h2)
+
+# If `X` has no clopen separation and `f : X -> Y` is continuous, then no disjoint open cover `(u, v)`
+# of `Y` can meet `f(X)` in both `u` and `v`.
+rule connected-image
+  head x-type
+  head y-type
+  take open-x
+    like task
+      take s
+        like task
+          take x, like x-type
+          like hold
+      like hold
+  take open-y
+    like task
+      take s
+        like task
+          take y, like y-type
+          like hold
+      like hold
+  take f
+    like task
+      take x, like x-type
+      like y-type
+  take hf
+    like task
+      take s
+        like task
+          take y, like y-type
+          like hold
+      take hs, like open-y(s)
+      like open-x
+        head
+          call preimage
+            read x-type
+            read y-type
+            read f
+            read s
+  take u
+    like task
+      take y, like y-type
+      like hold
+  take v
+    like task
+      take y, like y-type
+      like hold
+  take hu, like open-y(u)
+  take hv, like open-y(v)
+  take hcov-y
+    like task
+      take y, like y-type
+      like disj(u(y), v(y))
+  take hdisj-y
+    like task
+      take y, like y-type
+      take h1, like u(y)
+      take h2, like v(y)
+      like falsity
+  take hne-u
+    like exists
+      like x-type
+      head
+        call preimage
+          read x-type
+          read y-type
+          read f
+          read u
+  take hne-v
+    like exists
+      like x-type
+      head
+        call preimage
+          read x-type
+          read y-type
+          read f
+          read v
+  take hx-connected
+    like task
+      take ha
+        like open-x
+          head
+            call preimage
+              read x-type
+              read y-type
+              read f
+              read u
+      take hb
+        like open-x
+          head
+            call preimage
+              read x-type
+              read y-type
+              read f
+              read v
+      take hcov
+        like hold
+          seat x, like x-type
+          like disj
+            like u
+              head
+                call f
+                  read x
+            like v
+              head
+                call f
+                  read x
+      take hdisj
+        like hold
+          seat x, like x-type
+          have h1
+            like u
+              head
+                call f
+                  read x
+          have h2
+            like v
+              head
+                call f
+                  read x
+          like falsity
+      take hnea
+        like exists
+          like x-type
+          head
+            call preimage
+              read x-type
+              read y-type
+              read f
+              read u
+      take hneb
+        like exists
+          like x-type
+          head
+            call preimage
+              read x-type
+              read y-type
+              read f
+              read v
+      like falsity
+  like falsity
+  back
+    call hx-connected
+      call hf
+        read u
+        read hu
+      call hf
+        read v
+        read hv
+      call connected-pull-cover
+        read f
+        read u
+        read v
+        read hcov-y
+      call connected-pull-disj
+        read f
+        read u
+        read v
+        read hdisj-y
+      read hne-u
+      read hne-v
+
+# ---- 5. Concrete 1D Metric Ball & Heine-Borel Interval Bisection Arithmetic Bounds ----
+
+task interval-diam
+  take a, like integer
+  take b, like integer
+  like integer
+  back subtract(b, a)
+
+rule metric-ball-subball-hi
+  seat c, like integer
+  seat y, like integer
+  seat z, like integer
+  seat rad, like integer
+  seat d-cy, like integer
+  have h1, is-below subtract(y, c), d-cy
+  have h2, is-below subtract(z, y), subtract(rad, d-cy)
+  show hold, is-below subtract(z, c), rad
+
+rule heine-borel-half-diam-step
+  seat a, like integer
+  seat b, like integer
+  seat mid, like integer
+  have hlo, is-maximum a, b
+  have hmid, is-minimum multiply(2, mid), add(a, b)
+  have hmid2, is-maximum multiply(2, mid), add(a, b)
+  show hold, is-maximum multiply(2, interval-diam(a, mid)), interval-diam(a, b)

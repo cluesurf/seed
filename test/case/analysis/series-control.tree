@@ -1,0 +1,37 @@
+# NEGATIVE CONTROL for code/analysis/series.tree:
+# every false series/convergence claim must be refused.
+# Expected: 4 refusals.
+
+load @term/seed/analysis/series
+  find partial-sum
+  find pow-real
+  find geo-sum
+
+# False: geometric series bound fails when `r` can be negative (`r = -2, n = 1 => (1 - (-2))*1 = 3 > 1`).
+rule fail-geo-bound-without-nonneg
+  seat r, like integer
+  seat n, like natural-number
+  show hold, is-maximum multiply(subtract(1, r), geo-sum(r, n)), 1
+
+# False: power monotonicity fails without `x >= 0` (`x = -3, radius = 1, n = 2 => 9 <= 1` is false).
+rule fail-power-bound-negative-x
+  seat x, like integer
+  seat radius, like integer
+  seat n, like natural-number
+  have hxr, is-maximum x, radius
+  show hold, is-maximum pow-real(x, n), pow-real(radius, n)
+
+# False: partial sum of arbitrary terms is not guaranteed nonnegative.
+rule fail-partial-sum-nonneg-unguarded
+  seat a, like real-seq
+  seat n, like natural-number
+  show hold, is-minimum partial-sum(a, n), 0
+
+# False: alternating series does not keep increasing when terms grow (`a0 < a1`).
+rule fail-leibniz-without-decreasing
+  seat s, like integer
+  seat a0, like integer
+  seat a1, like integer
+  have hnn, is-minimum a0, 0
+  have hnn1, is-minimum a1, 0
+  show hold, is-minimum add(s, subtract(a0, a1)), s

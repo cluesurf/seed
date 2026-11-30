@@ -1,0 +1,688 @@
+# Quotient Groups, Quotient Rings, Isomorphism Theorems, and Z/pZ Field for `@term/seed`
+# (closes `math-foundations-0033`):
+#   - Normal subgroup congruence (`quot-group-mul-compat`)
+#   - Two-sided ideal congruence (`quot-ring-add-compat`, `quot-ring-mul-compat`, `quot-ring-mul-decomp`)
+#   - First Isomorphism Theorem for Groups (`first-iso-group-well-defined`, `first-iso-group-inj`)
+#   - Second Isomorphism Theorem (`second-iso-inter-normal`: `H ∩ N ◁ H` when `N ◁ G`)
+#   - Prime Ideal <=> Integral Domain Quotient (`prime-ideal-quotient-domain`)
+#   - `Z/pZ` Field Bezout Inverse & Uniqueness (`zmod-prime-bezout-inv`, `zmod-prime-inv-unique-diff`)
+
+load @term/seed/logic/core
+  find conj
+  find conj-intro
+  find conj-left
+  find conj-right
+  find disj
+  find equal
+  find equal-refl
+  find equal-symm
+  find equal-cong
+
+load @term/seed/logic/basic
+  find equal-trans
+
+# ---- Quotient Group Congruence (Normal Subgroup `N ◁ G`) ----
+
+rule quot-group-mul-compat
+  head g
+  take mul
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take inv
+    like task
+      take x, like g
+      like g
+  take norm
+    like task
+      take x, like g
+      like hold
+  take norm-mul
+    like task
+      take x, like g
+      take y, like g
+      take hx, like norm(x)
+      take hy, like norm(y)
+      like norm
+        head
+          call mul
+            read x
+            read y
+  take norm-conj
+    like task
+      take c, like g
+      take n, like g
+      take hn, like norm(n)
+      like norm
+        head
+          call mul
+            call mul
+              read c
+              read n
+            call inv
+              read c
+  take a1, like g
+  take a2, like g
+  take b1, like g
+  take b2, like g
+  take ha
+    like norm
+      head
+        call mul
+          read a1
+          call inv
+            read a2
+  take hb
+    like norm
+      head
+        call mul
+          read b1
+          call inv
+            read b2
+  like norm
+    head
+      call mul
+        call mul
+          read a1
+          call inv
+            read a2
+        call mul
+          call mul
+            read a2
+            call mul
+              read b1
+              call inv
+                read b2
+          call inv
+            read a2
+  back norm-mul(mul(a1, inv(a2)), mul(mul(a2, mul(b1, inv(b2))), inv(a2)), ha, norm-conj(a2, mul(b1, inv(b2)), hb))
+
+# ---- Quotient Ring Congruence (Two-Sided Ideal `I ◁ R`) ----
+
+rule quot-ring-add-compat
+  head r
+  take r-add
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take r-sub
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take ideal
+    like task
+      take x, like r
+      like hold
+  take ideal-add
+    like task
+      take x, like r
+      take y, like r
+      take hx, like ideal(x)
+      take hy, like ideal(y)
+      like ideal
+        head
+          call r-add
+            read x
+            read y
+  take a1, like r
+  take a2, like r
+  take b1, like r
+  take b2, like r
+  take ha
+    like ideal
+      head
+        call r-sub
+          read a1
+          read a2
+  take hb
+    like ideal
+      head
+        call r-sub
+          read b1
+          read b2
+  like ideal
+    head
+      call r-add
+        call r-sub
+          read a1
+          read a2
+        call r-sub
+          read b1
+          read b2
+  back ideal-add(r-sub(a1, a2), r-sub(b1, b2), ha, hb)
+
+rule quot-ring-mul-compat
+  head r
+  take r-add
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take r-sub
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take r-mul
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take ideal
+    like task
+      take x, like r
+      like hold
+  take ideal-add
+    like task
+      take x, like r
+      take y, like r
+      take hx, like ideal(x)
+      take hy, like ideal(y)
+      like ideal
+        head
+          call r-add
+            read x
+            read y
+  take ideal-mul-left
+    like task
+      take c, like r
+      take x, like r
+      take hx, like ideal(x)
+      like ideal
+        head
+          call r-mul
+            read c
+            read x
+  take ideal-mul-right
+    like task
+      take x, like r
+      take c, like r
+      take hx, like ideal(x)
+      like ideal
+        head
+          call r-mul
+            read x
+            read c
+  take a1, like r
+  take a2, like r
+  take b1, like r
+  take b2, like r
+  take ha
+    like ideal
+      head
+        call r-sub
+          read a1
+          read a2
+  take hb
+    like ideal
+      head
+        call r-sub
+          read b1
+          read b2
+  like ideal
+    head
+      call r-add
+        call r-mul
+          call r-sub
+            read a1
+            read a2
+          read b1
+        call r-mul
+          read a2
+          call r-sub
+            read b1
+            read b2
+  back ideal-add(r-mul(r-sub(a1, a2), b1), r-mul(a2, r-sub(b1, b2)), ideal-mul-right(r-sub(a1, a2), b1, ha), ideal-mul-left(a2, r-sub(b1, b2), hb))
+
+# Ring decomposition identity: `a1*b1 - a2*b2 = (a1 - a2)*b1 + a2*(b1 - b2)`.
+rule quot-ring-mul-decomp
+  seat a1, like integer
+  seat a2, like integer
+  seat b1, like integer
+  seat b2, like integer
+  show hold, is-equal subtract(multiply(a1, b1), multiply(a2, b2)), add(multiply(subtract(a1, a2), b1), multiply(a2, subtract(b1, b2)))
+
+# ---- First Isomorphism Theorem for Groups (`G / ker(phi) ≅ im(phi)`) ----
+
+rule first-iso-group-well-defined
+  head g
+  head h
+  take mul-g
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take inv-g
+    like task
+      take x, like g
+      like g
+  take mul-h
+    like task
+      take x, like h
+      take y, like h
+      like h
+  take inv-h
+    like task
+      take x, like h
+      like h
+  take eh, like h
+  take assoc-h
+    like task
+      take x, like h
+      take y, like h
+      take z, like h
+      like equal
+        like h
+        head
+          call mul-h
+            call mul-h
+              read x
+              read y
+            read z
+        head
+          call mul-h
+            read x
+            call mul-h
+              read y
+              read z
+  take left-id-h
+    like task
+      take x, like h
+      like equal
+        like h
+        head
+          call mul-h
+            read eh
+            read x
+        head
+          read x
+  take right-id-h
+    like task
+      take x, like h
+      like equal
+        like h
+        head
+          call mul-h
+            read x
+            read eh
+        head
+          read x
+  take left-inv-h
+    like task
+      take x, like h
+      like equal
+        like h
+        head
+          call mul-h
+            call inv-h
+              read x
+            read x
+        head
+          read eh
+  take phi
+    like task
+      take x, like g
+      like h
+  take map-mul
+    like task
+      take x, like g
+      take y, like g
+      like equal
+        like h
+        head
+          call phi
+            call mul-g
+              read x
+              read y
+        head
+          call mul-h
+            call phi
+              read x
+            call phi
+              read y
+  take map-inv
+    like task
+      take x, like g
+      like equal
+        like h
+        head
+          call phi
+            call inv-g
+              read x
+        head
+          call inv-h
+            call phi
+              read x
+  take a, like g
+  take b, like g
+  take hker
+    like equal
+      like h
+      head
+        call phi
+          call mul-g
+            read a
+            call inv-g
+              read b
+      head
+        read eh
+  like equal
+    like h
+    head
+      call phi
+        read a
+    head
+      call phi
+        read b
+  back
+    call equal-trans
+      phi(a)
+      mul-h(phi(a), eh)
+      phi(b)
+      equal-symm(mul-h(phi(a), eh), phi(a), right-id-h(phi(a)))
+      call equal-trans
+        mul-h(phi(a), eh)
+        mul-h(phi(a), mul-h(inv-h(phi(b)), phi(b)))
+        phi(b)
+        call equal-cong
+          task
+            take t, like h
+            like h
+            back mul-h(phi(a), t)
+          eh
+          mul-h(inv-h(phi(b)), phi(b))
+          equal-symm(mul-h(inv-h(phi(b)), phi(b)), eh, left-inv-h(phi(b)))
+        call equal-trans
+          mul-h(phi(a), mul-h(inv-h(phi(b)), phi(b)))
+          mul-h(mul-h(phi(a), inv-h(phi(b))), phi(b))
+          phi(b)
+          equal-symm(mul-h(mul-h(phi(a), inv-h(phi(b))), phi(b)), mul-h(phi(a), mul-h(inv-h(phi(b)), phi(b))), assoc-h(phi(a), inv-h(phi(b)), phi(b)))
+          call equal-trans
+            mul-h(mul-h(phi(a), inv-h(phi(b))), phi(b))
+            mul-h(eh, phi(b))
+            phi(b)
+            call equal-cong
+              task
+                take t, like h
+                like h
+                back mul-h(t, phi(b))
+              mul-h(phi(a), inv-h(phi(b)))
+              eh
+              call equal-trans
+                mul-h(phi(a), inv-h(phi(b)))
+                mul-h(phi(a), phi(inv-g(b)))
+                eh
+                call equal-cong
+                  task
+                    take t, like h
+                    like h
+                    back mul-h(phi(a), t)
+                  inv-h(phi(b))
+                  phi(inv-g(b))
+                  equal-symm(phi(inv-g(b)), inv-h(phi(b)), map-inv(b))
+                call equal-trans
+                  mul-h(phi(a), phi(inv-g(b)))
+                  phi(mul-g(a, inv-g(b)))
+                  eh
+                  equal-symm(phi(mul-g(a, inv-g(b))), mul-h(phi(a), phi(inv-g(b))), map-mul(a, inv-g(b)))
+                  hker
+            left-id-h(phi(b))
+
+rule first-iso-group-inj
+  head g
+  head h
+  take mul-g
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take inv-g
+    like task
+      take x, like g
+      like g
+  take mul-h
+    like task
+      take x, like h
+      take y, like h
+      like h
+  take inv-h
+    like task
+      take x, like h
+      like h
+  take eh, like h
+  take right-inv-h
+    like task
+      take x, like h
+      like equal
+        like h
+        head
+          call mul-h
+            read x
+            call inv-h
+              read x
+        head
+          read eh
+  take phi
+    like task
+      take x, like g
+      like h
+  take map-mul
+    like task
+      take x, like g
+      take y, like g
+      like equal
+        like h
+        head
+          call phi
+            call mul-g
+              read x
+              read y
+        head
+          call mul-h
+            call phi
+              read x
+            call phi
+              read y
+  take map-inv
+    like task
+      take x, like g
+      like equal
+        like h
+        head
+          call phi
+            call inv-g
+              read x
+        head
+          call inv-h
+            call phi
+              read x
+  take a, like g
+  take b, like g
+  take hab
+    like equal
+      like h
+      head
+        call phi
+          read a
+      head
+        call phi
+          read b
+  like equal
+    like h
+    head
+      call phi
+        call mul-g
+          read a
+          call inv-g
+            read b
+    head
+      read eh
+  back
+    call equal-trans
+      phi(mul-g(a, inv-g(b)))
+      mul-h(phi(a), phi(inv-g(b)))
+      eh
+      map-mul(a, inv-g(b))
+      call equal-trans
+        mul-h(phi(a), phi(inv-g(b)))
+        mul-h(phi(b), inv-h(phi(b)))
+        eh
+        call equal-trans
+          mul-h(phi(a), phi(inv-g(b)))
+          mul-h(phi(b), phi(inv-g(b)))
+          mul-h(phi(b), inv-h(phi(b)))
+          call equal-cong
+            task
+              take t, like h
+              like h
+              back mul-h(t, phi(inv-g(b)))
+            phi(a)
+            phi(b)
+            hab
+          call equal-cong
+            task
+              take t, like h
+              like h
+              back mul-h(phi(b), t)
+            phi(inv-g(b))
+            inv-h(phi(b))
+            map-inv(b)
+        right-inv-h(phi(b))
+
+# ---- Second Isomorphism Theorem (`H ∩ N ◁ H`) ----
+
+rule second-iso-inter-normal
+  head g
+  take mul
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take inv
+    like task
+      take x, like g
+      like g
+  take h-sub
+    like task
+      take x, like g
+      like hold
+  take n-sub
+    like task
+      take x, like g
+      like hold
+  take h-mul
+    like task
+      take x, like g
+      take y, like g
+      take hx, like h-sub(x)
+      take hy, like h-sub(y)
+      like h-sub
+        head
+          call mul
+            read x
+            read y
+  take h-inv
+    like task
+      take x, like g
+      take hx, like h-sub(x)
+      like h-sub
+        head
+          call inv
+            read x
+  take n-conj
+    like task
+      take c, like g
+      take x, like g
+      take hx, like n-sub(x)
+      like n-sub
+        head
+          call mul
+            call mul
+              read c
+              read x
+            call inv
+              read c
+  take h-elem, like g
+  take x, like g
+  take hh, like h-sub(h-elem)
+  take hx, like conj(h-sub(x), n-sub(x))
+  like conj
+    like h-sub
+      head
+        call mul
+          call mul
+            read h-elem
+            read x
+          call inv
+            read h-elem
+    like n-sub
+      head
+        call mul
+          call mul
+            read h-elem
+            read x
+          call inv
+            read h-elem
+  back conj-intro(h-mul(mul(h-elem, x), inv(h-elem), h-mul(h-elem, x, hh, conj-left(hx)), h-inv(h-elem, hh)), n-conj(h-elem, x, conj-right(hx)))
+
+# ---- Prime Ideal <=> Integral Domain Quotient (`R / P`) ----
+
+rule prime-ideal-quotient-domain
+  head r
+  take mul
+    like task
+      take x, like r
+      take y, like r
+      like r
+  take p-ideal
+    like task
+      take x, like r
+      like hold
+  take p-prime
+    like task
+      take a, like r
+      take b, like r
+      take hab
+        like p-ideal
+          head
+            call mul
+              read a
+              read b
+      like disj(p-ideal(a), p-ideal(b))
+  take a, like r
+  take b, like r
+  take hzero
+    like p-ideal
+      head
+        call mul
+          read a
+          read b
+  like disj(p-ideal(a), p-ideal(b))
+  back p-prime(a, b, hzero)
+
+# ---- `Z/pZ` is a Field: Bezout Inverse and Uniqueness ----
+
+rule zmod-prime-bezout-inv
+  seat a, like integer
+  seat p, like integer
+  seat u, like integer
+  seat v, like integer
+  have hlo, is-minimum add(multiply(u, a), multiply(v, p)), 1
+  have hhi, is-maximum add(multiply(u, a), multiply(v, p)), 1
+  show hold, is-equal subtract(multiply(u, a), 1), multiply(subtract(0, v), p)
+
+rule zmod-prime-inv-unique-diff
+  seat a, like integer
+  seat p, like integer
+  seat u1, like integer
+  seat u2, like integer
+  seat q1, like integer
+  seat q2, like integer
+  have h1lo, is-minimum subtract(multiply(u1, a), 1), multiply(q1, p)
+  have h1hi, is-maximum subtract(multiply(u1, a), 1), multiply(q1, p)
+  have h2lo, is-minimum subtract(multiply(u2, a), 1), multiply(q2, p)
+  have h2hi, is-maximum subtract(multiply(u2, a), 1), multiply(q2, p)
+  show hold, is-equal multiply(subtract(u1, u2), a), multiply(subtract(q1, q2), p)

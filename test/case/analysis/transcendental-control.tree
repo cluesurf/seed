@@ -1,0 +1,43 @@
+# NEGATIVE CONTROL for code/analysis/transcendental.tree:
+# false exp, log, trig, sqrt, and pi float-error claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/analysis/transcendental
+  find exp-poly24
+  find sin-poly120
+  find cos-poly24
+
+# False: `exp` float bound cannot ignore the `ulp` rounding term.
+rule control-exp-float-ignores-ulp
+  seat x, like integer
+  seat exp24, like integer
+  seat fl24, like integer
+  seat ulp, like integer
+  have hlo, is-minimum exp24, exp-poly24(x)
+  have hhi, is-maximum exp24, add(exp-poly24(x), multiply(3, multiply(multiply(x, x), multiply(x, x))))
+  have hfl-hi, is-maximum subtract(fl24, exp-poly24(x)), multiply(24, ulp)
+  show hold, is-maximum subtract(fl24, exp24), multiply(3, multiply(multiply(x, x), multiply(x, x)))
+
+# False: `sin(x)` polynomial `sin-poly120(x)` is NOT identically equal to `cos-poly24(x)`.
+rule control-sin-not-cos-poly
+  seat x, like integer
+  show hold, is-equal sin-poly120(x), cos-poly24(x)
+
+# False: `sqrt` multiplicativity fails if signs are unconstrained (`ra = -2, rb = 3, rab = 6 != -6`).
+rule control-sqrt-mul-without-nonneg
+  seat a, like integer
+  seat b, like integer
+  seat ra, like integer
+  seat rb, like integer
+  seat rab, like integer
+  have hsq-a, is-equal multiply(ra, ra), a
+  have hsq-b, is-equal multiply(rb, rb), b
+  have hsq-ab, is-equal multiply(rab, rab), multiply(a, b)
+  show hold, is-equal rab, multiply(ra, rb)
+
+# False: Machin enclosure `3141580 <= pi6 <= 3141600` does NOT force `pi6 >= 3141601`.
+rule control-pi-too-tight
+  seat pi6, like integer
+  have hlo, is-minimum pi6, 3141580
+  have hhi, is-maximum pi6, 3141600
+  show hold, is-minimum pi6, 3141601

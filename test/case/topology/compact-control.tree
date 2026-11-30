@@ -1,0 +1,45 @@
+# NEGATIVE CONTROL for code/topology/compact.tree:
+# false metric-ball, Heine-Borel bisection, and interval connectedness claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/topology/compact
+  find interval-diam
+
+# False: diameter of `[a, b]` is not always nonnegative without `a <= b`.
+rule control-diam-without-order
+  seat a, like integer
+  seat b, like integer
+  show hold, is-minimum interval-diam(a, b), 0
+
+# False: removing the `z - y < rad - d-cy` bound breaks open-ball containment `z - c < rad`.
+rule control-ball-without-subradius
+  seat c, like integer
+  seat y, like integer
+  seat z, like integer
+  seat rad, like integer
+  seat d-cy, like integer
+  have h1, is-below subtract(y, c), d-cy
+  have hrad, is-above rad, 0
+  show hold, is-below subtract(z, c), rad
+
+# False: midpoint bisection halves the diameter, not quarters it (`4 * (mid - a) <= b - a` is false when `b > a`).
+rule control-heine-borel-quarter-claim
+  seat a, like integer
+  seat b, like integer
+  seat mid, like integer
+  have hlo, is-below a, b
+  have hmid1, is-minimum multiply(2, mid), add(a, b)
+  have hmid2, is-maximum multiply(2, mid), add(a, b)
+  show hold, is-maximum multiply(4, interval-diam(a, mid)), interval-diam(a, b)
+
+# False: two arbitrary points `x` and `y` in `[a, b]` need not satisfy `x <= y`.
+rule control-interval-order-swapped
+  seat a, like integer
+  seat b, like integer
+  seat x, like integer
+  seat y, like integer
+  have hx1, is-maximum a, x
+  have hx2, is-maximum x, b
+  have hy1, is-maximum a, y
+  have hy2, is-maximum y, b
+  show hold, is-maximum x, y

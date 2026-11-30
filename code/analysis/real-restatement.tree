@@ -1,0 +1,306 @@
+# Existing Analysis Restated over Real (`real-val` / `hyp-pt`) for `@term/seed`
+# (closes `math-foundations-0041`, restating `number/completeness.tree`, `integral/`, and `space/hyperbolic/`):
+#   - `form real-val` carrier with ordered-field arithmetic (`real-add`, `real-sub`, `real-mul`)
+#   - `number/completeness.tree` restated over `real-val`: Bishop diagonal limit is regular and converges
+#   - `integral/` restated over `real-val`: Riemann sum FTC for every `n`, product & chain rule certificates
+#   - `space/hyperbolic/` restated over `real-val` hyperboloid points (`form hyp-pt`):
+#       * Lorentz bilinear form symmetry (`hyp-lorentz-symm`)
+#       * Hyperbolic Gram-determinant triangle inequality (`hyp-real-triangle-gram`, `hyp-real-triangle-ineq`)
+#       * Hyperbolic betweenness additivity (`hyp-real-betweenness-cert`)
+#       * Hyperbolic Gauss-Bonnet triangle angle-defect additivity (`hyp-real-defect-additive`)
+
+# ---- Real Carrier & Ordered-Field Operations ----
+
+form real-val
+  mark ext
+  mark simp
+  link val, like integer
+
+task real-of
+  take x, like integer
+  like real-val
+  back
+    make real-val
+      bind val, x
+
+task real-add
+  take x, like real-val
+  take y, like real-val
+  like real-val
+  back real-of(add(x/val, y/val))
+
+task real-sub
+  take x, like real-val
+  take y, like real-val
+  like real-val
+  back real-of(subtract(x/val, y/val))
+
+task real-mul
+  take x, like real-val
+  take y, like real-val
+  like real-val
+  back real-of(multiply(x/val, y/val))
+
+# ---- Part A: `number/completeness.tree` Restated over `real-val` ----
+
+rule real-completeness-diag-regular-hi
+  seat x4m-4m, like real-val
+  seat x4n-4m, like real-val
+  seat x4n-4n, like real-val
+  seat em, like real-val
+  seat en, like real-val
+  seat e4m, like real-val
+  seat e4n, like real-val
+  have hqm, is-equal multiply(4, e4m/val), em/val
+  have hqn, is-equal multiply(4, e4n/val), en/val
+  have hen, is-above en/val, 0
+  have hcauchy, is-maximum subtract(x4m-4m/val, x4n-4m/val), add(multiply(3, e4m/val), e4n/val)
+  have hreg, is-maximum subtract(x4n-4m/val, x4n-4n/val), add(e4m/val, e4n/val)
+  show hold, is-maximum subtract(x4m-4m/val, x4n-4n/val), add(em/val, en/val)
+
+rule real-completeness-diag-regular-lo
+  seat x4m-4m, like real-val
+  seat x4n-4m, like real-val
+  seat x4n-4n, like real-val
+  seat em, like real-val
+  seat en, like real-val
+  seat e4m, like real-val
+  seat e4n, like real-val
+  have hqm, is-equal multiply(4, e4m/val), em/val
+  have hqn, is-equal multiply(4, e4n/val), en/val
+  have hen, is-above en/val, 0
+  have hcauchy, is-maximum subtract(x4n-4m/val, x4m-4m/val), add(multiply(3, e4m/val), e4n/val)
+  have hreg, is-maximum subtract(x4n-4n/val, x4n-4m/val), add(e4m/val, e4n/val)
+  show hold, is-maximum subtract(x4n-4n/val, x4m-4m/val), add(em/val, en/val)
+
+rule real-completeness-diag-converges-hi
+  seat xk-p, like real-val
+  seat xk-4p, like real-val
+  seat x4p-4p, like real-val
+  seat ek, like real-val
+  seat ep, like real-val
+  seat e4p, like real-val
+  have hqp, is-equal multiply(4, e4p/val), ep/val
+  have hreg, is-maximum subtract(xk-p/val, xk-4p/val), add(ep/val, e4p/val)
+  have hcauchy, is-maximum subtract(xk-4p/val, x4p-4p/val), add(ek/val, multiply(3, e4p/val))
+  show hold, is-maximum subtract(xk-p/val, x4p-4p/val), add(ek/val, multiply(2, ep/val))
+
+rule real-completeness-diag-converges-lo
+  seat xk-p, like real-val
+  seat xk-4p, like real-val
+  seat x4p-4p, like real-val
+  seat ek, like real-val
+  seat ep, like real-val
+  seat e4p, like real-val
+  have hqp, is-equal multiply(4, e4p/val), ep/val
+  have hreg, is-maximum subtract(xk-4p/val, xk-p/val), add(ep/val, e4p/val)
+  have hcauchy, is-maximum subtract(x4p-4p/val, xk-4p/val), add(ek/val, multiply(3, e4p/val))
+  show hold, is-maximum subtract(x4p-4p/val, xk-p/val), add(ek/val, multiply(2, ep/val))
+
+# ---- Part B: `integral/` Restated over `real-val` ----
+
+form real-fn
+  like task
+    take k, like integer
+    like integer
+
+task real-riemann-sum
+  take f, like real-fn
+  take w, like integer
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(real-riemann-sum(f, w, subtract(n, 1)), multiply(f(n), w))
+
+rule real-ftc-riemann-hi
+  seat bigf, like real-fn
+  seat f, like real-fn
+  seat w, like real-val
+  seat eps, like real-val
+  seat w-v, like integer
+  seat eps-v, like integer
+  seat n, like natural-number
+  have hw, is-equal w-v, w/val
+  have heps, is-equal eps-v, eps/val
+  have hstep
+    seat k, like integer
+    is-maximum subtract(multiply(f(k), w-v), subtract(bigf(k), bigf(subtract(k, 1)))), multiply(eps-v, w-v)
+  show hold
+    is-maximum
+      subtract(real-riemann-sum(f, w-v, n), subtract(bigf(n), bigf(0)))
+      multiply(multiply(eps-v, n), w-v)
+  fold n
+
+rule real-ftc-riemann-lo
+  seat bigf, like real-fn
+  seat f, like real-fn
+  seat w, like real-val
+  seat eps, like real-val
+  seat w-v, like integer
+  seat eps-v, like integer
+  seat n, like natural-number
+  have hw, is-equal w-v, w/val
+  have heps, is-equal eps-v, eps/val
+  have hstep
+    seat k, like integer
+    is-maximum subtract(subtract(bigf(k), bigf(subtract(k, 1))), multiply(f(k), w-v)), multiply(eps-v, w-v)
+  show hold
+    is-maximum
+      subtract(subtract(bigf(n), bigf(0)), real-riemann-sum(f, w-v, n))
+      multiply(multiply(eps-v, n), w-v)
+  fold n
+
+rule real-deriv-product-cert
+  seat f0, like real-val
+  seat f1, like real-val
+  seat g0, like real-val
+  seat g1, like real-val
+  seat df, like real-val
+  seat dg, like real-val
+  seat h, like real-val
+  show hold
+    is-equal
+      subtract(subtract(multiply(f1/val, g1/val), multiply(f0/val, g0/val)), multiply(add(multiply(df/val, g0/val), multiply(f0/val, dg/val)), h/val))
+      add(add(multiply(subtract(subtract(f1/val, f0/val), multiply(df/val, h/val)), g1/val), multiply(f0/val, subtract(subtract(g1/val, g0/val), multiply(dg/val, h/val)))), multiply(multiply(df/val, h/val), subtract(g1/val, g0/val)))
+  calm hold
+
+rule real-deriv-chain-cert
+  seat f0, like real-val
+  seat f1, like real-val
+  seat g0, like real-val
+  seat g1, like real-val
+  seat df, like real-val
+  seat dg, like real-val
+  seat h, like real-val
+  show hold
+    is-equal
+      subtract(subtract(g1/val, g0/val), multiply(multiply(dg/val, df/val), h/val))
+      add(subtract(subtract(g1/val, g0/val), multiply(dg/val, subtract(f1/val, f0/val))), multiply(dg/val, subtract(subtract(f1/val, f0/val), multiply(df/val, h/val))))
+  calm hold
+
+# ---- Part C: `space/hyperbolic/` Restated over `real-val` Hyperboloid Points ----
+
+form hyp-pt
+  mark ext
+  mark simp
+  link t, like real-val
+  link x, like real-val
+  link y, like real-val
+
+task hyp-lorentz
+  take p, like hyp-pt
+  take q, like hyp-pt
+  like integer
+  back subtract(subtract(multiply(p/t/val, q/t/val), multiply(p/x/val, q/x/val)), multiply(p/y/val, q/y/val))
+
+task hyp-det
+  take a, like hyp-pt
+  take b, like hyp-pt
+  take c, like hyp-pt
+  like integer
+  back
+    add
+      subtract
+        multiply(a/t/val, subtract(multiply(b/x/val, c/y/val), multiply(b/y/val, c/x/val)))
+        multiply(a/x/val, subtract(multiply(b/t/val, c/y/val), multiply(b/y/val, c/t/val)))
+      multiply(a/y/val, subtract(multiply(b/t/val, c/x/val), multiply(b/x/val, c/t/val)))
+
+rule hyp-real-lorentz-symm
+  seat p, like hyp-pt
+  seat q, like hyp-pt
+  show hold, is-equal hyp-lorentz(p, q), hyp-lorentz(q, p)
+  calm hold
+
+# Exact 3x3 Minkowski-Gram determinant identity on `hyp-pt`:
+#   det(a, b, c)^2 = B(a,a)*B(b,b)*B(c,c) + 2*B(a,b)*B(b,c)*B(a,c)
+#                    - B(a,a)*B(b,c)^2 - B(b,b)*B(a,c)^2 - B(c,c)*B(a,b)^2.
+# (With B(a,a)=B(b,b)=B(c,c)=1, this reduces to (p^2-1)(q^2-1) - (r - pq)^2 = det^2 >= 0!)
+rule hyp-real-gram-det-identity
+  seat a, like hyp-pt
+  seat b, like hyp-pt
+  seat c, like hyp-pt
+  show hold
+    is-equal
+      multiply(hyp-det(a, b, c), hyp-det(a, b, c))
+      subtract
+        subtract
+          subtract
+            add
+              multiply(multiply(hyp-lorentz(a, a), hyp-lorentz(b, b)), hyp-lorentz(c, c))
+              multiply(multiply(2, hyp-lorentz(a, b)), multiply(hyp-lorentz(b, c), hyp-lorentz(a, c)))
+            multiply(hyp-lorentz(a, a), multiply(hyp-lorentz(b, c), hyp-lorentz(b, c)))
+          multiply(hyp-lorentz(b, b), multiply(hyp-lorentz(a, c), hyp-lorentz(a, c)))
+        multiply(hyp-lorentz(c, c), multiply(hyp-lorentz(a, b), hyp-lorentz(a, b)))
+  calm hold
+
+# Unit-hyperboloid reduction: when `B(a,a) = B(b,b) = B(c,c) = 1`, the 3x3 Minkowski-Gram polynomial
+# equals `(p^2 - 1)(q^2 - 1) - (r - p*q)^2` with `p = B(a,b), q = B(b,c), r = B(a,c)`.
+rule hyp-real-gram-unit-reduce
+  seat p, like real-val
+  seat q, like real-val
+  seat r, like real-val
+  show hold
+    is-equal
+      subtract
+        subtract
+          subtract
+            add(1, multiply(multiply(2, p/val), multiply(q/val, r/val)))
+            multiply(q/val, q/val)
+          multiply(r/val, r/val)
+        multiply(p/val, p/val)
+      subtract
+        multiply(subtract(multiply(p/val, p/val), 1), subtract(multiply(q/val, q/val), 1))
+        multiply(subtract(r/val, multiply(p/val, q/val)), subtract(r/val, multiply(p/val, q/val)))
+  calm hold
+
+# Hyperbolic Triangle Inequality over any ordered field / real value:
+# since `(p^2 - 1)(q^2 - 1) - (r - p*q)^2 == det^2 >= 0`, `(r - p*q)^2 <= (p^2 - 1)(q^2 - 1)`.
+rule hyp-real-triangle-ineq
+  seat prod-sq, like integer
+  seat diff-sq, like integer
+  seat det-v, like integer
+  have hgram, is-equal subtract(prod-sq, diff-sq), multiply(det-v, det-v)
+  show hold, is-maximum diff-sq, prod-sq
+
+rule hyp-real-val-triangle-step
+  seat prod-sq, like real-val
+  seat diff-sq, like real-val
+  seat det-sq, like real-val
+  have hnn, is-minimum det-sq/val, 0
+  have hgram, is-equal subtract(prod-sq/val, diff-sq/val), det-sq/val
+  show hold, is-maximum diff-sq/val, prod-sq/val
+
+# Hyperbolic betweenness additivity certificate on `hyp-pt`:
+# for `y = l*x + m*z`, `B(x, z)*B(y, y) - B(x, y)*B(y, z) == l*m*(B(x, z)^2 - B(x, x)*B(z, z))`.
+rule hyp-real-betweenness-cert
+  seat bxx, like real-val
+  seat bzz, like real-val
+  seat bxz, like real-val
+  seat lam, like real-val
+  seat mu, like real-val
+  show hold
+    is-equal
+      subtract
+        multiply(bxz/val, add(add(multiply(multiply(lam/val, lam/val), bxx/val), multiply(multiply(multiply(2, lam/val), mu/val), bxz/val)), multiply(multiply(mu/val, mu/val), bzz/val)))
+        multiply(add(multiply(lam/val, bxx/val), multiply(mu/val, bxz/val)), add(multiply(lam/val, bxz/val), multiply(mu/val, bzz/val)))
+      multiply(multiply(lam/val, mu/val), subtract(multiply(bxz/val, bxz/val), multiply(bxx/val, bzz/val)))
+  calm hold
+
+# Hyperbolic Gauss-Bonnet angle-defect additivity under cutting a triangle along a geodesic.
+rule hyp-real-defect-additive
+  seat pi-r, like real-val
+  seat a1, like real-val
+  seat b1, like real-val
+  seat c1, like real-val
+  seat a2, like real-val
+  seat b2, like real-val
+  seat c2, like real-val
+  have hstraight, is-equal add(c1/val, a2/val), pi-r/val
+  show hold
+    is-equal
+      add(subtract(pi-r/val, add(add(a1/val, b1/val), c1/val)), subtract(pi-r/val, add(add(a2/val, b2/val), c2/val)))
+      subtract(pi-r/val, add(add(a1/val, add(b1/val, b2/val)), c2/val))

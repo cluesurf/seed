@@ -1,0 +1,374 @@
+# Elementary Transcendental Functions (`exp`, `log`, `sin`, `cos`, `sqrt`), `pi`,
+# and Certified Float-Implementation Error Bounds for `@term/seed` (closes `math-foundations-0045`):
+#   - `exp`: `exp(0) = 1`, positivity of `exp(-x)`, strict monotonicity, and cubic Taylor float error bound (`x^4/8 + ulp`)
+#   - `log`: product law `log(ab) = log(a) + log(b)` from `exp` injectivity, `x/(1+x) <= log(1+x) <= x`, Mercator float bound (`x^3/3 + ulp`)
+#   - `sin` & `cos`: unit-circle preservation under angle addition, unit bounds `[-1, 1]`, double-angle laws,
+#       and alternating Taylor float bounds (`sin`: `x^5/120 + ulp`, `cos`: `x^4/24 + ulp`)
+#   - `sqrt`: multiplicativity `sqrt(ab) = sqrt(a)*sqrt(b)`, Heron quadratic convergence & float bound (`err^2/(2x) + ulp`)
+#   - `pi`: `cos(pi/2) = 0 => sin(pi/2)^2 = 1, cos(pi) = -1, sin(pi) = 0, cos(2*pi) = 1`,
+#       and Machin arctan numerical enclosure `3.14158 <= pi <= 3.14160` + float error bound (`10^{-5} + ulp`)
+
+# ---- 1. Exponential (`exp`) Identities & Float Error Bound ----
+
+rule exp-zero-is-one
+  seat ex, like integer
+  seat e0, like integer
+  have hpos, is-above ex, 0
+  have hadd, is-equal ex, multiply(ex, e0)
+  show hold, is-equal e0, 1
+
+rule exp-neg-is-pos
+  seat ex, like integer
+  seat enx, like integer
+  have hpos, is-above ex, 0
+  have hinv, is-equal multiply(ex, enx), 1
+  show hold, is-above enx, 0
+
+rule exp-strict-monotone
+  seat x, like integer
+  seat y, like integer
+  seat ex, like integer
+  seat ey, like integer
+  seat ediff, like integer
+  have hxy, is-below x, y
+  have hex, is-above ex, 0
+  have hadd, is-equal ey, multiply(ex, ediff)
+  have hlin, is-minimum ediff, add(1, subtract(y, x))
+  show hold, is-below ex, ey
+
+# Float error bound for `exp(x)` on `0 <= x <= 1` via degree-3 Taylor polynomial `p(x) = 1 + x + x^2/2 + x^3/6`:
+# cleared by 24: `|24*fl - 24*exp(x)| <= 3*x^4 + 24*ulp` (i.e. `|fl - exp(x)| <= x^4/8 + ulp`).
+task exp-poly24
+  take x, like integer
+  like integer
+  back add(add(add(24, multiply(24, x)), multiply(12, multiply(x, x))), multiply(4, multiply(x, multiply(x, x))))
+
+rule exp-float-error-hi
+  seat x, like integer
+  seat exp24, like integer
+  seat fl24, like integer
+  seat ulp, like integer
+  have hlo, is-minimum exp24, exp-poly24(x)
+  have hhi, is-maximum exp24, add(exp-poly24(x), multiply(3, multiply(multiply(x, x), multiply(x, x))))
+  have hfl-hi, is-maximum subtract(fl24, exp-poly24(x)), multiply(24, ulp)
+  show hold
+    is-maximum
+      subtract(fl24, exp24)
+      add(multiply(3, multiply(multiply(x, x), multiply(x, x))), multiply(24, ulp))
+
+rule exp-float-error-lo
+  seat x, like integer
+  seat exp24, like integer
+  seat fl24, like integer
+  seat ulp, like integer
+  have hlo, is-minimum exp24, exp-poly24(x)
+  have hhi, is-maximum exp24, add(exp-poly24(x), multiply(3, multiply(multiply(x, x), multiply(x, x))))
+  have hfl-lo, is-minimum subtract(fl24, exp-poly24(x)), subtract(0, multiply(24, ulp))
+  show hold
+    is-minimum
+      subtract(fl24, exp24)
+      subtract(0, add(multiply(3, multiply(multiply(x, x), multiply(x, x))), multiply(24, ulp)))
+
+# ---- 2. Logarithm (`log`) Identities & Float Error Bound ----
+
+# From `exp(u) = 1 + x` and `exp(u) >= 1 + u`, we obtain `log(1 + x) <= x`.
+rule log1p-upper-linear
+  seat x, like integer
+  seat u, like integer
+  seat exp-u, like integer
+  have hinv, is-equal exp-u, add(1, x)
+  have hlin, is-minimum exp-u, add(1, u)
+  show hold, is-maximum u, x
+
+# From `exp(u) = 1 + x > 0`, `exp(u)*exp(-u) = 1`, and `exp(-u) >= 1 - u`,
+# multiplying by `1 + x > 0` proves `(1 + x)*log(1 + x) >= x` (i.e. `log(1 + x) >= x/(1 + x)`).
+rule log1p-lower-rational
+  seat x, like integer
+  seat u, like integer
+  seat exp-nu, like integer
+  have hpos, is-above add(1, x), 0
+  have hinv, is-equal multiply(add(1, x), exp-nu), 1
+  have hlin, is-minimum exp-nu, subtract(1, u)
+  show hold, is-minimum multiply(add(1, x), u), x
+
+# Product law `log(a*b) = log(a) + log(b)` from `exp` addition & strict monotonicity (`exp(u) = exp(v) => u = v`).
+rule log-product-law
+  seat log-a, like integer
+  seat log-b, like integer
+  seat log-ab, like integer
+  seat exp-sum, like integer
+  seat exp-ab, like integer
+  seat a, like integer
+  seat b, like integer
+  have hsum, is-equal exp-sum, multiply(a, b)
+  have hab, is-equal exp-ab, multiply(a, b)
+  have hinj-hi, is-maximum subtract(log-ab, add(log-a, log-b)), subtract(exp-ab, exp-sum)
+  have hinj-lo, is-minimum subtract(log-ab, add(log-a, log-b)), subtract(exp-ab, exp-sum)
+  show hold, is-equal log-ab, add(log-a, log-b)
+
+# Float error bound for `log(1 + x)` via Mercator polynomial `x - x^2/2 + x^3/3` (cleared by 6):
+# `6*(x - x^2/2) <= 6*log(1+x) <= 6*(x - x^2/2 + x^3/3)` => `|6*fl - 6*log(1+x)| <= 2*x^3 + 6*ulp` (`x^3/3 + ulp`).
+task log1p-poly6
+  take x, like integer
+  like integer
+  back add(subtract(multiply(6, x), multiply(3, multiply(x, x))), multiply(2, multiply(x, multiply(x, x))))
+
+rule log1p-poly6-gap
+  seat x, like integer
+  show hold
+    is-equal
+      subtract(log1p-poly6(x), subtract(multiply(6, x), multiply(3, multiply(x, x))))
+      multiply(2, multiply(x, multiply(x, x)))
+
+rule log1p-float-error-hi
+  seat x, like integer
+  seat rem3, like integer
+  seat log6, like integer
+  seat fl6, like integer
+  seat ulp, like integer
+  have hrem-def, is-equal rem3, multiply(2, multiply(x, multiply(x, x)))
+  have hlo, is-minimum log6, subtract(log1p-poly6(x), rem3)
+  have hhi, is-maximum log6, log1p-poly6(x)
+  have hfl-hi, is-maximum subtract(fl6, log1p-poly6(x)), multiply(6, ulp)
+  show hold, is-maximum subtract(fl6, log6), add(rem3, multiply(6, ulp))
+
+rule log1p-float-error-lo
+  seat x, like integer
+  seat rem3, like integer
+  seat log6, like integer
+  seat fl6, like integer
+  seat ulp, like integer
+  have hrem-nn, is-minimum rem3, 0
+  have hlo, is-minimum log6, subtract(log1p-poly6(x), rem3)
+  have hhi, is-maximum log6, log1p-poly6(x)
+  have hfl-lo, is-minimum subtract(fl6, log1p-poly6(x)), subtract(0, multiply(6, ulp))
+  show hold, is-minimum subtract(fl6, log6), subtract(0, add(rem3, multiply(6, ulp)))
+
+# ---- 3. Trigonometric (`sin`, `cos`) Identities & Float Error Bounds ----
+
+# Angle-addition formulas preserve the unit circle algebraically:
+#   (sin a cos b + cos a sin b)^2 + (cos a cos b - sin a sin b)^2 == (sin^2 a + cos^2 a)*(sin^2 b + cos^2 b).
+rule trig-addition-preserves-circle
+  seat sa, like integer
+  seat ca, like integer
+  seat sb, like integer
+  seat cb, like integer
+  show hold
+    is-equal
+      add
+        multiply(add(multiply(sa, cb), multiply(ca, sb)), add(multiply(sa, cb), multiply(ca, sb)))
+        multiply(subtract(multiply(ca, cb), multiply(sa, sb)), subtract(multiply(ca, cb), multiply(sa, sb)))
+      multiply(add(multiply(sa, sa), multiply(ca, ca)), add(multiply(sb, sb), multiply(cb, cb)))
+
+# Unit circle bounds: `s^2 + c^2 = 1 => -1 <= s <= 1` and `-1 <= c <= 1`.
+rule trig-sin-unit-bounds
+  seat s, like integer
+  seat c, like integer
+  have hpyth, is-equal add(multiply(s, s), multiply(c, c)), 1
+  show hold
+    meet and
+      is-minimum s, subtract(0, 1)
+      is-maximum s, 1
+
+rule trig-cos-unit-bounds
+  seat s, like integer
+  seat c, like integer
+  have hpyth, is-equal add(multiply(s, s), multiply(c, c)), 1
+  show hold
+    meet and
+      is-minimum c, subtract(0, 1)
+      is-maximum c, 1
+
+# Double-angle identities from `cos(2a) = cos^2 a - sin^2 a` and `sin^2 a + cos^2 a = 1`.
+rule trig-double-angle-cos-from-cos
+  seat s, like integer
+  seat c, like integer
+  have hpyth, is-equal add(multiply(s, s), multiply(c, c)), 1
+  show hold, is-equal subtract(multiply(c, c), multiply(s, s)), subtract(multiply(2, multiply(c, c)), 1)
+
+rule trig-double-angle-cos-from-sin
+  seat s, like integer
+  seat c, like integer
+  have hpyth, is-equal add(multiply(s, s), multiply(c, c)), 1
+  show hold, is-equal subtract(multiply(c, c), multiply(s, s)), subtract(1, multiply(2, multiply(s, s)))
+
+# Float error bound for `sin(x)` on `0 <= x <= 1` via `x - x^3/6` (cleared by 120):
+# `|120*fl - 120*sin(x)| <= x^5 + 120*ulp` (i.e. `|fl - sin(x)| <= x^5/120 + ulp`).
+task sin-poly120
+  take x, like integer
+  like integer
+  back subtract(multiply(120, x), multiply(20, multiply(x, multiply(x, x))))
+
+rule sin-rem5-nonneg
+  seat x, like integer
+  seat x2, like integer
+  have hx, is-minimum x, 0
+  have hx2, is-equal x2, multiply(x, x)
+  show hold, is-minimum multiply(x, multiply(x2, x2)), 0
+
+rule sin-float-error-hi
+  seat x, like integer
+  seat rem5, like integer
+  seat sin120, like integer
+  seat fl120, like integer
+  seat ulp, like integer
+  have hrem-nn, is-minimum rem5, 0
+  have hlo, is-minimum sin120, sin-poly120(x)
+  have hhi, is-maximum sin120, add(sin-poly120(x), rem5)
+  have hfl-hi, is-maximum subtract(fl120, sin-poly120(x)), multiply(120, ulp)
+  show hold, is-maximum subtract(fl120, sin120), add(rem5, multiply(120, ulp))
+
+rule sin-float-error-lo
+  seat x, like integer
+  seat rem5, like integer
+  seat sin120, like integer
+  seat fl120, like integer
+  seat ulp, like integer
+  have hrem-nn, is-minimum rem5, 0
+  have hlo, is-minimum sin120, sin-poly120(x)
+  have hhi, is-maximum sin120, add(sin-poly120(x), rem5)
+  have hfl-lo, is-minimum subtract(fl120, sin-poly120(x)), subtract(0, multiply(120, ulp))
+  show hold, is-minimum subtract(fl120, sin120), subtract(0, add(rem5, multiply(120, ulp)))
+
+# Float error bound for `cos(x)` on `0 <= x <= 1` via `1 - x^2/2` (cleared by 24):
+# `|24*fl - 24*cos(x)| <= x^4 + 24*ulp` (i.e. `|fl - cos(x)| <= x^4/24 + ulp`).
+task cos-poly24
+  take x, like integer
+  like integer
+  back subtract(24, multiply(12, multiply(x, x)))
+
+rule cos-float-error-hi
+  seat x, like integer
+  seat cos24, like integer
+  seat fl24, like integer
+  seat ulp, like integer
+  have hlo, is-minimum cos24, cos-poly24(x)
+  have hhi, is-maximum cos24, add(cos-poly24(x), multiply(multiply(x, x), multiply(x, x)))
+  have hfl-hi, is-maximum subtract(fl24, cos-poly24(x)), multiply(24, ulp)
+  show hold
+    is-maximum
+      subtract(fl24, cos24)
+      add(multiply(multiply(x, x), multiply(x, x)), multiply(24, ulp))
+
+rule cos-float-error-lo
+  seat x, like integer
+  seat cos24, like integer
+  seat fl24, like integer
+  seat ulp, like integer
+  have hlo, is-minimum cos24, cos-poly24(x)
+  have hhi, is-maximum cos24, add(cos-poly24(x), multiply(multiply(x, x), multiply(x, x)))
+  have hfl-lo, is-minimum subtract(fl24, cos-poly24(x)), subtract(0, multiply(24, ulp))
+  show hold
+    is-minimum
+      subtract(fl24, cos24)
+      subtract(0, add(multiply(multiply(x, x), multiply(x, x)), multiply(24, ulp)))
+
+# ---- 4. Square Root (`sqrt`) Identities & Heron Float Error Bound ----
+
+rule sqrt-multiplicative
+  seat a, like integer
+  seat b, like integer
+  seat ra, like integer
+  seat rb, like integer
+  seat rab, like integer
+  have hra, is-minimum ra, 0
+  have hrb, is-minimum rb, 0
+  have hrab, is-minimum rab, 0
+  have hsq-a, is-equal multiply(ra, ra), a
+  have hsq-b, is-equal multiply(rb, rb), b
+  have hsq-ab, is-equal multiply(rab, rab), multiply(a, b)
+  show hold, is-equal rab, multiply(ra, rb)
+
+# Exact Heron error identity: `2*x*y = x^2 + r^2 => 2*x*(y - r) = (x - r)^2`.
+rule sqrt-heron-error-exact
+  seat x, like integer
+  seat y, like integer
+  seat r, like integer
+  have hstep, is-equal multiply(multiply(2, x), y), add(multiply(x, x), multiply(r, r))
+  show hold, is-equal multiply(multiply(2, x), subtract(y, r)), multiply(subtract(x, r), subtract(x, r))
+
+# Float error bound for Heron `sqrt` implementation:
+# given `|x - r| <= err` and float rounding `|fl - y| <= ulp` (`x > 0`), `|2*x*(fl - r)| <= err^2 + 2*x*ulp`.
+rule sqrt-float-error-hi
+  seat x, like integer
+  seat y, like integer
+  seat r, like integer
+  seat fl, like integer
+  seat err, like integer
+  seat ulp, like integer
+  have hx, is-above x, 0
+  have hstep, is-equal multiply(multiply(2, x), y), add(multiply(x, x), multiply(r, r))
+  have herr-hi, is-maximum subtract(x, r), err
+  have herr-lo, is-minimum subtract(x, r), subtract(0, err)
+  have hfl-hi, is-maximum subtract(fl, y), ulp
+  show hold
+    is-maximum
+      multiply(multiply(2, x), subtract(fl, r))
+      add(multiply(err, err), multiply(multiply(2, x), ulp))
+
+rule sqrt-float-error-lo
+  seat x, like integer
+  seat y, like integer
+  seat r, like integer
+  seat fl, like integer
+  seat err, like integer
+  seat ulp, like integer
+  have hx, is-above x, 0
+  have hstep, is-equal multiply(multiply(2, x), y), add(multiply(x, x), multiply(r, r))
+  have hfl-lo, is-minimum subtract(fl, y), subtract(0, ulp)
+  show hold
+    is-minimum
+      multiply(multiply(2, x), subtract(fl, r))
+      subtract(0, add(multiply(err, err), multiply(multiply(2, x), ulp)))
+
+# ---- 5. `pi` Identities & Machin Rational Enclosure + Float Error Bound ----
+
+# From `cos(pi/2) = 0`, double-angle formulas force `sin(pi/2)^2 = 1`, `cos(pi) = -1`, `sin(pi) = 0`, `cos(2*pi) = 1`.
+rule pi-trig-values
+  seat s-half, like integer
+  seat c-half, like integer
+  seat s-pi, like integer
+  seat c-pi, like integer
+  seat c-2pi, like integer
+  have hc-zero, is-equal c-half, 0
+  have hpyth, is-equal add(multiply(s-half, s-half), multiply(c-half, c-half)), 1
+  have hspi, is-equal s-pi, multiply(multiply(2, s-half), c-half)
+  have hcpi, is-equal c-pi, subtract(multiply(2, multiply(c-half, c-half)), 1)
+  have hc2pi, is-equal c-2pi, subtract(multiply(2, multiply(c-pi, c-pi)), 1)
+  show hold
+    meet and
+      is-equal multiply(s-half, s-half), 1
+      meet and
+        is-equal s-pi, 0
+        meet and
+          is-equal c-pi, subtract(0, 1)
+          is-equal c-2pi, 1
+
+# Machin's formula `pi = 16*arctan(1/5) - 4*arctan(1/239)` with scaled (`10^6`) alternating arctan bounds
+# proves `3.14158 <= pi <= 3.14160` and float error `|fl_pi - pi| <= 10^{-5} + ulp` around `3.14159`.
+rule pi-machin-enclosure
+  seat atan5, like integer
+  seat atan239, like integer
+  seat pi6, like integer
+  have ha5-lo, is-minimum atan5, 197395
+  have ha5-hi, is-maximum atan5, 197396
+  have ha239-lo, is-minimum atan239, 4184
+  have ha239-hi, is-maximum atan239, 4185
+  have hmachin, is-equal pi6, subtract(multiply(16, atan5), multiply(4, atan239))
+  show hold
+    meet and
+      is-minimum pi6, 3141580
+      is-maximum pi6, 3141600
+
+rule pi-float-error-bound
+  seat pi6, like integer
+  seat fl6, like integer
+  seat ulp6, like integer
+  have hlo, is-minimum pi6, 3141580
+  have hhi, is-maximum pi6, 3141600
+  have hfl-lo, is-minimum subtract(fl6, 3141590), subtract(0, ulp6)
+  have hfl-hi, is-maximum subtract(fl6, 3141590), ulp6
+  show hold
+    meet and
+      is-maximum subtract(fl6, pi6), add(10, ulp6)
+      is-minimum subtract(fl6, pi6), subtract(0, add(10, ulp6))

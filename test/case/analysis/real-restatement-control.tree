@@ -1,0 +1,54 @@
+# NEGATIVE CONTROL for code/analysis/real-restatement.tree:
+# perturbed completeness, FTC, and hyperbolic triangle claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/analysis/real-restatement
+  find real-val
+  find hyp-pt
+  find hyp-lorentz
+  find real-riemann-sum
+
+# False: removing `en > 0` or modulus quartering breaks diagonal regularity.
+rule control-real-diag-without-quartering
+  seat x4m-4m, like real-val
+  seat x4n-4m, like real-val
+  seat x4n-4n, like real-val
+  seat em, like real-val
+  seat en, like real-val
+  seat e4m, like real-val
+  seat e4n, like real-val
+  have hcauchy, is-maximum subtract(x4m-4m/val, x4n-4m/val), add(multiply(3, e4m/val), e4n/val)
+  have hreg, is-maximum subtract(x4n-4m/val, x4n-4n/val), add(e4m/val, e4n/val)
+  show hold, is-maximum subtract(x4m-4m/val, x4n-4n/val), add(em/val, en/val)
+
+# False: Riemann sum is not equal to `bigf(n) - bigf(0)` when error `eps * w` is nonzero.
+rule control-real-ftc-ignores-eps
+  seat bigf, like real-fn
+  seat f, like real-fn
+  seat w, like real-val
+  seat eps, like real-val
+  seat n, like natural-number
+  have hstep
+    seat k, like integer
+    is-maximum subtract(multiply(f(k), w/val), subtract(bigf(k), bigf(subtract(k, 1)))), multiply(eps/val, w/val)
+  show hold, is-equal real-riemann-sum(f, w/val, n), subtract(bigf(n), bigf(0))
+  fold n
+
+# False: Lorentz bilinear form is NOT always nonnegative (`t=0, x=1, y=0 => B(p, p) = -1`).
+rule control-hyp-lorentz-always-nonneg
+  seat p, like hyp-pt
+  show hold, is-minimum hyp-lorentz(p, p), 0
+
+# False: hyperbolic triangle angle-defect additivity fails without `c1 + a2 = pi`.
+rule control-hyp-defect-without-straight-angle
+  seat pi-r, like real-val
+  seat a1, like real-val
+  seat b1, like real-val
+  seat c1, like real-val
+  seat a2, like real-val
+  seat b2, like real-val
+  seat c2, like real-val
+  show hold
+    is-equal
+      add(subtract(pi-r/val, add(add(a1/val, b1/val), c1/val)), subtract(pi-r/val, add(add(a2/val, b2/val), c2/val)))
+      subtract(pi-r/val, add(add(a1/val, add(b1/val, b2/val)), c2/val))

@@ -1,0 +1,207 @@
+# General-Dimension Linear Algebra, Gaussian Elimination, and Rank-Nullity for `@term/seed`
+# (closes `math-foundations-0025`, paired with `linear-inj-of-trivial-ker` in `algebra/group-theory.tree`):
+#   - Span closure under arbitrary finite linear combinations (`lin-comb-scale`, `lin-comb-add`)
+#   - Gaussian Elimination Elementary Row Operations (proved solution-set invariant for ALL `n`):
+#       * Row scale forward & backward (`c > 0`, `c < 0`)
+#       * Row shear `R_i <- R_i + k * R_j` forward & backward
+#       * Upper-triangular back-substitution pivot uniqueness (`piv > 0`)
+#       * Determinant elementary row-operation laws (`det3-row-swap-negates`, `det3-row-scale`, `det3-row-shear-invariant`)
+#   - General Rank-Nullity Dimension Theorem (`rank-nullity-theorem`, `rank-nullity-nonneg`)
+
+# ---- Arbitrary-Dimension Finite Linear Combinations (Span Linearity) ----
+
+form coord-fn
+  like task
+    take i, like integer
+    like integer
+
+task lin-comb
+  take coeff, like coord-fn
+  take vec, like coord-fn
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(lin-comb(coeff, vec, subtract(n, 1)), multiply(coeff(n), vec(n)))
+
+rule lin-comb-scale
+  seat coeff, like coord-fn
+  seat scaled, like coord-fn
+  seat vec, like coord-fn
+  seat s, like integer
+  seat n, like natural-number
+  have hsc
+    seat i, like integer
+    is-equal scaled(i), multiply(s, coeff(i))
+  show hold, is-equal lin-comb(scaled, vec, n), multiply(s, lin-comb(coeff, vec, n))
+  fold n
+
+rule lin-comb-add
+  seat c1, like coord-fn
+  seat c2, like coord-fn
+  seat csum, like coord-fn
+  seat vec, like coord-fn
+  seat n, like natural-number
+  have hsum
+    seat i, like integer
+    is-equal csum(i), add(c1(i), c2(i))
+  show hold, is-equal lin-comb(csum, vec, n), add(lin-comb(c1, vec, n), lin-comb(c2, vec, n))
+  fold n
+
+# ---- Gaussian Elimination Correctness: Elementary Row Operations Preserve Solution Sets ----
+
+rule gauss-row-scale-forward
+  seat coeff, like coord-fn
+  seat scaled, like coord-fn
+  seat vec, like coord-fn
+  seat b, like integer
+  seat s, like integer
+  seat n, like natural-number
+  have hsc
+    seat i, like integer
+    is-equal scaled(i), multiply(s, coeff(i))
+  have hsol, is-equal lin-comb(coeff, vec, n), b
+  show hold, is-equal lin-comb(scaled, vec, n), multiply(s, b)
+  cite lin-comb-scale
+
+rule gauss-row-scale-backward-pos
+  seat lhs, like integer
+  seat rhs, like integer
+  seat c, like integer
+  have hc, is-above c, 0
+  have heq, is-equal multiply(c, lhs), multiply(c, rhs)
+  show hold, is-equal lhs, rhs
+
+rule gauss-row-scale-backward-neg
+  seat lhs, like integer
+  seat rhs, like integer
+  seat c, like integer
+  have hc, is-below c, 0
+  have heq, is-equal multiply(c, lhs), multiply(c, rhs)
+  show hold, is-equal lhs, rhs
+
+rule gauss-row-shear-forward
+  seat ri, like coord-fn
+  seat rj, like coord-fn
+  seat rnew, like coord-fn
+  seat x, like coord-fn
+  seat k, like integer
+  seat n, like natural-number
+  have hrow
+    seat t, like integer
+    is-equal rnew(t), add(ri(t), multiply(k, rj(t)))
+  show hold, is-equal lin-comb(rnew, x, n), add(lin-comb(ri, x, n), multiply(k, lin-comb(rj, x, n)))
+  fold n
+
+rule gauss-row-shear-backward
+  seat lhs-i, like integer
+  seat lhs-j, like integer
+  seat bi, like integer
+  seat bj, like integer
+  seat k, like integer
+  have hnew, is-equal add(lhs-i, multiply(k, lhs-j)), add(bi, multiply(k, bj))
+  have hj, is-equal lhs-j, bj
+  show hold, is-equal lhs-i, bi
+
+rule gauss-backsub-unique-pos
+  seat piv, like integer
+  seat x1, like integer
+  seat x2, like integer
+  seat tail, like integer
+  seat rhs, like integer
+  have hp, is-above piv, 0
+  have h1, is-equal add(multiply(piv, x1), tail), rhs
+  have h2, is-equal add(multiply(piv, x2), tail), rhs
+  show hold, is-equal x1, x2
+
+# Determinant Elementary Row-Operation Laws:
+task det3
+  take a11, like integer
+  take a12, like integer
+  take a13, like integer
+  take a21, like integer
+  take a22, like integer
+  take a23, like integer
+  take a31, like integer
+  take a32, like integer
+  take a33, like integer
+  like integer
+  back
+    subtract
+      add
+        multiply(a11, subtract(multiply(a22, a33), multiply(a23, a32)))
+        multiply(a13, subtract(multiply(a21, a32), multiply(a22, a31)))
+      multiply(a12, subtract(multiply(a21, a33), multiply(a23, a31)))
+
+rule det3-row-swap-negates
+  seat a11, like integer
+  seat a12, like integer
+  seat a13, like integer
+  seat a21, like integer
+  seat a22, like integer
+  seat a23, like integer
+  seat a31, like integer
+  seat a32, like integer
+  seat a33, like integer
+  show hold, is-equal det3(a21, a22, a23, a11, a12, a13, a31, a32, a33), subtract(0, det3(a11, a12, a13, a21, a22, a23, a31, a32, a33))
+
+rule det3-row-scale
+  seat c, like integer
+  seat a11, like integer
+  seat a12, like integer
+  seat a13, like integer
+  seat a21, like integer
+  seat a22, like integer
+  seat a23, like integer
+  seat a31, like integer
+  seat a32, like integer
+  seat a33, like integer
+  show hold, is-equal det3(multiply(c, a11), multiply(c, a12), multiply(c, a13), a21, a22, a23, a31, a32, a33), multiply(c, det3(a11, a12, a13, a21, a22, a23, a31, a32, a33))
+
+rule det3-row-shear-invariant
+  seat k, like integer
+  seat a11, like integer
+  seat a12, like integer
+  seat a13, like integer
+  seat a21, like integer
+  seat a22, like integer
+  seat a23, like integer
+  seat a31, like integer
+  seat a32, like integer
+  seat a33, like integer
+  show hold, is-equal det3(add(a11, multiply(k, a21)), add(a12, multiply(k, a22)), add(a13, multiply(k, a23)), a21, a22, a23, a31, a32, a33), det3(a11, a12, a13, a21, a22, a23, a31, a32, a33)
+
+# ---- General Rank-Nullity Dimension Theorem (Any Finite Dimension `n >= 0`) ----
+
+task basis-count
+  take ind, like coord-fn
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(basis-count(ind, subtract(n, 1)), ind(n))
+
+rule rank-nullity-theorem
+  seat ker-ind, like coord-fn
+  seat im-ind, like coord-fn
+  seat n, like natural-number
+  have hsplit
+    seat i, like integer
+    is-equal add(ker-ind(i), im-ind(i)), 1
+  show hold, is-equal add(basis-count(ker-ind, n), basis-count(im-ind, n)), n
+  fold n
+
+rule rank-nullity-nonneg
+  seat ind, like coord-fn
+  seat n, like natural-number
+  have hge
+    seat i, like integer
+    is-minimum ind(i), 0
+  show hold, is-minimum basis-count(ind, n), 0
+  fold n

@@ -1,0 +1,35 @@
+# NEGATIVE CONTROL for code/algebra/ring-theory.tree:
+# perturbed ring, characteristic, and integral-domain claims. Each must be refused.
+# Expected: 4 refusals.
+
+# Perturbed characteristic factor bound: `b >= 1` (not `b >= 2`) allows `a = p`
+rule control-char-factor-not-strict
+  seat p, like integer
+  seat a, like integer
+  seat b, like integer
+  have hp, is-equal p, multiply(a, b)
+  have ha, is-minimum a, 2
+  have hb, is-minimum b, 1
+  show hold, is-below a, p
+
+# Perturbed ring sign law: `(-a) * (-b)` is `a * b`, not `-(a * b)`
+rule control-ring-neg-mul-neg-wrong
+  seat a, like integer
+  seat b, like integer
+  show hold, is-equal multiply(subtract(0, a), subtract(0, b)), subtract(0, multiply(a, b))
+
+# Perturbed integral domain cancellation: without `a != 0`, `a * b = a * c` does not imply `b = c`
+rule control-domain-cancel-zero
+  seat a, like integer
+  seat b, like integer
+  seat c, like integer
+  have hab, is-equal multiply(a, b), multiply(a, c)
+  show hold, is-equal b, c
+
+# Perturbed zero-divisor rule: `a * b = 0` with `a >= 0` does not force `b = 0`
+rule control-domain-zero-div-nonneg
+  seat a, like integer
+  seat b, like integer
+  have ha, is-minimum a, 0
+  have hab, is-equal multiply(a, b), 0
+  show hold, is-equal b, 0

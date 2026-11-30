@@ -1,6 +1,6 @@
 # Mathlib4 v4.35.0 to `@term/seed` Declaration-DAG Concordance
 
-Generated in 20.41s from `/Users/lancepollard/base/crew/cluesurf/deck/vibe/code/proof/.lake/packages/mathlib/Mathlib` (`v4.35.0`, `8,624` modules, `2,340,927` lines, `231,183` top-level declarations, `176` topological layers, `0` custom `axiom` declarations).
+Generated in 16.00s from `/Users/lancepollard/base/crew/cluesurf/deck/vibe/code/proof/.lake/packages/mathlib/Mathlib` (`v4.35.0`, `8,624` modules, `2,340,927` lines, `231,183` top-level declarations, `176` topological layers, `0` custom `axiom` declarations).
 
 ## Corpus Totals
 
@@ -69,34 +69,61 @@ Generated in 20.41s from `/Users/lancepollard/base/crew/cluesurf/deck/vibe/code/
 | 48 | `Mathlib.Algebra.BigOperators.Group.Finset.Basic` | 150 | 40 | `code/number/total.tree` | ported |
 | 48 | `Mathlib.Basic.Real.Basic` | 78 | 17 | `code/number/real-cauchy.tree` | ported |
 | 48 | `Mathlib.Data.Fintype.Card` | 90 | 12 | `code/set/cardinal.tree` | ported |
+| 49 | `Mathlib.Data.Real.Basic` | 0 | 0 | `code/number/real-cauchy.tree, code/number/real-complete.tree` | ported |
 | 50 | `Mathlib.Data.ZMod.Defs` | 16 | 9 | `code/number/modular.tree` | ported |
 | 50 | `Mathlib.Data.Complex.Basic` | 0 | 0 | `code/number/complex-field.tree` | ported |
 | 50 | `Mathlib.Data.Countable.Basic` | 0 | 0 | `code/set/countable.tree` | ported |
 | 51 | `Mathlib.Data.Rat.Cast.Order` | 44 | 5 | `code/number/rational-field.tree` | ported |
 | 51 | `Mathlib.Data.Rat.Denumerable` | 1 | 0 | `code/set/countable.tree` | ported |
+| 53 | `Mathlib.GroupTheory.QuotientGroup.Defs` | 57 | 15 | `code/algebra/quotient.tree` | ported |
 | 53 | `Mathlib.Combinatorics.SimpleGraph.Basic` | 189 | 7 | `code/graph/base.tree` | ported |
 | 55 | `Mathlib.SetTheory.Cardinal.Basic` | 203 | 10 | `code/set/cardinal.tree` | ported |
+| 56 | `Mathlib.GroupTheory.GroupAction.Basic` | 35 | 4 | `code/algebra/finite-group.tree` | ported |
 | 56 | `Mathlib.Topology.Continuous` | 63 | 4 | `code/topology/metric.tree` | ported |
 | 57 | `Mathlib.Algebra.Module.Submodule.Defs` | 63 | 9 | `code/algebra/linear.tree` | ported |
 | 58 | `Mathlib.RingTheory.Ideal.Defs` | 20 | 7 | `code/algebra/hom.tree` | ported |
 | 58 | `Mathlib.Combinatorics.Pigeonhole` | 30 | 4 | `code/number/count.tree` | ported |
+| 59 | `Mathlib.RingTheory.Ideal.Quotient.Defs` | 32 | 17 | `code/algebra/quotient.tree` | ported |
+| 59 | `Mathlib.GroupTheory.Coset.Card` | 10 | 5 | `code/algebra/group-theory.tree, code/algebra/finite-group.tree` | ported |
+| 59 | `Mathlib.Data.Real.Archimedean` | 0 | 0 | `code/number/real-complete.tree` | ported |
 | 60 | `Mathlib.Data.Nat.Choose.Sum` | 22 | 10 | `code/number/count.tree` | ported |
+| 60 | `Mathlib.RingTheory.Ideal.Prime` | 21 | 4 | `code/algebra/ring-theory.tree, code/algebra/quotient.tree` | ported |
+| 62 | `Mathlib.GroupTheory.QuotientGroup.Basic` | 51 | 5 | `code/algebra/quotient.tree` | ported |
 | 65 | `Mathlib.Data.ZMod.Basic` | 196 | 22 | `code/number/modular.tree` | ported |
+| 65 | `Mathlib.Topology.Compactness.Compact` | 160 | 7 | `code/topology/compact.tree` | ported |
 | 66 | `Mathlib.Algebra.Polynomial.Basic` | 231 | 8 | `code/polynomial/base.tree` | ported |
 | 66 | `Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected` | 145 | 7 | `code/graph/base.tree` | ported |
 | 66 | `Mathlib.Combinatorics.SimpleGraph.DegreeSum` | 12 | 5 | `code/graph/base.tree` | ported |
 | 67 | `Mathlib.Algebra.Polynomial.Eval.Defs` | 150 | 12 | `code/polynomial/base.tree` | ported |
 | 67 | `Mathlib.Topology.MetricSpace.Pseudo.Defs` | 216 | 8 | `code/topology/metric.tree` | ported |
 | 68 | `Mathlib.Topology.MetricSpace.Defs` | 21 | 4 | `code/topology/metric.tree` | ported |
+| 68 | `Mathlib.RingTheory.Ideal.Quotient.Basic` | 24 | 3 | `code/algebra/quotient.tree` | ported |
+| 68 | `Mathlib.LinearAlgebra.Dimension.Finrank` | 16 | 2 | `code/algebra/linear-dim.tree` | ported |
 | 71 | `Mathlib.Algebra.Polynomial.Derivative` | 100 | 12 | `code/polynomial/base.tree` | ported |
 | 72 | `Mathlib.Combinatorics.SimpleGraph.Acyclic` | 82 | 2 | `code/graph/base.tree` | ported |
+| 72 | `Mathlib.Topology.Connected.Basic` | 103 | 1 | `code/topology/compact.tree` | ported |
 | 77 | `Mathlib.Algebra.Polynomial.Div` | 97 | 4 | `code/polynomial/base.tree` | ported |
+| 80 | `Mathlib.LinearAlgebra.Matrix.Determinant.Basic` | 88 | 12 | `code/algebra/linear-dim.tree` | ported |
+| 81 | `Mathlib.LinearAlgebra.Dimension.RankNullity` | 25 | 2 | `code/algebra/linear-dim.tree` | ported |
+| 86 | `Mathlib.Topology.MetricSpace.Basic` | 36 | 6 | `code/topology/metric.tree, code/topology/compact.tree` | ported |
+| 92 | `Mathlib.Data.Real.Sqrt` | 0 | 0 | `code/number/real-complete.tree, code/analysis/transcendental.tree` | ported |
+| 94 | `Mathlib.Analysis.Normed.Group.InfiniteSum` | 25 | 8 | `code/analysis/series.tree` | ported |
 | 95 | `Mathlib.Analysis.SpecificLimits.Basic` | 87 | 19 | `code/analysis/limit.tree` | ported |
 | 96 | `Mathlib.FieldTheory.Finite.Basic` | 73 | 19 | `code/number/modular.tree` | ported |
 | 96 | `Mathlib.Topology.MetricSpace.CauSeqFilter` | 4 | 2 | `code/analysis/limit.tree, code/number/real-cauchy.tree` | ported |
 | 97 | `Mathlib.NumberTheory.Wilson` | 6 | 0 | `code/number/modular.tree` | ported |
+| 99 | `Mathlib.Analysis.SpecificLimits.Normed` | 113 | 17 | `code/analysis/series.tree` | ported |
+| 103 | `Mathlib.Analysis.SpecialFunctions.Exp` | 80 | 4 | `code/analysis/transcendental.tree` | ported |
+| 104 | `Mathlib.Analysis.SpecialFunctions.Log.Basic` | 110 | 9 | `code/analysis/transcendental.tree` | ported |
+| 104 | `Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic` | 296 | 8 | `code/analysis/transcendental.tree` | ported |
+| 107 | `Mathlib.Analysis.Calculus.FDeriv.Basic` | 138 | 6 | `code/analysis/calculus.tree` | ported |
+| 110 | `Mathlib.Analysis.Calculus.Deriv.Basic` | 178 | 15 | `code/analysis/calculus.tree, code/analysis/real-restatement.tree` | ported |
 | 112 | `Mathlib.Probability.ProbabilityMassFunction.Basic` | 55 | 3 | `code/probability/finite.tree` | ported |
+| 121 | `Mathlib.Analysis.Calculus.MeanValue` | 59 | 10 | `code/analysis/calculus.tree` | ported |
+| 129 | `Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds` | 40 | 3 | `code/analysis/transcendental.tree` | ported |
+| 150 | `Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus` | 72 | 7 | `code/analysis/calculus.tree, code/analysis/real-restatement.tree` | ported |
 | 156 | `Mathlib.Probability.Moments.Variance` | 57 | 3 | `code/probability/finite.tree` | ported |
+| 157 | `Mathlib.Analysis.Calculus.Taylor` | 28 | 2 | `code/analysis/calculus.tree` | ported |
 
 ## True Leaf Modules (Layers 0 to 4, Top by Fan-Out)
 

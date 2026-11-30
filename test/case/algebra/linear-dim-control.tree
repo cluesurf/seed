@@ -1,0 +1,56 @@
+# NEGATIVE CONTROL for code/algebra/linear-dim.tree:
+# perturbed Gaussian elimination, determinant, and Rank-Nullity claims. Each must be refused.
+# Expected: 4 refusals.
+
+load @term/seed/algebra/linear-dim
+  find coord-fn
+  find det3
+  find basis-count
+
+# Perturbed row scaling: `c = 0` allows `c * lhs = c * rhs` with `lhs != rhs`
+rule control-gauss-scale-zero-pivot
+  seat lhs, like integer
+  seat rhs, like integer
+  seat c, like integer
+  have hc, is-minimum c, 0
+  have hlo, is-minimum multiply(c, lhs), multiply(c, rhs)
+  have hhi, is-maximum multiply(c, lhs), multiply(c, rhs)
+  show hold, is-equal lhs, rhs
+
+# Perturbed row swap: swapping two rows negates det3, does not preserve it
+rule control-det3-row-swap-preserves
+  seat a11, like integer
+  seat a12, like integer
+  seat a13, like integer
+  seat a21, like integer
+  seat a22, like integer
+  seat a23, like integer
+  seat a31, like integer
+  seat a32, like integer
+  seat a33, like integer
+  show hold, is-equal det3(a21, a22, a23, a11, a12, a13, a31, a32, a33), det3(a11, a12, a13, a21, a22, a23, a31, a32, a33)
+
+# Perturbed back-substitution: without `piv > 0`, `piv * x1 + tail = rhs` does not force `x1 = x2`
+rule control-backsub-zero-pivot
+  seat piv, like integer
+  seat x1, like integer
+  seat x2, like integer
+  seat tail, like integer
+  seat rhs, like integer
+  have hp, is-minimum piv, 0
+  have h1lo, is-minimum add(multiply(piv, x1), tail), rhs
+  have h1hi, is-maximum add(multiply(piv, x1), tail), rhs
+  have h2lo, is-minimum add(multiply(piv, x2), tail), rhs
+  have h2hi, is-maximum add(multiply(piv, x2), tail), rhs
+  show hold, is-equal x1, x2
+
+# Perturbed Rank-Nullity: `nullity + rank` equals `n`, not `n + 1`
+rule control-rank-nullity-off-by-one
+  seat ker-ind, like coord-fn
+  seat im-ind, like coord-fn
+  seat n, like natural-number
+  have hsplit
+    seat i, like integer
+    is-equal add(ker-ind(i), im-ind(i)), 1
+  show hold, is-equal add(basis-count(ker-ind, n), basis-count(im-ind, n)), add(n, 1)
+  fold n

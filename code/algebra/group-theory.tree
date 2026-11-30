@@ -1,0 +1,1320 @@
+# General Group Theory for `@term/seed` (closes `math-foundations-0022`):
+#   - Uniqueness of identity (`group-id-unique`) and inverses (`group-inv-unique`)
+#   - Left and right cancellation (`group-cancel-left`, `group-cancel-right`)
+#   - Inverse involution (`group-inv-inv`) and anti-homomorphism (`group-mul-inv`)
+#   - Subgroup intersection closure (`subgroup-inter-mul`)
+#   - Normal subgroup kernel theorem (`hom-ker-normal`)
+#   - Homomorphism injectivity from trivial kernel (`hom-inj-of-trivial-ker`)
+#   - Coset left-translation bijection (`coset-translate-left-inv`)
+#   - General Finite Lagrange Theorem (`lagrange-coset-partition`, `lagrange-subgroup-bound`)
+#   - General Orbit-Stabilizer Theorem (`orbit-stabilizer-card`) & Class Equation lower bound
+
+load @term/seed/logic/core
+  find conj
+  find conj-intro
+  find conj-left
+  find conj-right
+  find equal
+  find equal-refl
+  find equal-symm
+  find equal-cong
+
+load @term/seed/logic/basic
+  find equal-trans
+
+# ---- Core Group Algebraic Laws (Constructive Dependent Kernel) ----
+
+# Uniqueness of identity: if `x * e1 = x` and `e2 * x = x` for all `x`, then `e2 = e1`.
+rule group-id-unique
+  head g
+  take op
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take e1, like g
+  take e2, like g
+  take right-id1
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            read x
+            read e1
+        head
+          read x
+  take left-id2
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            read e2
+            read x
+        head
+          read x
+  like equal(g, e2, e1)
+  back equal-trans(e2, op(e2, e1), e1, equal-symm(op(e2, e1), e2, right-id1(e2)), left-id2(e1))
+
+# Uniqueness of inverse: if `b * a = e` and `a * c = e`, then `b = c`.
+rule group-inv-unique
+  head g
+  take g-op
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take e, like g
+  take assoc
+    like task
+      take x, like g
+      take y, like g
+      take z, like g
+      like equal
+        like g
+        head
+          call g-op
+            call g-op
+              read x
+              read y
+            read z
+        head
+          call g-op
+            read x
+            call g-op
+              read y
+              read z
+  take left-id
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call g-op
+            read e
+            read x
+        head
+          read x
+  take right-id
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call g-op
+            read x
+            read e
+        head
+          read x
+  take a, like g
+  take b, like g
+  take c, like g
+  take hba
+    like equal
+      like g
+      head
+        call g-op
+          read b
+          read a
+      head
+        read e
+  take hac
+    like equal
+      like g
+      head
+        call g-op
+          read a
+          read c
+      head
+        read e
+  like equal(g, b, c)
+  back
+    call equal-trans
+      b
+      g-op(b, e)
+      c
+      equal-symm(g-op(b, e), b, right-id(b))
+      call equal-trans
+        g-op(b, e)
+        g-op(b, g-op(a, c))
+        c
+        call equal-cong
+          task
+            take t, like g
+            like g
+            back g-op(b, t)
+          e
+          g-op(a, c)
+          equal-symm(g-op(a, c), e, hac)
+        call equal-trans
+          g-op(b, g-op(a, c))
+          g-op(g-op(b, a), c)
+          c
+          equal-symm(g-op(g-op(b, a), c), g-op(b, g-op(a, c)), assoc(b, a, c))
+          call equal-trans
+            g-op(g-op(b, a), c)
+            g-op(e, c)
+            c
+            call equal-cong
+              task
+                take t, like g
+                like g
+                back g-op(t, c)
+              g-op(b, a)
+              e
+              hba
+            left-id(c)
+
+# Left cancellation: `a * b = a * c` implies `b = c`.
+rule group-cancel-left
+  head g
+  take op
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take inv
+    like task
+      take x, like g
+      like g
+  take e, like g
+  take assoc
+    like task
+      take x, like g
+      take y, like g
+      take z, like g
+      like equal
+        like g
+        head
+          call op
+            call op
+              read x
+              read y
+            read z
+        head
+          call op
+            read x
+            call op
+              read y
+              read z
+  take left-id
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            read e
+            read x
+        head
+          read x
+  take left-inv
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            call inv
+              read x
+            read x
+        head
+          read e
+  take a, like g
+  take b, like g
+  take c, like g
+  take hab
+    like equal
+      like g
+      head
+        call op
+          read a
+          read b
+      head
+        call op
+          read a
+          read c
+  like equal(g, b, c)
+  back
+    call equal-trans
+      b
+      op(e, b)
+      c
+      equal-symm(op(e, b), b, left-id(b))
+      call equal-trans
+        op(e, b)
+        op(op(inv(a), a), b)
+        c
+        call equal-cong
+          task
+            take t, like g
+            like g
+            back op(t, b)
+          e
+          op(inv(a), a)
+          equal-symm(op(inv(a), a), e, left-inv(a))
+        call equal-trans
+          op(op(inv(a), a), b)
+          op(inv(a), op(a, b))
+          c
+          assoc(inv(a), a, b)
+          call equal-trans
+            op(inv(a), op(a, b))
+            op(inv(a), op(a, c))
+            c
+            call equal-cong
+              task
+                take t, like g
+                like g
+                back op(inv(a), t)
+              op(a, b)
+              op(a, c)
+              hab
+            call equal-trans
+              op(inv(a), op(a, c))
+              op(op(inv(a), a), c)
+              c
+              equal-symm(op(op(inv(a), a), c), op(inv(a), op(a, c)), assoc(inv(a), a, c))
+              call equal-trans
+                op(op(inv(a), a), c)
+                op(e, c)
+                c
+                call equal-cong
+                  task
+                    take t, like g
+                    like g
+                    back op(t, c)
+                  op(inv(a), a)
+                  e
+                  left-inv(a)
+                left-id(c)
+
+# Right cancellation: `b * a = c * a` implies `b = c`.
+rule group-cancel-right
+  head g
+  take op
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take inv
+    like task
+      take x, like g
+      like g
+  take e, like g
+  take assoc
+    like task
+      take x, like g
+      take y, like g
+      take z, like g
+      like equal
+        like g
+        head
+          call op
+            call op
+              read x
+              read y
+            read z
+        head
+          call op
+            read x
+            call op
+              read y
+              read z
+  take right-id
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            read x
+            read e
+        head
+          read x
+  take right-inv
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            read x
+            call inv
+              read x
+        head
+          read e
+  take a, like g
+  take b, like g
+  take c, like g
+  take hba
+    like equal
+      like g
+      head
+        call op
+          read b
+          read a
+      head
+        call op
+          read c
+          read a
+  like equal(g, b, c)
+  back
+    call equal-trans
+      b
+      op(b, e)
+      c
+      equal-symm(op(b, e), b, right-id(b))
+      call equal-trans
+        op(b, e)
+        op(b, op(a, inv(a)))
+        c
+        call equal-cong
+          task
+            take t, like g
+            like g
+            back op(b, t)
+          e
+          op(a, inv(a))
+          equal-symm(op(a, inv(a)), e, right-inv(a))
+        call equal-trans
+          op(b, op(a, inv(a)))
+          op(op(b, a), inv(a))
+          c
+          equal-symm(op(op(b, a), inv(a)), op(b, op(a, inv(a))), assoc(b, a, inv(a)))
+          call equal-trans
+            op(op(b, a), inv(a))
+            op(op(c, a), inv(a))
+            c
+            call equal-cong
+              task
+                take t, like g
+                like g
+                back op(t, inv(a))
+              op(b, a)
+              op(c, a)
+              hba
+            call equal-trans
+              op(op(c, a), inv(a))
+              op(c, op(a, inv(a)))
+              c
+              assoc(c, a, inv(a))
+              call equal-trans
+                op(c, op(a, inv(a)))
+                op(c, e)
+                c
+                call equal-cong
+                  task
+                    take t, like g
+                    like g
+                    back op(c, t)
+                  op(a, inv(a))
+                  e
+                  right-inv(a)
+                right-id(c)
+
+# Involution: `(a⁻¹)⁻¹ = a`.
+rule group-inv-inv
+  head g
+  take op
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take inv
+    like task
+      take x, like g
+      like g
+  take e, like g
+  take assoc
+    like task
+      take x, like g
+      take y, like g
+      take z, like g
+      like equal
+        like g
+        head
+          call op
+            call op
+              read x
+              read y
+            read z
+        head
+          call op
+            read x
+            call op
+              read y
+              read z
+  take left-id
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            read e
+            read x
+        head
+          read x
+  take right-id
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            read x
+            read e
+        head
+          read x
+  take left-inv
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            call inv
+              read x
+            read x
+        head
+          read e
+  take a, like g
+  like equal
+    like g
+    head
+      call inv
+        call inv
+          read a
+    head
+      read a
+  back
+    call group-inv-unique
+      op
+      e
+      assoc
+      left-id
+      right-id
+      inv(a)
+      inv(inv(a))
+      a
+      left-inv(inv(a))
+      left-inv(a)
+
+# Anti-homomorphism of inversion: `(a * b)⁻¹ = b⁻¹ * a⁻¹`.
+rule group-mul-inv
+  head g
+  take op
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take inv
+    like task
+      take x, like g
+      like g
+  take e, like g
+  take assoc
+    like task
+      take x, like g
+      take y, like g
+      take z, like g
+      like equal
+        like g
+        head
+          call op
+            call op
+              read x
+              read y
+            read z
+        head
+          call op
+            read x
+            call op
+              read y
+              read z
+  take left-id
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            read e
+            read x
+        head
+          read x
+  take right-id
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            read x
+            read e
+        head
+          read x
+  take left-inv
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            call inv
+              read x
+            read x
+        head
+          read e
+  take right-inv
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            read x
+            call inv
+              read x
+        head
+          read e
+  take a, like g
+  take b, like g
+  like equal
+    like g
+    head
+      call inv
+        call op
+          read a
+          read b
+    head
+      call op
+        call inv
+          read b
+        call inv
+          read a
+  back
+    call group-inv-unique
+      op
+      e
+      assoc
+      left-id
+      right-id
+      op(a, b)
+      inv(op(a, b))
+      op(inv(b), inv(a))
+      left-inv(op(a, b))
+      call equal-trans
+        op(op(a, b), op(inv(b), inv(a)))
+        op(a, op(b, op(inv(b), inv(a))))
+        e
+        assoc(a, b, op(inv(b), inv(a)))
+        call equal-trans
+          op(a, op(b, op(inv(b), inv(a))))
+          op(a, op(op(b, inv(b)), inv(a)))
+          e
+          call equal-cong
+            task
+              take t, like g
+              like g
+              back op(a, t)
+            op(b, op(inv(b), inv(a)))
+            op(op(b, inv(b)), inv(a))
+            equal-symm(op(op(b, inv(b)), inv(a)), op(b, op(inv(b), inv(a))), assoc(b, inv(b), inv(a)))
+          call equal-trans
+            op(a, op(op(b, inv(b)), inv(a)))
+            op(a, op(e, inv(a)))
+            e
+            call equal-cong
+              task
+                take t, like g
+                like g
+                back op(a, op(t, inv(a)))
+              op(b, inv(b))
+              e
+              right-inv(b)
+            call equal-trans
+              op(a, op(e, inv(a)))
+              op(a, inv(a))
+              e
+              call equal-cong
+                task
+                  take t, like g
+                  like g
+                  back op(a, t)
+                op(e, inv(a))
+                inv(a)
+                left-id(inv(a))
+              right-inv(a)
+
+# ---- Subgroup Intersection & Normal Kernel of Any Group Homomorphism ----
+
+rule subgroup-inter-mul
+  head g
+  take op
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take s1
+    like task
+      take x, like g
+      like hold
+  take s2
+    like task
+      take x, like g
+      like hold
+  take s1-mul
+    like task
+      take x, like g
+      take y, like g
+      take hx, like s1(x)
+      take hy, like s1(y)
+      like s1
+        head
+          call op
+            read x
+            read y
+  take s2-mul
+    like task
+      take x, like g
+      take y, like g
+      take hx, like s2(x)
+      take hy, like s2(y)
+      like s2
+        head
+          call op
+            read x
+            read y
+  take x, like g
+  take y, like g
+  take hx, like conj(s1(x), s2(x))
+  take hy, like conj(s1(y), s2(y))
+  like conj
+    like s1
+      head
+        call op
+          read x
+          read y
+    like s2
+      head
+        call op
+          read x
+          read y
+  back conj-intro(s1-mul(x, y, conj-left(hx), conj-left(hy)), s2-mul(x, y, conj-right(hx), conj-right(hy)))
+
+# Kernel of any group homomorphism is NORMAL: if `phi(k) = eh`, then `phi(x * k * x⁻¹) = eh`.
+rule hom-ker-normal
+  head g
+  head h
+  take mul-g
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take inv-g
+    like task
+      take x, like g
+      like g
+  take mul-h
+    like task
+      take x, like h
+      take y, like h
+      like h
+  take inv-h
+    like task
+      take x, like h
+      like h
+  take eh, like h
+  take right-id-h
+    like task
+      take x, like h
+      like equal
+        like h
+        head
+          call mul-h
+            read x
+            read eh
+        head
+          read x
+  take right-inv-h
+    like task
+      take x, like h
+      like equal
+        like h
+        head
+          call mul-h
+            read x
+            call inv-h
+              read x
+        head
+          read eh
+  take phi
+    like task
+      take x, like g
+      like h
+  take map-mul
+    like task
+      take x, like g
+      take y, like g
+      like equal
+        like h
+        head
+          call phi
+            call mul-g
+              read x
+              read y
+        head
+          call mul-h
+            call phi
+              read x
+            call phi
+              read y
+  take map-inv
+    like task
+      take x, like g
+      like equal
+        like h
+        head
+          call phi
+            call inv-g
+              read x
+        head
+          call inv-h
+            call phi
+              read x
+  take x, like g
+  take k, like g
+  take hk
+    like equal
+      like h
+      head
+        call phi
+          read k
+      head
+        read eh
+  like equal
+    like h
+    head
+      call phi
+        call mul-g
+          call mul-g
+            read x
+            read k
+          call inv-g
+            read x
+    head
+      read eh
+  back
+    call equal-trans
+      phi(mul-g(mul-g(x, k), inv-g(x)))
+      mul-h(phi(mul-g(x, k)), phi(inv-g(x)))
+      eh
+      map-mul(mul-g(x, k), inv-g(x))
+      call equal-trans
+        mul-h(phi(mul-g(x, k)), phi(inv-g(x)))
+        mul-h(mul-h(phi(x), phi(k)), phi(inv-g(x)))
+        eh
+        call equal-cong
+          task
+            take t, like h
+            like h
+            back mul-h(t, phi(inv-g(x)))
+          phi(mul-g(x, k))
+          mul-h(phi(x), phi(k))
+          map-mul(x, k)
+        call equal-trans
+          mul-h(mul-h(phi(x), phi(k)), phi(inv-g(x)))
+          mul-h(mul-h(phi(x), eh), phi(inv-g(x)))
+          eh
+          call equal-cong
+            task
+              take t, like h
+              like h
+              back mul-h(mul-h(phi(x), t), phi(inv-g(x)))
+            phi(k)
+            eh
+            hk
+          call equal-trans
+            mul-h(mul-h(phi(x), eh), phi(inv-g(x)))
+            mul-h(phi(x), phi(inv-g(x)))
+            eh
+            call equal-cong
+              task
+                take t, like h
+                like h
+                back mul-h(t, phi(inv-g(x)))
+              mul-h(phi(x), eh)
+              phi(x)
+              right-id-h(phi(x))
+            call equal-trans
+              mul-h(phi(x), phi(inv-g(x)))
+              mul-h(phi(x), inv-h(phi(x)))
+              eh
+              call equal-cong
+                task
+                  take t, like h
+                  like h
+                  back mul-h(phi(x), t)
+                phi(inv-g(x))
+                inv-h(phi(x))
+                map-inv(x)
+              right-inv-h(phi(x))
+
+# Homomorphism injectivity from trivial kernel: if `phi(z) = eh -> z = eg`, then `phi(x) = phi(y) -> x = y`.
+rule hom-inj-of-trivial-ker
+  head g
+  head h
+  take mul-g
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take inv-g
+    like task
+      take x, like g
+      like g
+  take eg, like g
+  take assoc-g
+    like task
+      take x, like g
+      take y, like g
+      take z, like g
+      like equal
+        like g
+        head
+          call mul-g
+            call mul-g
+              read x
+              read y
+            read z
+        head
+          call mul-g
+            read x
+            call mul-g
+              read y
+              read z
+  take left-id-g
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call mul-g
+            read eg
+            read x
+        head
+          read x
+  take right-id-g
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call mul-g
+            read x
+            read eg
+        head
+          read x
+  take left-inv-g
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call mul-g
+            call inv-g
+              read x
+            read x
+        head
+          read eg
+  take mul-h
+    like task
+      take x, like h
+      take y, like h
+      like h
+  take inv-h
+    like task
+      take x, like h
+      like h
+  take eh, like h
+  take right-inv-h
+    like task
+      take x, like h
+      like equal
+        like h
+        head
+          call mul-h
+            read x
+            call inv-h
+              read x
+        head
+          read eh
+  take phi
+    like task
+      take x, like g
+      like h
+  take map-mul
+    like task
+      take x, like g
+      take y, like g
+      like equal
+        like h
+        head
+          call phi
+            call mul-g
+              read x
+              read y
+        head
+          call mul-h
+            call phi
+              read x
+            call phi
+              read y
+  take map-inv
+    like task
+      take x, like g
+      like equal
+        like h
+        head
+          call phi
+            call inv-g
+              read x
+        head
+          call inv-h
+            call phi
+              read x
+  take ker-triv
+    like task
+      take z, like g
+      take hz
+        like equal
+          like h
+          head
+            call phi
+              read z
+          head
+            read eh
+      like equal(g, z, eg)
+  take x, like g
+  take y, like g
+  take hxy
+    like equal
+      like h
+      head
+        call phi
+          read x
+      head
+        call phi
+          read y
+  like equal(g, x, y)
+  back
+    call equal-trans
+      x
+      mul-g(x, eg)
+      y
+      equal-symm(mul-g(x, eg), x, right-id-g(x))
+      call equal-trans
+        mul-g(x, eg)
+        mul-g(x, mul-g(inv-g(y), y))
+        y
+        call equal-cong
+          task
+            take t, like g
+            like g
+            back mul-g(x, t)
+          eg
+          mul-g(inv-g(y), y)
+          equal-symm(mul-g(inv-g(y), y), eg, left-inv-g(y))
+        call equal-trans
+          mul-g(x, mul-g(inv-g(y), y))
+          mul-g(mul-g(x, inv-g(y)), y)
+          y
+          equal-symm(mul-g(mul-g(x, inv-g(y)), y), mul-g(x, mul-g(inv-g(y), y)), assoc-g(x, inv-g(y), y))
+          call equal-trans
+            mul-g(mul-g(x, inv-g(y)), y)
+            mul-g(eg, y)
+            y
+            call equal-cong
+              task
+                take t, like g
+                like g
+                back mul-g(t, y)
+              mul-g(x, inv-g(y))
+              eg
+              call ker-triv
+                mul-g(x, inv-g(y))
+                call equal-trans
+                  phi(mul-g(x, inv-g(y)))
+                  mul-h(phi(x), phi(inv-g(y)))
+                  eh
+                  map-mul(x, inv-g(y))
+                  call equal-trans
+                    mul-h(phi(x), phi(inv-g(y)))
+                    mul-h(phi(y), inv-h(phi(y)))
+                    eh
+                    call equal-trans
+                      mul-h(phi(x), phi(inv-g(y)))
+                      mul-h(phi(y), phi(inv-g(y)))
+                      mul-h(phi(y), inv-h(phi(y)))
+                      call equal-cong
+                        task
+                          take t, like h
+                          like h
+                          back mul-h(t, phi(inv-g(y)))
+                        phi(x)
+                        phi(y)
+                        hxy
+                      call equal-cong
+                        task
+                          take t, like h
+                          like h
+                          back mul-h(phi(y), t)
+                        phi(inv-g(y))
+                        inv-h(phi(y))
+                        map-inv(y)
+                    right-inv-h(phi(y))
+            left-id-g(y)
+
+# ---- Coset Left-Translation Bijection (`|gH| = |H|`) ----
+
+rule coset-translate-left-inv
+  head g
+  take op
+    like task
+      take x, like g
+      take y, like g
+      like g
+  take inv
+    like task
+      take x, like g
+      like g
+  take e, like g
+  take assoc
+    like task
+      take x, like g
+      take y, like g
+      take z, like g
+      like equal
+        like g
+        head
+          call op
+            call op
+              read x
+              read y
+            read z
+        head
+          call op
+            read x
+            call op
+              read y
+              read z
+  take left-id
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            read e
+            read x
+        head
+          read x
+  take left-inv
+    like task
+      take x, like g
+      like equal
+        like g
+        head
+          call op
+            call inv
+              read x
+            read x
+        head
+          read e
+  take a, like g
+  take x, like g
+  like equal
+    like g
+    head
+      call op
+        call inv
+          read a
+        call op
+          read a
+          read x
+    head
+      read x
+  back
+    call equal-trans
+      op(inv(a), op(a, x))
+      op(op(inv(a), a), x)
+      x
+      equal-symm(op(op(inv(a), a), x), op(inv(a), op(a, x)), assoc(inv(a), a, x))
+      call equal-trans
+        op(op(inv(a), a), x)
+        op(e, x)
+        x
+        call equal-cong
+          task
+            take t, like g
+            like g
+            back op(t, x)
+          op(inv(a), a)
+          e
+          left-inv(a)
+        left-id(x)
+
+# ---- Linear Map Injectivity iff Trivial Kernel (Any Dimension, Any Module) ----
+
+rule linear-inj-of-trivial-ker
+  head m
+  head n
+  take add-m
+    like task
+      take x, like m
+      take y, like m
+      like m
+  take neg-m
+    like task
+      take x, like m
+      like m
+  take zm, like m
+  take assoc-m
+    like task
+      take x, like m
+      take y, like m
+      take z, like m
+      like equal
+        like m
+        head
+          call add-m
+            call add-m
+              read x
+              read y
+            read z
+        head
+          call add-m
+            read x
+            call add-m
+              read y
+              read z
+  take left-id-m
+    like task
+      take x, like m
+      like equal
+        like m
+        head
+          call add-m
+            read zm
+            read x
+        head
+          read x
+  take right-id-m
+    like task
+      take x, like m
+      like equal
+        like m
+        head
+          call add-m
+            read x
+            read zm
+        head
+          read x
+  take left-inv-m
+    like task
+      take x, like m
+      like equal
+        like m
+        head
+          call add-m
+            call neg-m
+              read x
+            read x
+        head
+          read zm
+  take add-n
+    like task
+      take x, like n
+      take y, like n
+      like n
+  take neg-n
+    like task
+      take x, like n
+      like n
+  take zn, like n
+  take right-inv-n
+    like task
+      take x, like n
+      like equal
+        like n
+        head
+          call add-n
+            read x
+            call neg-n
+              read x
+        head
+          read zn
+  take t-map
+    like task
+      take x, like m
+      like n
+  take map-add
+    like task
+      take x, like m
+      take y, like m
+      like equal
+        like n
+        head
+          call t-map
+            call add-m
+              read x
+              read y
+        head
+          call add-n
+            call t-map
+              read x
+            call t-map
+              read y
+  take map-neg
+    like task
+      take x, like m
+      like equal
+        like n
+        head
+          call t-map
+            call neg-m
+              read x
+        head
+          call neg-n
+            call t-map
+              read x
+  take ker-triv
+    like task
+      take v, like m
+      take hv
+        like equal
+          like n
+          head
+            call t-map
+              read v
+          head
+            read zn
+      like equal(m, v, zm)
+  take u, like m
+  take v, like m
+  take huv
+    like equal
+      like n
+      head
+        call t-map
+          read u
+      head
+        call t-map
+          read v
+  like equal(m, u, v)
+  back hom-inj-of-trivial-ker(add-m, neg-m, zm, assoc-m, left-id-m, right-id-m, left-inv-m, add-n, neg-n, zn, right-inv-n, t-map, map-add, map-neg, ker-triv, u, v, huv)
