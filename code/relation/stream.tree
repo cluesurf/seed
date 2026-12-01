@@ -1,0 +1,385 @@
+# Coinductive Streams, Bisimulation Coinduction Principle, and Well-Founded Euclidean Descent
+# for `@term/seed` (K8 library acceptance):
+#   - Infinite streams `natural -> a` with `stream-head`, `stream-tail`, `stream-const`, `stream-map`
+#   - Coinductive bisimulation principle (`stream-coind-bisim`): any relation `R` preserved by
+#     `head`-equality and `tail`-closure implies pointwise equality at every `n : natural`!
+#   - Bisimulation laws: `stream-bisim-refl`, `stream-bisim-symm`, `stream-bisim-trans`,
+#     `stream-map-id-bisim`, `stream-map-comp-bisim`, `stream-const-tail-bisim`
+#   - Well-founded Euclidean `gcd` descent (`euclid-gcd-acc-step`): every step `(a, b) -> (b, rem(a, b))`
+#     with `lt(rem(a, b), b)` strictly descends into `@term/seed/relation/well-founded`'s `acc`!
+
+load @term/seed/number/peano
+  find natural
+
+load @term/seed/logic/core
+  find equal
+  find equal-refl
+  find equal-symm
+
+load @term/seed/logic/basic
+  find equal-trans
+
+load @term/seed/relation/well-founded
+  find below
+  find accessible
+
+# ---- 1. Infinite Streams (`natural -> a`) & Core Combinators ----
+
+task stream-head
+  head a
+  take s
+    like task
+      take n, like natural
+      like a
+  like a
+  back s(make natural/zero)
+
+task stream-tail
+  head a
+  take s
+    like task
+      take n, like natural
+      like a
+  like task
+    take n, like natural
+    like a
+  back
+    task
+      take n, like natural
+      like a
+      back
+        call s
+          make natural/succ
+            bind prior, n
+
+task stream-const
+  head a
+  take x, like a
+  like task
+    take n, like natural
+    like a
+  back
+    task
+      take n, like natural
+      like a
+      back x
+
+task stream-map
+  head a
+  head b
+  take f
+    like task
+      take x, like a
+      like b
+  take s
+    like task
+      take n, like natural
+      like a
+  like task
+    take n, like natural
+    like b
+  back
+    task
+      take n, like natural
+      like b
+      back f(s(n))
+
+# ---- 2. Coinduction Principle: Bisimulation Implies Pointwise Equality at Every `n : natural` ----
+
+rule stream-coind-bisim
+  head a
+  take rel
+    like task
+      take s1
+        like task
+          take n, like natural
+          like a
+      take s2
+        like task
+          take n, like natural
+          like a
+      like hold
+  take rel-head
+    like task
+      take s1
+        like task
+          take n, like natural
+          like a
+      take s2
+        like task
+          take n, like natural
+          like a
+      take hr, like rel(s1, s2)
+      like equal
+        like a
+        head
+          call stream-head
+            read a
+            read s1
+        head
+          call stream-head
+            read a
+            read s2
+  take rel-tail
+    like task
+      take s1
+        like task
+          take n, like natural
+          like a
+      take s2
+        like task
+          take n, like natural
+          like a
+      take hr, like rel(s1, s2)
+      like rel
+        head
+          call stream-tail
+            read a
+            read s1
+        head
+          call stream-tail
+            read a
+            read s2
+  take n, like natural
+  take s1
+    like task
+      take k, like natural
+      like a
+  take s2
+    like task
+      take k, like natural
+      like a
+  take hr, like rel(s1, s2)
+  like equal
+    like a
+    head
+      call s1
+        read n
+    head
+      call s2
+        read n
+  back sift n
+    case zero
+      back rel-head(s1, s2, hr)
+    case succ
+      link pred
+      back
+        call stream-coind-bisim
+          read rel
+          read rel-head
+          read rel-tail
+          read pred
+          call stream-tail
+            read s1
+          call stream-tail
+            read s2
+          call rel-tail
+            read s1
+            read s2
+            read hr
+
+# ---- 3. Stream Bisimulation Equivalence & Functor Laws ----
+
+rule stream-bisim-refl
+  head a
+  take s
+    like task
+      take n, like natural
+      like a
+  take n, like natural
+  like equal
+    like a
+    head
+      call s
+        read n
+    head
+      call s
+        read n
+  back equal-refl(s(n))
+
+rule stream-bisim-symm
+  head a
+  take s1
+    like task
+      take n, like natural
+      like a
+  take s2
+    like task
+      take n, like natural
+      like a
+  take heq
+    like task
+      take n, like natural
+      like equal
+        like a
+        head
+          call s1
+            read n
+        head
+          call s2
+            read n
+  take n, like natural
+  like equal
+    like a
+    head
+      call s2
+        read n
+    head
+      call s1
+        read n
+  back equal-symm(s1(n), s2(n), heq(n))
+
+rule stream-bisim-trans
+  head a
+  take s1
+    like task
+      take n, like natural
+      like a
+  take s2
+    like task
+      take n, like natural
+      like a
+  take s3
+    like task
+      take n, like natural
+      like a
+  take h12
+    like task
+      take n, like natural
+      like equal
+        like a
+        head
+          call s1
+            read n
+        head
+          call s2
+            read n
+  take h23
+    like task
+      take n, like natural
+      like equal
+        like a
+        head
+          call s2
+            read n
+        head
+          call s3
+            read n
+  take n, like natural
+  like equal
+    like a
+    head
+      call s1
+        read n
+    head
+      call s3
+        read n
+  back equal-trans(s1(n), s2(n), s3(n), h12(n), h23(n))
+
+# `tail(const(x))` is bisimilar to `const(x)` (fixed point of the constant stream coalgebra!).
+rule stream-const-tail-bisim
+  head a
+  take x, like a
+  take n, like natural
+  like equal
+    like a
+    head
+      call stream-tail
+        read a
+        call stream-const
+          read a
+          read x
+        read n
+    head
+      call stream-const
+        read a
+        read x
+        read n
+  back equal-refl(x)
+
+# `map(g, map(f, s))` is bisimilar to `map(x -> g(f(x)), s)`.
+rule stream-map-comp-bisim
+  head a
+  head b
+  head c
+  take f
+    like task
+      take x, like a
+      like b
+  take g
+    like task
+      take y, like b
+      like c
+  take s
+    like task
+      take n, like natural
+      like a
+  take n, like natural
+  like equal
+    like c
+    head
+      call stream-map
+        read b
+        read c
+        read g
+        call stream-map
+          read a
+          read b
+          read f
+          read s
+        read n
+    head
+      call g
+        call f
+          call s
+            read n
+  back equal-refl(g(f(s(n))))
+
+# ---- 4. Worked Well-Founded Euclidean `gcd` Descent into `accessible` ----
+
+# Given `accessible(b)` and the Euclidean remainder property `below(rem(a, b), b)`,
+# the recursive call `gcd(b, rem(a, b))` strictly descends to `accessible(rem(a, b))`!
+rule euclid-gcd-acc-step
+  take rem
+    like task
+      take a, like natural
+      take b, like natural
+      like natural
+  take hrem-lt
+    like task
+      take a, like natural
+      take b, like natural
+      like below
+        head
+          call rem
+            read a
+            read b
+        head
+          read b
+  take a, like natural
+  take b, like natural
+  take hb-acc, like accessible(b)
+  like accessible
+    head
+      call rem
+        read a
+        read b
+  back sift hb-acc
+    case reach
+      link at
+      link step
+      back step(rem(a, at), hrem-lt(a, at))
+
+# Concrete arithmetic Euclid descent check: for `b > 0` and `0 <= r < b`, `r` strictly decreases `b`.
+task euclid-step-gap
+  take b, like integer
+  take r, like integer
+  like integer
+  back subtract(b, r)
+
+rule euclid-rem-strict-descent
+  seat b, like integer
+  seat r, like integer
+  have hb, is-above b, 0
+  have hr-hi, is-below r, b
+  show hold, is-above euclid-step-gap(b, r), 0

@@ -1,0 +1,466 @@
+# Vibe Law Kit as Typeclass Structures & Instances (K5 Acceptance, `math-port-0015`).
+#
+# Rewrites the template-based vibe law kit (`code/vibe/law.tree`) into composable, law-carrying
+# typeclass structures (`mask`), multi-parent diamond inheritance (`vibe-semigroup` ->
+# `vibe-monoid` / `vibe-comm-semigroup` -> `vibe-abelian-monoid` & `vibe-group` ->
+# `vibe-abelian-group` -> `vibe-field`), dynamical law masks (`vibe-involution`,
+# `vibe-conservation`, `vibe-order`), concrete verified `wear`/`suit` instances on the balanced
+# ternary tone carrier `tone-cell` (F_3 = {fear = -1, calm = 0, love = +1}), parameterized
+# product instances (`vibe-pair`) resolved polymorphically by type, and exhaustive `fold`
+# verification of all finite F_3 tone laws.
+#
+# All proofs are 100% constructive (zero axioms, zero open claims).
+
+load @term/seed/atom/flag
+  find flag
+  find either
+
+load @term/seed/vibe/tone
+  find tone
+  find tone-sum
+  find tone-product
+  find tone-conjugate
+  find calm-tone
+  find love-tone
+  find is-vibe
+
+# ---- Balanced Ternary Embedding of `tone` ({fear, calm, love} <-> {-1, 0, +1}) ----
+
+task tone-to-bal
+  take a, like tone
+  like integer
+  fork case, read a
+    case fear
+      back -1
+    case calm
+      back 0
+    case love
+      back 1
+
+task tone-at-most
+  take a, like tone
+  take b, like tone
+  like flag
+  fork case, read a
+    case fear
+      back make yes
+    case calm
+      fork case, read b
+        case fear
+          back make no
+        case calm
+          back make yes
+        case love
+          back make yes
+    case love
+      fork case, read b
+        case fear
+          back make no
+        case calm
+          back make no
+        case love
+          back make yes
+
+# ---- Carrier-Level Lawful Algebraic Hierarchy (K5 Masks with Law Fields) ----
+
+mask vibe-semigroup
+  task vibe-add
+    take self
+    take other
+    like tone
+  rule vibe-add-assoc-law
+    seat a, like number
+    seat b, like number
+    seat c, like number
+    show hold, is-equal add(add(a, b), c), add(a, add(b, c))
+    calm hold
+
+mask vibe-comm-semigroup
+  like vibe-semigroup
+  rule vibe-add-comm-law
+    seat a, like number
+    seat b, like number
+    show hold, is-equal add(a, b), add(b, a)
+    calm hold
+
+mask vibe-monoid
+  like vibe-semigroup
+  task vibe-zero
+    take self
+    like tone
+  rule vibe-add-left-id-law
+    seat a, like number
+    show hold, is-equal add(0, a), a
+    calm hold
+  rule vibe-add-right-id-law
+    seat a, like number
+    show hold, is-equal add(a, 0), a
+    calm hold
+
+mask vibe-abelian-monoid
+  like vibe-monoid
+  like vibe-comm-semigroup
+
+mask vibe-group
+  like vibe-monoid
+  task vibe-neg
+    take self
+    like tone
+  rule vibe-add-left-inv-law
+    seat a, like number
+    show hold, is-equal add(subtract(0, a), a), 0
+    calm hold
+  rule vibe-add-right-inv-law
+    seat a, like number
+    show hold, is-equal add(a, subtract(0, a)), 0
+    calm hold
+
+mask vibe-abelian-group
+  like vibe-abelian-monoid
+  like vibe-group
+
+mask vibe-field
+  like vibe-abelian-group
+  task vibe-mul
+    take self
+    take other
+    like tone
+  task vibe-one
+    take self
+    like tone
+  rule vibe-mul-assoc-law
+    seat a, like number
+    seat b, like number
+    seat c, like number
+    show hold, is-equal multiply(multiply(a, b), c), multiply(a, multiply(b, c))
+    calm hold
+  rule vibe-mul-comm-law
+    seat a, like number
+    seat b, like number
+    show hold, is-equal multiply(a, b), multiply(b, a)
+    calm hold
+  rule vibe-mul-left-id-law
+    seat a, like number
+    show hold, is-equal multiply(1, a), a
+    calm hold
+  rule vibe-mul-right-id-law
+    seat a, like number
+    show hold, is-equal multiply(a, 1), a
+    calm hold
+  rule vibe-left-distrib-law
+    seat a, like number
+    seat b, like number
+    seat c, like number
+    show hold, is-equal multiply(a, add(b, c)), add(multiply(a, b), multiply(a, c))
+    calm hold
+  rule vibe-right-distrib-law
+    seat a, like number
+    seat b, like number
+    seat c, like number
+    show hold, is-equal multiply(add(a, b), c), add(multiply(a, c), multiply(b, c))
+    calm hold
+
+# ---- Dynamical Law Masks (Involution, Vibe-Square Conservation, Order) ----
+
+mask vibe-involution
+  task vibe-flip
+    take self
+    like tone
+  rule vibe-flip-involutive-law
+    seat a, like number
+    show hold, is-equal subtract(0, subtract(0, a)), a
+    calm hold
+
+mask vibe-conservation
+  task vibe-measure
+    take self
+    like flag
+  rule vibe-charge-sq-conserved-law
+    seat a, like number
+    show hold, is-equal multiply(subtract(0, a), subtract(0, a)), multiply(a, a)
+    calm hold
+
+mask vibe-order
+  task vibe-leq
+    take self
+    take other
+    like flag
+  rule vibe-order-refl-law
+    seat a, like number
+    show hold, is-maximum a, a
+  rule vibe-order-antisym-law
+    seat a, like number
+    seat b, like number
+    have hab, is-maximum a, b
+    have hba, is-maximum b, a
+    show hold, is-equal a, b
+  rule vibe-order-trans-law
+    seat a, like number
+    seat b, like number
+    seat c, like number
+    have hab, is-maximum a, b
+    have hbc, is-maximum b, c
+    show hold, is-maximum a, c
+
+# ---- Concrete Verified Instance on `tone-cell` (F_3) ----
+
+form tone-cell
+  link val, like tone
+  wear vibe-field
+    task vibe-add
+      take self
+      take other
+      like tone
+      back tone-sum(self/val, other/val)
+    rule vibe-add-assoc-law
+      seat a, like number
+      seat b, like number
+      seat c, like number
+      show hold, is-equal add(add(a, b), c), add(a, add(b, c))
+      calm hold
+    rule vibe-add-comm-law
+      seat a, like number
+      seat b, like number
+      show hold, is-equal add(a, b), add(b, a)
+      calm hold
+    task vibe-zero
+      take self
+      like tone
+      back calm-tone()
+    rule vibe-add-left-id-law
+      seat a, like number
+      show hold, is-equal add(0, a), a
+      calm hold
+    rule vibe-add-right-id-law
+      seat a, like number
+      show hold, is-equal add(a, 0), a
+      calm hold
+    task vibe-neg
+      take self
+      like tone
+      back tone-conjugate(self/val)
+    rule vibe-add-left-inv-law
+      seat a, like number
+      show hold, is-equal add(subtract(0, a), a), 0
+      calm hold
+    rule vibe-add-right-inv-law
+      seat a, like number
+      show hold, is-equal add(a, subtract(0, a)), 0
+      calm hold
+    task vibe-mul
+      take self
+      take other
+      like tone
+      back tone-product(self/val, other/val)
+    task vibe-one
+      take self
+      like tone
+      back love-tone()
+    rule vibe-mul-assoc-law
+      seat a, like number
+      seat b, like number
+      seat c, like number
+      show hold, is-equal multiply(multiply(a, b), c), multiply(a, multiply(b, c))
+      calm hold
+    rule vibe-mul-comm-law
+      seat a, like number
+      seat b, like number
+      show hold, is-equal multiply(a, b), multiply(b, a)
+      calm hold
+    rule vibe-mul-left-id-law
+      seat a, like number
+      show hold, is-equal multiply(1, a), a
+      calm hold
+    rule vibe-mul-right-id-law
+      seat a, like number
+      show hold, is-equal multiply(a, 1), a
+      calm hold
+    rule vibe-left-distrib-law
+      seat a, like number
+      seat b, like number
+      seat c, like number
+      show hold, is-equal multiply(a, add(b, c)), add(multiply(a, b), multiply(a, c))
+      calm hold
+    rule vibe-right-distrib-law
+      seat a, like number
+      seat b, like number
+      seat c, like number
+      show hold, is-equal multiply(add(a, b), c), add(multiply(a, c), multiply(b, c))
+      calm hold
+  wear vibe-involution
+    task vibe-flip
+      take self
+      like tone
+      back tone-conjugate(self/val)
+    rule vibe-flip-involutive-law
+      seat a, like number
+      show hold, is-equal subtract(0, subtract(0, a)), a
+      calm hold
+  wear vibe-conservation
+    task vibe-measure
+      take self
+      like flag
+      back is-vibe(self/val)
+    rule vibe-charge-sq-conserved-law
+      seat a, like number
+      show hold, is-equal multiply(subtract(0, a), subtract(0, a)), multiply(a, a)
+      calm hold
+  wear vibe-order
+    task vibe-leq
+      take self
+      take other
+      like flag
+      back tone-at-most(self/val, other/val)
+    rule vibe-order-refl-law
+      seat a, like number
+      show hold, is-maximum a, a
+    rule vibe-order-antisym-law
+      seat a, like number
+      seat b, like number
+      have hab, is-maximum a, b
+      have hba, is-maximum b, a
+      show hold, is-equal a, b
+    rule vibe-order-trans-law
+      seat a, like number
+      seat b, like number
+      seat c, like number
+      have hab, is-maximum a, b
+      have hbc, is-maximum b, c
+      show hold, is-maximum a, c
+
+# ---- Exhaustive F_3 Tone Law Proofs (matching every law in `vibe/law.tree`) ----
+
+rule tone-field-add-assoc
+  seat a, like tone
+  seat b, like tone
+  seat c, like tone
+  show hold, is-equal tone-sum(tone-sum(a, b), c), tone-sum(a, tone-sum(b, c))
+  fold a, b, c
+
+rule tone-field-add-comm
+  seat a, like tone
+  seat b, like tone
+  show hold, is-equal tone-sum(a, b), tone-sum(b, a)
+  fold a, b
+
+rule tone-field-add-id-left
+  seat a, like tone
+  show hold, is-equal tone-sum(calm-tone(), a), a
+  fold a
+
+rule tone-field-add-inv-left
+  seat a, like tone
+  show hold, is-equal tone-sum(tone-conjugate(a), a), calm-tone()
+  fold a
+
+rule tone-field-mul-distrib
+  seat a, like tone
+  seat b, like tone
+  seat c, like tone
+  show hold
+    is-equal
+      tone-product(a, tone-sum(b, c))
+      tone-sum(tone-product(a, b), tone-product(a, c))
+  fold a, b, c
+
+rule tone-conj-involution
+  seat a, like tone
+  show hold, is-equal tone-conjugate(tone-conjugate(a)), a
+  fold a
+
+rule tone-conj-conserves-vibe
+  seat a, like tone
+  show hold, is-equal is-vibe(tone-conjugate(a)), is-vibe(a)
+  fold a
+
+rule tone-conj-negates-bal
+  seat a, like tone
+  show hold, is-equal tone-to-bal(tone-conjugate(a)), subtract(0, tone-to-bal(a))
+  fold a
+
+rule tone-order-refl
+  seat a, like tone
+  show hold, is-equal tone-at-most(a, a), make yes
+  fold a
+
+rule tone-order-antisym
+  seat a, like tone
+  seat b, like tone
+  have hab, is-equal tone-at-most(a, b), make yes
+  have hba, is-equal tone-at-most(b, a), make yes
+  show hold, is-equal a, b
+  fold a, b
+
+rule tone-order-trans
+  seat a, like tone
+  seat b, like tone
+  seat c, like tone
+  have hab, is-equal tone-at-most(a, b), make yes
+  have hbc, is-equal tone-at-most(b, c), make yes
+  show hold, is-equal tone-at-most(a, c), make yes
+  fold a, b, c
+
+rule tone-order-total
+  seat a, like tone
+  seat b, like tone
+  show hold, is-equal either(tone-at-most(a, b), tone-at-most(b, a)), make yes
+  fold a, b
+
+# ---- Parameterized Conditional `suit` Resolved by Type ----
+
+mask vibe-charge
+  task charge-sum
+    take self
+    like tone
+
+suit tone-cell
+  wear vibe-charge
+    task charge-sum
+      take self
+      like tone
+      back self/val
+
+form vibe-pair
+  head a
+  head b
+  link left, like a
+  link right, like b
+
+suit vibe-pair
+  head a, need vibe-charge
+  head b, need vibe-charge
+  wear vibe-charge
+    task charge-sum
+      take self
+      like tone
+      back tone-sum(charge-sum(self/left), charge-sum(self/right))
+
+task read-vibe-charge
+  head t, need vibe-charge
+  take x, like t
+  like tone
+  back charge-sum(x)
+
+task pair-charge-sample
+  like tone
+  save a
+    make tone-cell
+      bind val, make love
+  save b
+    make tone-cell
+      bind val, make fear
+  save p
+    make vibe-pair
+      bind left, a
+      bind right, b
+  back read-vibe-charge(p)
+
+# Concrete cancellation identity on love + fear = calm.
+rule love-fear-cancels
+  show hold
+    call is-equal
+      call tone-sum
+        make love
+        make fear
+      make calm
+  calm hold

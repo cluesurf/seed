@@ -1,0 +1,37 @@
+# NEGATIVE CONTROL for code/space/hyperbolic/tarski-model.tree:
+# false Tarski hyperboloid & parallel-postulate claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/analysis/real-restatement
+  find hyp-lorentz
+  find hyp-det
+
+load @term/seed/space/hyperbolic/tarski-model
+  find hyp-mk
+
+# False: `(1, 0, 0), (3, 2, 2), (3, 2, -2)` are NOT collinear (`det = -8 != 0`).
+rule control-tarski-a8-collinear-false
+  show hold, is-equal hyp-det(hyp-mk(1, 0, 0), hyp-mk(3, 2, 2), hyp-mk(3, 2, subtract(0, 2))), 0
+
+# False: `e0 = (1, 0, 0)` does NOT lie on geodesic `n3 = (4, 3, 3)` (`B(e0, n3) = 4 != 0`).
+rule control-tarski-e0-on-l3-false
+  show hold, is-equal hyp-lorentz(hyp-mk(1, 0, 0), hyp-mk(4, 3, 3)), 0
+
+# False: betweenness identity fails if `lam` and `mu` can be negative (`lam + mu = -1` also has square `1`).
+rule control-tarski-a6-without-nonneg
+  seat lam, like integer
+  seat mu, like integer
+  have hunit, is-equal multiply(add(lam, mu), add(lam, mu)), 1
+  show hold, is-equal add(lam, mu), 1
+
+# False: SAS fails if the included angles are not required to agree.
+rule control-tarski-a5-without-angle
+  seat bab, like integer
+  seat bac, like integer
+  seat bbc, like integer
+  seat bpq, like integer
+  seat bpr, like integer
+  seat bqr, like integer
+  have hab, is-equal bab, bpq
+  have hac, is-equal bac, bpr
+  show hold, is-equal bbc, bqr

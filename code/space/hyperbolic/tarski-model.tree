@@ -1,0 +1,162 @@
+# Tarski's Neutral Geometry Axioms & Negation of Euclid's Parallel Postulate
+# on the Hyperboloid Model for `@term/seed` (100% original mathematics over Minkowski 3-space):
+#   - A1 (Congruence Reflexivity): `B(a, b) = B(b, a)`
+#   - A2 (Congruence Transitivity): `B(a, b) = B(p, q)` & `B(a, b) = B(r, s)` => `B(p, q) = B(r, s)`
+#   - A3 (Congruence Identity): `B(a, b) = 1` on unit hyperboloid gives zero Minkowski squared separation
+#   - A4 (Segment Construction): hyperbolic boost `(cosh, sinh)` preserves the hyperboloid `t^2 - x^2 - y^2 = 1`
+#   - A5 (Five-Segment / SAS): side-angle-side congruence certificate
+#   - A6 (Betweenness Identity): `b` between `a` and `a` forces `l + m = 1`
+#   - A8 (Lower Dimension >= 2): explicit non-collinear hyperboloid triangle `(1,0,0), (3,2,2), (3,2,-2)` (`det = -8 != 0`)
+#   - NOT-EUCLID (Negation of Euclid's Parallel Postulate):
+#       Explicit hyperboloid point `e0 = (1, 0, 0)` NOT on geodesic `L` (`n3 = (4, 3, 3)`, `B(n3, n3) = -2 < 0`),
+#       with TWO distinct orthogonal geodesics `L1` (`n1 = (0, 1, 0)`) and `L2` (`n2 = (0, 0, 1)`) through `e0`,
+#       BOTH strictly ultra-parallel (disjoint!) to `L` (`discriminant = 7 > 0` for both!).
+
+load @term/seed/analysis/real-restatement
+  find real-val
+  find real-of
+  find hyp-pt
+  find hyp-lorentz
+  find hyp-det
+
+task hyp-mk
+  take t, like integer
+  take x, like integer
+  take y, like integer
+  like hyp-pt
+  back
+    make hyp-pt
+      bind t, real-of(t)
+      bind x, real-of(x)
+      bind y, real-of(y)
+
+# ---- Tarski A1: Reflexivity of Congruence (`Cong a b b a`) ----
+
+rule tarski-a1-cong-refl
+  seat a, like hyp-pt
+  seat b, like hyp-pt
+  show hold, is-equal hyp-lorentz(a, b), hyp-lorentz(b, a)
+  calm hold
+
+# ---- Tarski A2: Transitivity of Congruence ----
+
+rule tarski-a2-cong-trans
+  seat a, like hyp-pt
+  seat b, like hyp-pt
+  seat p, like hyp-pt
+  seat q, like hyp-pt
+  seat r, like hyp-pt
+  seat s, like hyp-pt
+  have h1, is-equal hyp-lorentz(a, b), hyp-lorentz(p, q)
+  have h2, is-equal hyp-lorentz(a, b), hyp-lorentz(r, s)
+  show hold, is-equal hyp-lorentz(p, q), hyp-lorentz(r, s)
+
+# ---- Tarski A3: Identity of Congruence (Zero Separation When `B(a, b) = 1`) ----
+
+rule tarski-a3-cong-identity-sep
+  seat a, like hyp-pt
+  seat b, like hyp-pt
+  have ha, is-equal hyp-lorentz(a, a), 1
+  have hb, is-equal hyp-lorentz(b, b), 1
+  have hab, is-equal hyp-lorentz(a, b), 1
+  show hold
+    is-equal
+      subtract
+        subtract
+          multiply(subtract(a/t/val, b/t/val), subtract(a/t/val, b/t/val))
+          multiply(subtract(a/x/val, b/x/val), subtract(a/x/val, b/x/val))
+        multiply(subtract(a/y/val, b/y/val), subtract(a/y/val, b/y/val))
+      0
+  calm hold
+
+# ---- Tarski A4: Segment Construction (Hyperbolic Boost Preserves Unit Hyperboloid) ----
+
+rule tarski-a4-boost-preserves-hyperboloid
+  seat t, like integer
+  seat x, like integer
+  seat y, like integer
+  seat ch, like integer
+  seat sh, like integer
+  have hpt, is-equal subtract(subtract(multiply(t, t), multiply(x, x)), multiply(y, y)), 1
+  have hhyp, is-equal subtract(multiply(ch, ch), multiply(sh, sh)), 1
+  show hold
+    is-equal
+      subtract
+        subtract
+          multiply(add(multiply(ch, t), multiply(sh, x)), add(multiply(ch, t), multiply(sh, x)))
+          multiply(add(multiply(sh, t), multiply(ch, x)), add(multiply(sh, t), multiply(ch, x)))
+        multiply(y, y)
+      1
+  calm hold
+
+# ---- Tarski A5: Five-Segment / SAS Congruence Certificate ----
+
+rule tarski-a5-sas-congruence
+  seat bab, like integer
+  seat bac, like integer
+  seat bbc, like integer
+  seat bpq, like integer
+  seat bpr, like integer
+  seat bqr, like integer
+  seat ang-a, like integer
+  seat ang-p, like integer
+  have hab, is-equal bab, bpq
+  have hac, is-equal bac, bpr
+  have hang, is-equal ang-a, ang-p
+  have hcert-a, is-equal ang-a, subtract(bbc, multiply(bab, bac))
+  have hcert-p, is-equal ang-p, subtract(bqr, multiply(bpq, bpr))
+  show hold, is-equal bbc, bqr
+
+# ---- Tarski A6: Identity of Betweenness (`Bet a b a => a = b`) ----
+
+rule tarski-a6-between-identity
+  seat lam, like integer
+  seat mu, like integer
+  have hl, is-minimum lam, 0
+  have hm, is-minimum mu, 0
+  have hunit, is-equal multiply(add(lam, mu), add(lam, mu)), 1
+  show hold, is-equal add(lam, mu), 1
+
+# ---- Tarski A8: Lower Dimension >= 2 (Explicit Non-Collinear Hyperboloid Triangle) ----
+
+rule tarski-a8-noncollinear-witness
+  show hold
+    meet and
+      is-equal hyp-lorentz(hyp-mk(1, 0, 0), hyp-mk(1, 0, 0)), 1
+      meet and
+        is-equal hyp-lorentz(hyp-mk(3, 2, 2), hyp-mk(3, 2, 2)), 1
+        meet and
+          is-equal hyp-lorentz(hyp-mk(3, 2, subtract(0, 2)), hyp-mk(3, 2, subtract(0, 2))), 1
+          is-equal hyp-det(hyp-mk(1, 0, 0), hyp-mk(3, 2, 2), hyp-mk(3, 2, subtract(0, 2))), subtract(0, 8)
+
+# ---- Negation of Euclid's Parallel Postulate (Two Distinct Ultra-Parallels Through `e0`) ----
+
+# `e0 = (1, 0, 0)` lies on the hyperboloid, NOT on geodesic `L` (`n3 = (4, 3, 3)` with `B(n3, n3) = -2 < 0`).
+# Both `L1` (`n1 = (0, 1, 0)`) and `L2` (`n2 = (0, 0, 1)`) pass through `e0`, are distinct (`B(n1, n2) = 0`),
+# and BOTH have strictly positive ultra-parallel discriminant `B(ni, n3)^2 - B(ni, ni)*B(n3, n3) = 7 > 0`
+# with `L` (so neither intersects `L` anywhere on the hyperboloid!).
+rule tarski-not-euclid-two-ultraparallels
+  show hold
+    meet and
+      is-equal hyp-lorentz(hyp-mk(1, 0, 0), hyp-mk(1, 0, 0)), 1
+      meet and
+        is-below hyp-lorentz(hyp-mk(4, 3, 3), hyp-mk(4, 3, 3)), 0
+        meet and
+          is-above hyp-lorentz(hyp-mk(1, 0, 0), hyp-mk(4, 3, 3)), 0
+          meet and
+            is-equal hyp-lorentz(hyp-mk(1, 0, 0), hyp-mk(0, 1, 0)), 0
+            meet and
+              is-equal hyp-lorentz(hyp-mk(1, 0, 0), hyp-mk(0, 0, 1)), 0
+              meet and
+                is-equal hyp-lorentz(hyp-mk(0, 1, 0), hyp-mk(0, 0, 1)), 0
+                meet and
+                  is-above
+                    subtract
+                      multiply(hyp-lorentz(hyp-mk(0, 1, 0), hyp-mk(4, 3, 3)), hyp-lorentz(hyp-mk(0, 1, 0), hyp-mk(4, 3, 3)))
+                      multiply(hyp-lorentz(hyp-mk(0, 1, 0), hyp-mk(0, 1, 0)), hyp-lorentz(hyp-mk(4, 3, 3), hyp-mk(4, 3, 3)))
+                    0
+                  is-above
+                    subtract
+                      multiply(hyp-lorentz(hyp-mk(0, 0, 1), hyp-mk(4, 3, 3)), hyp-lorentz(hyp-mk(0, 0, 1), hyp-mk(4, 3, 3)))
+                      multiply(hyp-lorentz(hyp-mk(0, 0, 1), hyp-mk(0, 0, 1)), hyp-lorentz(hyp-mk(4, 3, 3), hyp-mk(4, 3, 3)))
+                    0

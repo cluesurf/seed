@@ -1,0 +1,52 @@
+# NEGATIVE CONTROL for code/vibe/line-general.tree:
+# false dock-contact, ring-conservation, and chained-inequality claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/vibe/tone
+  find tone
+
+load @term/seed/vibe/line-general
+  find dock-fwd-after
+  find dock-bwd-after
+  find lane-fn
+  find ring-total
+
+# False: contact is NOT the identity (`love` and `fear` swap slots when a dock is full).
+rule control-contact-not-identity
+  seat f, like tone
+  seat b, like tone
+  show hold, is-equal dock-fwd-after(f, b), f
+  fold f, b
+
+# False: cyclic shift conservation fails if wraparound `shifted(1) = lane(n + 1)` is dropped.
+rule control-cyclic-shift-missing-wrap
+  seat lane, like lane-fn
+  seat shifted, like lane-fn
+  seat n, like natural-number
+  have hshift
+    seat k, like integer
+    is-equal shifted(add(k, 1)), lane(k)
+  show hold, is-equal ring-total(shifted, add(n, 1)), ring-total(lane, add(n, 1))
+
+# False: total loves after contact does NOT gain +1.
+rule control-ring-conservation-off-by-one
+  seat before-f, like lane-fn
+  seat before-b, like lane-fn
+  seat after-f, like lane-fn
+  seat after-b, like lane-fn
+  seat n, like natural-number
+  have hdock
+    seat k, like integer
+    is-equal add(after-f(k), after-b(k)), add(before-f(k), before-b(k))
+  show hold
+    is-equal
+      add(ring-total(after-f, n), ring-total(after-b, n))
+      add(add(ring-total(before-f, n), ring-total(before-b, n)), 1)
+  fold n
+
+# False: subtracting a square can go strictly below `x` (`x <= x - a^2` fails for `a = 1`).
+rule control-calc-chain-wrong-sign
+  seat x, like integer
+  seat a, like integer
+  have ha, is-minimum a, 0
+  show hold, is-maximum x, subtract(x, multiply(a, a))

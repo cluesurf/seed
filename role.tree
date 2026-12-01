@@ -8,6 +8,7 @@ role code
   take @/code/logic/mathlib-emitted.tree
   take @/code/logic/propositional.tree
   take @/code/logic/soundness.tree
+  take @/code/metamath/verifier.tree
   take @/code/quotient/basic.tree
   take @/code/set/base.tree
   take @/code/set/cardinal.tree
@@ -34,11 +35,17 @@ role code
   take @/code/analysis/real-restatement.tree
   take @/code/analysis/calculus.tree
   take @/code/analysis/transcendental.tree
+  take @/code/analysis/pilot-c-mathlib.tree
   take @/code/graph/base.tree
   take @/code/probability/finite.tree
   take @/code/relation/base.tree
   take @/code/relation/closure.tree
   take @/code/relation/well-founded.tree
+  take @/code/relation/stream.tree
+  take @/code/space/hyperbolic/order-real.tree
+  take @/code/space/hyperbolic/tarski-model.tree
+  take @/code/vibe/line-general.tree
+  take @/code/vibe/law-instances.tree
   take @/code/vector/fixed.tree
   take @/code/matrix/fixed.tree
   take @/code/number/total.tree
@@ -78,3 +85,8 @@ role code
   take @/test/case/algebra/*.tree
   take @/test/case/category/*.tree
   take @/test/case/topology/*.tree
+  take @/test/case/metamath/*.tree
+  take @/test/case/hyperbolic/order-real-control.tree
+  take @/test/case/hyperbolic/tarski-model-control.tree
+  take @/test/case/vibe/line-general-control.tree
+  take @/test/case/vibe/law-instances-control.tree

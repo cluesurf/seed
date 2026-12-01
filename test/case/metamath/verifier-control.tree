@@ -1,0 +1,52 @@
+# NEGATIVE CONTROL for code/metamath/verifier.tree:
+# tampered Metamath propositional & arithmetic claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/atom/flag
+  find flag
+
+load @term/seed/metamath/verifier
+  find mm-wff
+  find wff-imp
+  find mm-assign
+  find mm-eval
+  find mm-num
+  find num-one
+  find num-two
+  find num-three
+  find num-four
+  find num-plus
+  find mm-eval-num
+
+# False: arbitrary implication `ph -> ps` is NOT a tautology (`ph = yes, ps = no`).
+rule control-mm-imp-not-tautology
+  seat v, like mm-assign
+  seat ph, like mm-wff
+  seat ps, like mm-wff
+  show hold
+    is-equal
+      mm-eval(v, wff-imp(ph, ps))
+      make yes
+
+# False: `2 + 2` does NOT equal `3` under Metamath interpretation.
+rule control-mm-2p2e3-false
+  show hold
+    is-equal
+      mm-eval-num(num-plus(num-two(), num-two()))
+      mm-eval-num(num-three())
+
+# False: `2 + 1` does NOT equal `4`.
+rule control-mm-df3-perturbed
+  show hold
+    is-equal
+      mm-eval-num(num-plus(num-two(), num-one()))
+      mm-eval-num(num-four())
+
+# False: `mm-eval-num(a + b)` does NOT equal `mm-eval-num(a) + mm-eval-num(b) + 1`.
+rule control-mm-plus-off-by-one
+  seat a, like mm-num
+  seat b, like mm-num
+  show hold
+    is-equal
+      mm-eval-num(num-plus(a, b))
+      add(add(mm-eval-num(a), mm-eval-num(b)), 1)

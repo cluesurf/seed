@@ -1,0 +1,44 @@
+# Negative control for `code/vibe/law-instances.tree` (K5 vibe law kit as instances).
+# Every perturbed law below is FALSE and MUST be refused by the kernel.
+# Expected: 4
+
+load @term/seed/atom/flag
+  find flag
+
+load @term/seed/vibe/tone
+  find tone
+  find tone-sum
+  find tone-conjugate
+
+load @term/seed/vibe/law-instances
+  find tone-at-most
+
+# Perturbation 1: false additive identity (tone-sum(a, love) != a for a = calm).
+rule bogus-add-id
+  seat a, like tone
+  show hold, is-equal tone-sum(a, make love), a
+  fold a
+
+# Perturbation 2: false involution (tone-conjugate(a) != a for a = love).
+rule bogus-flip-fixed
+  seat a, like tone
+  show hold, is-equal tone-conjugate(a), a
+  fold a
+
+# Perturbation 3: false order symmetry (tone-at-most(a, b) = yes does NOT imply tone-at-most(b, a) = yes).
+rule bogus-order-sym
+  seat a, like tone
+  seat b, like tone
+  have hab, is-equal tone-at-most(a, b), make yes
+  show hold, is-equal tone-at-most(b, a), make yes
+  fold a, b
+
+# Perturbation 4: false cancellation (love + love = fear, not calm).
+rule bogus-love-love-calm
+  show hold
+    call is-equal
+      call tone-sum
+        make love
+        make love
+      make calm
+  calm hold

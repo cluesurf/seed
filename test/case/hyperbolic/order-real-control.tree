@@ -1,0 +1,50 @@
+# NEGATIVE CONTROL for code/space/hyperbolic/order-real.tree:
+# false hyperbolic order, disk area, and Gauss-Bonnet claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/space/hyperbolic/order-real
+  find hyp-strip-fn
+  find hyp-strip-sum
+
+# False: removing `s >= 0` breaks `r <= p*q + s` (`s = -5, r = p*q + 1` satisfies `(r - p*q)^2 <= s^2`).
+rule control-hyp-cosh-triangle-without-nonneg-s
+  seat p, like integer
+  seat q, like integer
+  seat r, like integer
+  seat s, like integer
+  have hgram, is-maximum multiply(subtract(r, multiply(p, q)), subtract(r, multiply(p, q))), multiply(s, s)
+  show hold, is-maximum r, add(multiply(p, q), s)
+
+# False: removing `t >= 0` allows the negative hyperboloid sheet (`t = -1, x = 0, y = 0`).
+rule control-hyp-sheet-without-pos-t
+  seat t, like integer
+  seat x, like integer
+  seat y, like integer
+  have hsheet, is-equal subtract(subtract(multiply(t, t), multiply(x, x)), multiply(y, y)), 1
+  show hold, is-minimum t, 1
+
+# False: disk area is `2*pi*(cosh(r) - 1)`, not `2*pi*cosh(r)` (off by `2*pi` at `n = 0`).
+rule control-hyp-disk-area-missing-minus-one
+  seat c-val, like hyp-strip-fn
+  seat area-ring, like hyp-strip-fn
+  seat pi-r, like integer
+  seat n, like natural-number
+  have hc0, is-equal c-val(0), 1
+  have hring
+    seat k, like integer
+    is-equal area-ring(k), multiply(multiply(2, pi-r), subtract(c-val(k), c-val(subtract(k, 1))))
+  show hold, is-equal hyp-strip-sum(area-ring, n), multiply(multiply(2, pi-r), c-val(n))
+  fold n
+
+# False: Gauss-Bonnet error bound cannot drop the `eps * n * w` tolerance when `eps` is arbitrary.
+rule control-hyp-gauss-bonnet-ignores-eps
+  seat tri-area, like hyp-strip-fn
+  seat tri-defect, like hyp-strip-fn
+  seat eps, like integer
+  seat w, like integer
+  seat n, like natural-number
+  have hloc
+    seat k, like integer
+    is-maximum subtract(tri-area(k), tri-defect(k)), multiply(eps, w)
+  show hold, is-maximum hyp-strip-sum(tri-area, n), hyp-strip-sum(tri-defect, n)
+  fold n

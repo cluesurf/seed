@@ -1,0 +1,35 @@
+# NEGATIVE CONTROL for code/relation/stream.tree:
+# false Euclid descent & stream-gap claims MUST be refused.
+# Expected: 4 refusals.
+
+load @term/seed/relation/stream
+  find euclid-step-gap
+
+# False: `b - r > 0` fails when `r` can equal `b` (`r <= b` is not strict descent).
+rule control-euclid-weak-bound-fails
+  seat b, like integer
+  seat r, like integer
+  have hb, is-above b, 0
+  have hr-hi, is-maximum r, b
+  show hold, is-above euclid-step-gap(b, r), 0
+
+# False: `b - r` is not always strictly greater than `1` (`r = b - 1 => gap = 1`).
+rule control-euclid-gap-above-one-false
+  seat b, like integer
+  seat r, like integer
+  have hb, is-above b, 0
+  have hr-hi, is-below r, b
+  show hold, is-above euclid-step-gap(b, r), 1
+
+# False: `b - r` is not guaranteed nonnegative without `r < b`.
+rule control-euclid-gap-unbounded-r
+  seat b, like integer
+  seat r, like integer
+  have hb, is-above b, 0
+  show hold, is-minimum euclid-step-gap(b, r), 0
+
+# False: `b - r` is not identically zero.
+rule control-euclid-gap-always-zero
+  seat b, like integer
+  seat r, like integer
+  show hold, is-equal euclid-step-gap(b, r), 0

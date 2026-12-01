@@ -1,0 +1,458 @@
+# Metamath Verifier & Soundness Interpretation in Term for `@term/seed`
+# (K9 / Pilot A, `math-port-0030`, CC0 `metamath/set.mm`):
+#   1. Propositional calculus syntax (`form mm-wff`), semantics (`mm-eval`), and
+#      explicit Metamath derivation checker (`form mm-prop-proof` with `ax-1`, `ax-2`, `ax-3`, `ax-mp`)
+#   2. Kernel-verified soundness theorem (`mm-prop-sound` by `fold d`):
+#      every checked `set.mm` propositional derivation evaluates to `yes` under every assignment!
+#   3. Verified replays of `set.mm` propositional theorems (`mm-id1`, `mm-a1i`, `mm-a2i`, `mm-syl`, `mm-mpd`)
+#   4. Arithmetic expression syntax (`form mm-num`), Term integer interpretation (`mm-eval-num`),
+#      explicit Metamath equality derivation checker (`form mm-eq-proof` with `df-2`, `df-3`, `df-4`,
+#      `addassi`, `oveq1i`, `oveq2i`, `eqsym`, `eqtr`), kernel-verified soundness (`mm-eq-sound` by `fold d`),
+#      and the replayed `set.mm` proof `2p2e4` (`|- ( 2 + 2 ) = 4`) interpreted into Term's `add(2, 2) == 4`!
+
+load @term/seed/atom/flag
+  find flag
+  find not-flag
+  find implies
+
+# ---- 1. Metamath Propositional Calculus Verifier (`set.mm` ax-1, ax-2, ax-3, ax-mp) ----
+
+form mm-wff
+  case mm-var
+    slot idx, like integer
+  case mm-not
+    slot body, like mm-wff
+  case mm-imp
+    slot ant, like mm-wff
+    slot con, like mm-wff
+
+task wff-not
+  take body, like mm-wff
+  like mm-wff
+  back make mm-not(body)
+
+task wff-imp
+  take ant, like mm-wff
+  take con, like mm-wff
+  like mm-wff
+  back make mm-imp(ant, con)
+
+form mm-assign
+  like task
+    take i, like integer
+    like flag
+
+task mm-eval
+  take v, like mm-assign
+  take f, like mm-wff
+  like flag
+  sift f
+    case mm-var
+      link idx
+      back v(idx)
+    case mm-not
+      link body
+      back not-flag(mm-eval(v, body))
+    case mm-imp
+      link ant
+      link con
+      back implies(mm-eval(v, ant), mm-eval(v, con))
+
+# Indexed derivation tree for `set.mm` propositional calculus:
+# a term of type `mm-prop-proof(f)` IS a verified Metamath derivation of `|- f`!
+form mm-prop-proof
+  head f, like mm-wff
+  case mm-ax1
+    link ph, like mm-wff
+    link ps, like mm-wff
+    head
+      make mm-imp
+        ph
+        make mm-imp(ps, ph)
+  case mm-ax2
+    link ph, like mm-wff
+    link ps, like mm-wff
+    link ch, like mm-wff
+    head
+      make mm-imp
+        make mm-imp
+          ph
+          make mm-imp(ps, ch)
+        make mm-imp
+          make mm-imp(ph, ps)
+          make mm-imp(ph, ch)
+  case mm-ax3
+    link ph, like mm-wff
+    link ps, like mm-wff
+    head
+      make mm-imp
+        make mm-imp
+          make mm-not(ph)
+          make mm-not(ps)
+        make mm-imp(ps, ph)
+  case mm-mp
+    link ph, like mm-wff
+    link ps, like mm-wff
+    link minor, like mm-prop-proof
+      head
+        read ph
+    link major, like mm-prop-proof
+      head
+        make mm-imp(ph, ps)
+    head
+      read ps
+
+# Soundness of the Metamath Propositional Verifier (`fold d` over derivation tree):
+# every verified Metamath proof `d : mm-prop-proof(f)` evaluates to `yes` under every valuation `v`.
+rule mm-prop-sound
+  seat v, like mm-assign
+  seat f, like mm-wff
+  seat d, like mm-prop-proof
+    head
+      read f
+  show hold, is-equal mm-eval(v, f), make yes
+  fold d
+
+# Replayed `set.mm` theorem `a1i`: from `|- ph`, derive `|- ( ps -> ph )`.
+task mm-a1i
+  take ph, like mm-wff
+  take ps, like mm-wff
+  take h, like mm-prop-proof
+    head
+      read ph
+  like mm-prop-proof
+    head
+      make mm-imp(ps, ph)
+  back
+    make mm-mp
+      bind ph, ph
+      bind ps, wff-imp(ps, ph)
+      bind minor, h
+      bind major
+        make mm-ax1
+          bind ph, ph
+          bind ps, ps
+
+# Replayed `set.mm` theorem `a2i`: from `|- ( ph -> ( ps -> ch ) )`, derive `|- ( ( ph -> ps ) -> ( ph -> ch ) )`.
+task mm-a2i
+  take ph, like mm-wff
+  take ps, like mm-wff
+  take ch, like mm-wff
+  take h, like mm-prop-proof
+    head
+      make mm-imp
+        ph
+        make mm-imp(ps, ch)
+  like mm-prop-proof
+    head
+      make mm-imp
+        make mm-imp(ph, ps)
+        make mm-imp(ph, ch)
+  back
+    make mm-mp
+      bind ph, wff-imp(ph, wff-imp(ps, ch))
+      bind ps, wff-imp(wff-imp(ph, ps), wff-imp(ph, ch))
+      bind minor, h
+      bind major
+        make mm-ax2
+          bind ph, ph
+          bind ps, ps
+          bind ch, ch
+
+# Replayed `set.mm` theorem `mpd`: from `|- ( ph -> ps )` and `|- ( ph -> ( ps -> ch ) )`, derive `|- ( ph -> ch )`.
+task mm-mpd
+  take ph, like mm-wff
+  take ps, like mm-wff
+  take ch, like mm-wff
+  take h1, like mm-prop-proof
+    head
+      make mm-imp(ph, ps)
+  take h2, like mm-prop-proof
+    head
+      make mm-imp
+        ph
+        make mm-imp(ps, ch)
+  like mm-prop-proof
+    head
+      make mm-imp(ph, ch)
+  back
+    make mm-mp
+      bind ph, wff-imp(ph, ps)
+      bind ps, wff-imp(ph, ch)
+      bind minor, h1
+      bind major, mm-a2i(ph, ps, ch, h2)
+
+# Replayed `set.mm` theorem `id1`: `|- ( ph -> ph )` (exact `set.mm` derivation!).
+task mm-id1
+  take ph, like mm-wff
+  like mm-prop-proof
+    head
+      make mm-imp(ph, ph)
+  back
+    mm-mpd
+      ph
+      wff-imp(ph, ph)
+      ph
+      make mm-ax1
+        bind ph, ph
+        bind ps, ph
+      make mm-ax1
+        bind ph, ph
+        bind ps, wff-imp(ph, ph)
+
+# Replayed `set.mm` theorem `syl`: from `|- ( ph -> ps )` and `|- ( ps -> ch )`, derive `|- ( ph -> ch )`.
+task mm-syl
+  take ph, like mm-wff
+  take ps, like mm-wff
+  take ch, like mm-wff
+  take h1, like mm-prop-proof
+    head
+      make mm-imp(ph, ps)
+  take h2, like mm-prop-proof
+    head
+      make mm-imp(ps, ch)
+  like mm-prop-proof
+    head
+      make mm-imp(ph, ch)
+  back mm-mpd(ph, ps, ch, h1, mm-a1i(wff-imp(ps, ch), ph, h2))
+
+# Semantic corollary of `mm-id1`: `ph -> ph` is always true under every valuation.
+rule mm-id1-true
+  seat v, like mm-assign
+  seat ph, like mm-wff
+  show hold
+    is-equal
+      mm-eval(v, wff-imp(ph, ph))
+      make yes
+
+# ---- 2. Metamath Arithmetic Verifier & Interpretation of `set.mm` `2p2e4` (`2 + 2 = 4`) ----
+
+form mm-num
+  case mm-one
+  case mm-two
+  case mm-three
+  case mm-four
+  case mm-plus
+    slot lhs, like mm-num
+    slot rhs, like mm-num
+
+task num-one
+  like mm-num
+  back make mm-one
+
+task num-two
+  like mm-num
+  back make mm-two
+
+task num-three
+  like mm-num
+  back make mm-three
+
+task num-four
+  like mm-num
+  back make mm-four
+
+task num-plus
+  take a, like mm-num
+  take b, like mm-num
+  like mm-num
+  back make mm-plus(a, b)
+
+# Interpretation from Metamath numerals into Term's own `integer`.
+task mm-eval-num
+  take e, like mm-num
+  like integer
+  sift e
+    case mm-one
+      back 1
+    case mm-two
+      back 2
+    case mm-three
+      back 3
+    case mm-four
+      back 4
+    case mm-plus
+      link lhs
+      link rhs
+      back add(mm-eval-num(lhs), mm-eval-num(rhs))
+
+# Equality pair `(lhs, rhs)` so `mm-eq-proof` has a single `head` index (matching `mm-prop-proof`).
+form mm-eq-pair
+  case eq-pair
+    slot lhs, like mm-num
+    slot rhs, like mm-num
+
+task mm-eval-lhs
+  take p, like mm-eq-pair
+  like integer
+  sift p
+    case eq-pair
+      link lhs
+      link rhs
+      back mm-eval-num(lhs)
+
+task mm-eval-rhs
+  take p, like mm-eq-pair
+  like integer
+  sift p
+    case eq-pair
+      link lhs
+      link rhs
+      back mm-eval-num(rhs)
+
+# Indexed equality proof tree mirroring `set.mm`'s exact axioms & inference rules for `2p2e4`:
+#   df-2, df-3, df-4, addassi, oveq1i, oveq2i, eqsym, eqtr.
+form mm-eq-proof
+  head p, like mm-eq-pair
+  case mm-df2
+    head
+      make eq-pair
+        make mm-two
+        make mm-plus
+          make mm-one
+          make mm-one
+  case mm-df3
+    head
+      make eq-pair
+        make mm-three
+        make mm-plus
+          make mm-two
+          make mm-one
+  case mm-df4
+    head
+      make eq-pair
+        make mm-four
+        make mm-plus
+          make mm-three
+          make mm-one
+  case mm-addassi
+    link x, like mm-num
+    link y, like mm-num
+    link z, like mm-num
+    head
+      make eq-pair
+        make mm-plus
+          make mm-plus(x, y)
+          z
+        make mm-plus
+          x
+          make mm-plus(y, z)
+  case mm-oveq1i
+    link x, like mm-num
+    link y, like mm-num
+    link z, like mm-num
+    link h, like mm-eq-proof
+      head
+        make eq-pair(x, y)
+    head
+      make eq-pair
+        make mm-plus(x, z)
+        make mm-plus(y, z)
+  case mm-oveq2i
+    link x, like mm-num
+    link y, like mm-num
+    link z, like mm-num
+    link h, like mm-eq-proof
+      head
+        make eq-pair(x, y)
+    head
+      make eq-pair
+        make mm-plus(z, x)
+        make mm-plus(z, y)
+  case mm-eqsym
+    link x, like mm-num
+    link y, like mm-num
+    link h, like mm-eq-proof
+      head
+        make eq-pair(x, y)
+    head
+      make eq-pair(y, x)
+  case mm-eqtr
+    link x, like mm-num
+    link y, like mm-num
+    link z, like mm-num
+    link h1, like mm-eq-proof
+      head
+        make eq-pair(x, y)
+    link h2, like mm-eq-proof
+      head
+        make eq-pair(y, z)
+    head
+      make eq-pair(x, z)
+
+# Soundness of the Metamath Arithmetic Interpretation (`fold d`):
+# every verified `mm-eq-proof(eq-pair(a, b))` interprets to an exact Term `integer` equality!
+rule mm-eq-sound
+  seat p, like mm-eq-pair
+  seat d, like mm-eq-proof
+    head
+      read p
+  show hold, is-equal mm-eval-lhs(p), mm-eval-rhs(p)
+  fold d
+
+# Replayed `set.mm` theorem `2p2e4`: `|- ( 2 + 2 ) = 4`
+# Exact chain from `set.mm`:
+#   step 1 (`oveq2i` + `df-2`):   2 + 2       = 2 + (1 + 1)
+#   step 2 (`eqsym` + `addassi`): 2 + (1 + 1) = (2 + 1) + 1
+#   step 3 (`oveq1i` + `df-3`):   (2 + 1) + 1 = 3 + 1
+#   step 4 (`eqsym` + `df-4`):    3 + 1       = 4
+task mm-2p2e4
+  like mm-eq-proof
+    head
+      make eq-pair
+        make mm-plus
+          make mm-two
+          make mm-two
+        make mm-four
+  back
+    make mm-eqtr
+      bind x, num-plus(num-two(), num-two())
+      bind y, num-plus(num-two(), num-plus(num-one(), num-one()))
+      bind z, num-four()
+      bind h1
+        make mm-oveq2i
+          bind x, num-two()
+          bind y, num-plus(num-one(), num-one())
+          bind z, num-two()
+          bind h, make mm-df2
+      bind h2
+        make mm-eqtr
+          bind x, num-plus(num-two(), num-plus(num-one(), num-one()))
+          bind y, num-plus(num-plus(num-two(), num-one()), num-one())
+          bind z, num-four()
+          bind h1
+            make mm-eqsym
+              bind x, num-plus(num-plus(num-two(), num-one()), num-one())
+              bind y, num-plus(num-two(), num-plus(num-one(), num-one()))
+              bind h
+                make mm-addassi
+                  bind x, num-two()
+                  bind y, num-one()
+                  bind z, num-one()
+          bind h2
+            make mm-eqtr
+              bind x, num-plus(num-plus(num-two(), num-one()), num-one())
+              bind y, num-plus(num-three(), num-one())
+              bind z, num-four()
+              bind h1
+                make mm-oveq1i
+                  bind x, num-plus(num-two(), num-one())
+                  bind y, num-three()
+                  bind z, num-one()
+                  bind h
+                    make mm-eqsym
+                      bind x, num-three()
+                      bind y, num-plus(num-two(), num-one())
+                      bind h, make mm-df3
+              bind h2
+                make mm-eqsym
+                  bind x, num-four()
+                  bind y, num-plus(num-three(), num-one())
+                  bind h, make mm-df4
+
+# Interpreted `2p2e4` in Term's own `integer`: `mm-eval-num(2 + 2) == mm-eval-num(4)`.
+rule mm-2p2e4-interpreted
+  show hold
+    is-equal
+      mm-eval-num(num-plus(num-two(), num-two()))
+      mm-eval-num(num-four())

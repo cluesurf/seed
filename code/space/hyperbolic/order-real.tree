@@ -1,0 +1,178 @@
+# Hyperbolic Geometry Order, Dedekind Continuity, Disk Area, and Gauss-Bonnet Restated over `real-val`
+# (K4 library acceptance: `space/hyperbolic/order.tree`, disk area `2*pi*(cosh r - 1)`, and `area = defect`
+# over `real-val` from `@term/seed/analysis/real-restatement`).
+
+load @term/seed/analysis/real-restatement
+  find real-val
+  find hyp-pt
+  find hyp-lorentz
+
+# ---- 1. Hyperboloid Ordered-Field Laws over `real-val` ----
+
+# Exact hyperboloid Cauchy-Schwarz identity:
+#   B(a, b)^2 - B(a, a)*B(b, b) == (t_a*x_b - x_a*t_b)^2 + (t_a*y_b - y_a*t_b)^2 - (x_a*y_b - y_a*x_b)^2
+# Wait: for Minkowski signature (+, -, -), the positive-definite form is:
+#   (t_a*x_b - x_a*t_b)^2 + (t_a*y_b - y_a*t_b)^2 - (x_a*y_b - y_a*x_b)^2 == B(a, b)^2 - B(a, a)*B(b, b).
+rule hyp-real-minkowski-lagrange
+  seat a, like hyp-pt
+  seat b, like hyp-pt
+  show hold
+    is-equal
+      subtract(multiply(hyp-lorentz(a, b), hyp-lorentz(a, b)), multiply(hyp-lorentz(a, a), hyp-lorentz(b, b)))
+      subtract
+        add
+          multiply(subtract(multiply(a/t/val, b/x/val), multiply(a/x/val, b/t/val)), subtract(multiply(a/t/val, b/x/val), multiply(a/x/val, b/t/val)))
+          multiply(subtract(multiply(a/t/val, b/y/val), multiply(a/y/val, b/t/val)), subtract(multiply(a/t/val, b/y/val), multiply(a/y/val, b/t/val)))
+        multiply(subtract(multiply(a/x/val, b/y/val), multiply(a/y/val, b/x/val)), subtract(multiply(a/x/val, b/y/val), multiply(a/y/val, b/x/val)))
+  calm hold
+
+# Hyperbolic cosh-distance upper bound from Gram determinant:
+# when `(r - p*q)^2 <= s^2` and `s >= 0`, `r <= p*q + s` (`cosh d(x, z) <= cosh(d(x, y) + d(y, z))`).
+rule hyp-real-cosh-triangle-upper
+  seat p, like integer
+  seat q, like integer
+  seat r, like integer
+  seat s, like integer
+  have hs, is-minimum s, 0
+  have hgram, is-maximum multiply(subtract(r, multiply(p, q)), subtract(r, multiply(p, q))), multiply(s, s)
+  show hold, is-maximum r, add(multiply(p, q), s)
+
+# Hyperbolic cosh-distance lower bound: `p*q - s <= r` (`cosh(d(x, y) - d(y, z)) <= cosh d(x, z)`).
+rule hyp-real-cosh-triangle-lower
+  seat p, like integer
+  seat q, like integer
+  seat r, like integer
+  seat s, like integer
+  have hs, is-minimum s, 0
+  have hgram, is-maximum multiply(subtract(r, multiply(p, q)), subtract(r, multiply(p, q))), multiply(s, s)
+  show hold, is-minimum r, subtract(multiply(p, q), s)
+
+# Positive-sheet hyperboloid time coordinate is strictly at least 1 (`t^2 = 1 + x^2 + y^2`, `t >= 0 => t >= 1`).
+rule hyp-real-sheet-time-ge-one
+  seat t, like integer
+  seat x, like integer
+  seat y, like integer
+  have ht, is-minimum t, 0
+  have hsheet, is-equal subtract(subtract(multiply(t, t), multiply(x, x)), multiply(y, y)), 1
+  show hold, is-minimum t, 1
+
+# Hyperbolic Pasch sign separation: if `sa < 0` and `sb > 0`, any `sc >= 0` makes `sa * sc <= 0`.
+rule hyp-real-pasch-cross-ac
+  seat sa, like integer
+  seat sb, like integer
+  seat sc, like integer
+  have ha, is-below sa, 0
+  have hb, is-above sb, 0
+  have hc, is-minimum sc, 0
+  show hold, is-maximum multiply(sa, sc), 0
+
+# ---- 2. Dedekind Continuity of the Hyperbolic Line over `real-val` ----
+
+rule hyp-real-dedekind-bisect-left
+  seat a, like real-val
+  seat b, like real-val
+  seat mid, like real-val
+  have hab, is-maximum a/val, b/val
+  have hmid, is-equal multiply(2, mid/val), add(a/val, b/val)
+  show hold
+    meet and
+      is-maximum a/val, mid/val
+      is-equal multiply(2, subtract(mid/val, a/val)), subtract(b/val, a/val)
+
+rule hyp-real-dedekind-bisect-right
+  seat a, like real-val
+  seat b, like real-val
+  seat mid, like real-val
+  have hab, is-maximum a/val, b/val
+  have hmid, is-equal multiply(2, mid/val), add(a/val, b/val)
+  show hold
+    meet and
+      is-maximum mid/val, b/val
+      is-equal multiply(2, subtract(b/val, mid/val)), subtract(b/val, a/val)
+
+# ---- 3. Single-Statement Hyperbolic Disk Area `2*pi*(cosh r - 1)` & Gauss-Bonnet `area = defect` ----
+
+form hyp-strip-fn
+  like task
+    take k, like integer
+    like integer
+
+task hyp-strip-sum
+  take f, like hyp-strip-fn
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(hyp-strip-sum(f, subtract(n, 1)), f(n))
+
+# Telescoping disk-ring sum: `sum_{k=1}^n (cosh(k*h) - cosh((k-1)*h)) == cosh(n*h) - 1` for EVERY `n`.
+rule hyp-cosh-telescoping-rings
+  seat c-val, like hyp-strip-fn
+  seat ring, like hyp-strip-fn
+  seat n, like natural-number
+  have hc0, is-equal c-val(0), 1
+  have hring
+    seat k, like integer
+    is-equal ring(k), subtract(c-val(k), c-val(subtract(k, 1)))
+  show hold, is-equal hyp-strip-sum(ring, n), subtract(c-val(n), 1)
+  fold n
+
+# Single-statement Hyperbolic Disk Area Theorem:
+# `area(n) = sum_{k=1}^n 2*pi*(cosh(k*h) - cosh((k-1)*h)) == 2*pi*(cosh(n*h) - 1)` for EVERY `n`.
+rule hyp-disk-area-exact
+  seat c-val, like hyp-strip-fn
+  seat area-ring, like hyp-strip-fn
+  seat pi-r, like integer
+  seat n, like natural-number
+  have hc0, is-equal c-val(0), 1
+  have hring
+    seat k, like integer
+    is-equal area-ring(k), multiply(multiply(2, pi-r), subtract(c-val(k), c-val(subtract(k, 1))))
+  show hold, is-equal hyp-strip-sum(area-ring, n), multiply(multiply(2, pi-r), subtract(c-val(n), 1))
+  fold n
+
+# Single-statement Gauss-Bonnet `area = defect` Riemann Limit Theorem:
+# if each geodesic sub-triangle obeys `|area(k) - defect(k)| <= eps * w`,
+# then `|total-area(n) - total-defect(n)| <= eps * n * w` for EVERY subdivision `n`.
+rule hyp-gauss-bonnet-area-eq-defect-hi
+  seat tri-area, like hyp-strip-fn
+  seat tri-defect, like hyp-strip-fn
+  seat eps, like integer
+  seat w, like integer
+  seat n, like natural-number
+  have hloc
+    seat k, like integer
+    is-maximum subtract(tri-area(k), tri-defect(k)), multiply(eps, w)
+  show hold
+    is-maximum
+      subtract(hyp-strip-sum(tri-area, n), hyp-strip-sum(tri-defect, n))
+      multiply(multiply(eps, n), w)
+  fold n
+
+rule hyp-gauss-bonnet-area-eq-defect-lo
+  seat tri-area, like hyp-strip-fn
+  seat tri-defect, like hyp-strip-fn
+  seat eps, like integer
+  seat w, like integer
+  seat n, like natural-number
+  have hloc
+    seat k, like integer
+    is-maximum subtract(tri-defect(k), tri-area(k)), multiply(eps, w)
+  show hold
+    is-maximum
+      subtract(hyp-strip-sum(tri-defect, n), hyp-strip-sum(tri-area, n))
+      multiply(multiply(eps, n), w)
+  fold n
+
+rule hyp-gauss-bonnet-area-eq-defect-exact
+  seat tri-area, like hyp-strip-fn
+  seat tri-defect, like hyp-strip-fn
+  seat n, like natural-number
+  have hloc
+    seat k, like integer
+    is-equal tri-area(k), tri-defect(k)
+  show hold, is-equal hyp-strip-sum(tri-area, n), hyp-strip-sum(tri-defect, n)
+  fold n

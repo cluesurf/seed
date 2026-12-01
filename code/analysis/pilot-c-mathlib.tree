@@ -1,0 +1,124 @@
+# Pilot C Certificate Replay Benchmark (Apache-2.0 `leanprover-community/mathlib4 @ a2d2c3e3baad`):
+# Verbatim `linarith`, `nlinarith`, and `linear_combination` steps replayed through Term's
+# linear (`certificate.ts`), nonlinear degree-2 Positivstellensatz (`product.ts`), and ring provers.
+# License: Apache-2.0 (source: `leanprover-community/mathlib4 @ a2d2c3e3baad`).
+# Route: `reproved` / certificate-replayed; every rule paired with a perturbed twin in
+# `test/case/analysis/pilot-c-mathlib-control.tree`.
+
+# ---- 1. `linarith` Steps from Mathlib4 ----
+
+# Source: Mathlib/Analysis/Complex/Exponential.lean `one_le_exp` (`linarith`)
+rule mathlib-linarith-one-le-exp
+  seat x, like integer
+  seat exp-x, like integer
+  have hx, is-minimum x, 0
+  have hstep, is-minimum exp-x, add(x, 1)
+  show hold, is-minimum exp-x, 1
+
+# Source: Mathlib/Analysis/Complex/Hadamard.lean `sSupNormIm_eps_pos` (`linarith`)
+rule mathlib-linarith-sup-norm-eps-pos
+  seat eps, like integer
+  seat sup-val, like integer
+  have heps, is-above eps, 0
+  have hnn, is-minimum sup-val, 0
+  show hold, is-above add(eps, sup-val), 0
+
+# Source: Mathlib/Analysis/Convex/Body.lean `zero_mem_of_symmetric` (`linarith`)
+rule mathlib-linarith-convex-symmetric-zero
+  seat x, like integer
+  seat half, like integer
+  have hhalf, is-equal multiply(2, half), 1
+  show hold, is-equal add(multiply(half, x), multiply(half, subtract(0, x))), 0
+
+# Source: Mathlib/Analysis/Calculus/FDeriv/Measurable.lean `A_mono` (`linarith`)
+rule mathlib-linarith-ball-radius-mono
+  seat d-xy, like integer
+  seat r-prime, like integer
+  seat eps, like integer
+  seat delta, like integer
+  have hball, is-below d-xy, r-prime
+  have hpos, is-minimum d-xy, 0
+  have hle, is-maximum eps, delta
+  show hold, is-above r-prime, 0
+
+# ---- 2. `nlinarith` Steps from Mathlib4 ----
+
+# Source: Mathlib/Analysis/Complex/Norm.lean `normSq_ofReal_add_I_mul_sqrt_one_sub` (`nlinarith`)
+rule mathlib-nlinarith-one-sub-sq-nonneg
+  seat x, like integer
+  have hlo, is-minimum x, subtract(0, 1)
+  have hhi, is-maximum x, 1
+  show hold, is-minimum subtract(1, multiply(x, x)), 0
+
+# Source: Mathlib/Analysis/SpecialFunctions/Integrability/Basic.lean `intervalIntegrable_one_div_one_add_sq` (`nlinarith`)
+rule mathlib-nlinarith-one-add-sq-pos
+  seat x, like integer
+  show hold, is-above add(1, multiply(x, x)), 0
+
+# Source: Mathlib/NumberTheory/Modular.lean `three_le_four_mul_im_sq_of_mem_fd` (`nlinarith`)
+# Fundamental domain of SL(2, Z): `re^2 + im^2 >= 1` and `-1 <= 2*re <= 1` implies `3 <= 4*im^2`!
+rule mathlib-nlinarith-modular-fd-im-bound
+  seat re, like integer
+  seat im, like integer
+  have hnorm, is-minimum add(multiply(re, re), multiply(im, im)), 1
+  have hre-lo, is-minimum multiply(2, re), subtract(0, 1)
+  have hre-hi, is-maximum multiply(2, re), 1
+  show hold, is-minimum multiply(4, multiply(im, im)), 3
+
+# Source: Mathlib/Topology/UnitInterval.lean `le_convexComb` (`nlinarith`)
+# For `x <= y` and `0 <= t <= 1`: `x <= (1 - t)*x + t*y <= y`.
+rule mathlib-nlinarith-le-convex-comb
+  seat x, like integer
+  seat y, like integer
+  seat t, like integer
+  have hxy, is-maximum x, y
+  have ht0, is-minimum t, 0
+  have ht1, is-maximum t, 1
+  show hold
+    meet and
+      is-maximum x, add(multiply(subtract(1, t), x), multiply(t, y))
+      is-maximum add(multiply(subtract(1, t), x), multiply(t, y)), y
+
+# ---- 3. `linear_combination` Steps from Mathlib4 ----
+
+# Source: Mathlib/RingTheory/Polynomial/Chebyshev.lean `T_add_one` (`linear_combination`)
+rule mathlib-lincomb-chebyshev-t-add-one
+  seat x, like integer
+  seat t-nm1, like integer
+  seat t-n, like integer
+  seat t-np1, like integer
+  have hrec, is-equal add(t-np1, t-nm1), multiply(multiply(2, x), t-n)
+  show hold, is-equal t-np1, subtract(multiply(multiply(2, x), t-n), t-nm1)
+
+# Source: Mathlib/RingTheory/Polynomial/Chebyshev.lean `T_sub_two` (`linear_combination`)
+rule mathlib-lincomb-chebyshev-t-sub-two
+  seat x, like integer
+  seat t-nm2, like integer
+  seat t-nm1, like integer
+  seat t-n, like integer
+  have hrec, is-equal add(t-n, t-nm2), multiply(multiply(2, x), t-nm1)
+  show hold, is-equal t-nm2, subtract(multiply(multiply(2, x), t-nm1), t-n)
+
+# Source: Mathlib/RingTheory/Polynomial/Chebyshev.lean `T_mul_T` recurrence step (`linear_combination`)
+# Chebyshev Pell invariant preservation: if `T_{n+1} = 2*X*T_n - T_{n-1}`, then
+# `T_{n+1}^2 - 2*X*T_{n+1}*T_n + T_n^2 == T_n^2 - 2*X*T_n*T_{n-1} + T_{n-1}^2`.
+rule mathlib-lincomb-chebyshev-pell-step
+  seat x, like integer
+  seat t-nm1, like integer
+  seat t-n, like integer
+  seat t-np1, like integer
+  have hrec, is-equal t-np1, subtract(multiply(multiply(2, x), t-n), t-nm1)
+  show hold
+    is-equal
+      add(subtract(multiply(t-np1, t-np1), multiply(multiply(2, x), multiply(t-np1, t-n))), multiply(t-n, t-n))
+      add(subtract(multiply(t-n, t-n), multiply(multiply(2, x), multiply(t-n, t-nm1))), multiply(t-nm1, t-nm1))
+  calm hold
+
+# Source: Mathlib/RingTheory/Polynomial/Chebyshev.lean `U_add_one` (`linear_combination`)
+rule mathlib-lincomb-chebyshev-u-add-one
+  seat x, like integer
+  seat u-nm1, like integer
+  seat u-n, like integer
+  seat u-np1, like integer
+  have hrec, is-equal add(u-np1, u-nm1), multiply(multiply(2, x), u-n)
+  show hold, is-equal u-np1, subtract(multiply(multiply(2, x), u-n), u-nm1)

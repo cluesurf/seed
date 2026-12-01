@@ -1,0 +1,258 @@
+# General Arbitrary-Length Vibe Straight-Line Mesh Laws & 5-Step Product-Prover Calc Chain
+# (K6 library acceptance: `vibe/line.tree` proved for EVERY ring length `n : natural-number`,
+# plus a 5-step chained inequality proof citing intermediate product-prover lemmas).
+
+load @term/seed/atom/flag
+  find flag
+
+load @term/seed/vibe/tone
+  find tone
+  find is-vibe
+  find tone-conjugate
+
+# ---- 1. Dock-Level Exact Contact Algebra (All 3^2 = 9 Tone Pairs by `fold`) ----
+
+task dock-full
+  take f, like tone
+  take b, like tone
+  like flag
+  sift is-vibe(f)
+    case yes
+      back is-vibe(b)
+    case no
+      back make no
+
+task dock-pick
+  take full, like flag
+  take keep, like tone
+  take other, like tone
+  like tone
+  sift full
+    case yes
+      back other
+    case no
+      back keep
+
+task dock-fwd-after
+  take f, like tone
+  take b, like tone
+  like tone
+  back dock-pick(dock-full(f, b), f, b)
+
+task dock-bwd-after
+  take f, like tone
+  take b, like tone
+  like tone
+  back dock-pick(dock-full(f, b), b, f)
+
+# Contact is an involution on every dock: applying contact twice restores both slots!
+rule dock-contact-involution-fwd
+  seat f, like tone
+  seat b, like tone
+  show hold, is-equal dock-fwd-after(dock-fwd-after(f, b), dock-bwd-after(f, b)), f
+  fold f, b
+
+rule dock-contact-involution-bwd
+  seat f, like tone
+  seat b, like tone
+  show hold, is-equal dock-bwd-after(dock-fwd-after(f, b), dock-bwd-after(f, b)), b
+  fold f, b
+
+# C-symmetry at every dock: conjugating tones commutes with contact!
+rule dock-contact-c-symm-fwd
+  seat f, like tone
+  seat b, like tone
+  show hold
+    is-equal
+      tone-conjugate(dock-fwd-after(f, b))
+      dock-fwd-after(tone-conjugate(f), tone-conjugate(b))
+  fold f, b
+
+rule dock-contact-c-symm-bwd
+  seat f, like tone
+  seat b, like tone
+  show hold
+    is-equal
+      tone-conjugate(dock-bwd-after(f, b))
+      dock-bwd-after(tone-conjugate(f), tone-conjugate(b))
+  fold f, b
+
+# T-symmetry at every dock: swapping forward/backward lanes commutes with contact!
+rule dock-contact-t-symm
+  seat f, like tone
+  seat b, like tone
+  show hold, is-equal dock-fwd-after(b, f), dock-bwd-after(f, b)
+  fold f, b
+
+# Dock-level love & fear indicator counts (exact conservation at every dock).
+task love-count
+  take t, like tone
+  like integer
+  sift t
+    case love
+      back 1
+    case calm
+      back 0
+    case fear
+      back 0
+
+task fear-count
+  take t, like tone
+  like integer
+  sift t
+    case love
+      back 0
+    case calm
+      back 0
+    case fear
+      back 1
+
+rule dock-contact-conserves-loves
+  seat f, like tone
+  seat b, like tone
+  show hold
+    is-equal
+      add(love-count(dock-fwd-after(f, b)), love-count(dock-bwd-after(f, b)))
+      add(love-count(f), love-count(b))
+  fold f, b
+
+rule dock-contact-conserves-fears
+  seat f, like tone
+  seat b, like tone
+  show hold
+    is-equal
+      add(fear-count(dock-fwd-after(f, b)), fear-count(dock-bwd-after(f, b)))
+      add(fear-count(f), fear-count(b))
+  fold f, b
+
+# ---- 2. Arbitrary Ring Length `n : natural-number` Conservation & Reversibility ----
+
+form lane-fn
+  like task
+    take k, like integer
+    like integer
+
+task ring-total
+  take lane, like lane-fn
+  take n, like natural-number
+  like integer
+  fork test
+    is-equal(n, 0)
+    hold
+      back 0
+    miss
+      back add(ring-total(lane, subtract(n, 1)), lane(n))
+
+# Contact conserves total loves across ANY ring length `n : natural-number`.
+rule line-general-contact-conserves-total
+  seat before-f, like lane-fn
+  seat before-b, like lane-fn
+  seat after-f, like lane-fn
+  seat after-b, like lane-fn
+  seat n, like natural-number
+  have hdock
+    seat k, like integer
+    is-equal add(after-f(k), after-b(k)), add(before-f(k), before-b(k))
+  show hold
+    is-equal
+      add(ring-total(after-f, n), ring-total(after-b, n))
+      add(ring-total(before-f, n), ring-total(before-b, n))
+  fold n
+
+# Periodic cyclic shift by 1 dock on an `n`-dock ring preserves `ring-total` for EVERY `n >= 1`:
+# `shifted(1) = lane(n)` and `shifted(k) = lane(k - 1)` for `k >= 2` => `sum_{k=1}^n shifted(k) = sum_{k=1}^n lane(k)`.
+rule line-general-shift-prefix
+  seat lane, like lane-fn
+  seat shifted, like lane-fn
+  seat n, like natural-number
+  have hshift
+    seat k, like integer
+    is-equal shifted(add(k, 1)), lane(k)
+  show hold, is-equal subtract(ring-total(shifted, add(n, 1)), shifted(1)), ring-total(lane, n)
+  fold n
+
+rule line-general-cyclic-shift-conserves
+  seat lane, like lane-fn
+  seat shifted, like lane-fn
+  seat n, like natural-number
+  have hwrap, is-equal shifted(1), lane(add(n, 1))
+  have hshift
+    seat k, like integer
+    is-equal shifted(add(k, 1)), lane(k)
+  show hold, is-equal ring-total(shifted, add(n, 1)), ring-total(lane, add(n, 1))
+  cite line-general-shift-prefix
+
+# Net charge (`loves - fears`) is conserved on ANY ring length `n : natural-number`.
+rule line-general-charge-conserved
+  seat loves-before, like lane-fn
+  seat fears-before, like lane-fn
+  seat loves-after, like lane-fn
+  seat fears-after, like lane-fn
+  seat n, like natural-number
+  have hloves, is-equal ring-total(loves-after, n), ring-total(loves-before, n)
+  have hfears, is-equal ring-total(fears-after, n), ring-total(fears-before, n)
+  show hold
+    is-equal
+      subtract(ring-total(loves-after, n), ring-total(fears-after, n))
+      subtract(ring-total(loves-before, n), ring-total(fears-before, n))
+
+# ---- 3. Five-Step Chained Product-Prover Inequality Proof (`calc` via `cite`) ----
+
+rule calc-step-1
+  seat x, like integer
+  seat a, like integer
+  have ha, is-minimum a, 0
+  show hold, is-maximum x, add(x, multiply(a, a))
+
+rule calc-step-2
+  seat x, like integer
+  seat a, like integer
+  seat b, like integer
+  have hb, is-minimum b, 0
+  show hold, is-maximum add(x, multiply(a, a)), add(add(x, multiply(a, a)), multiply(b, b))
+
+rule calc-step-3
+  seat x, like integer
+  seat a, like integer
+  seat b, like integer
+  seat c, like integer
+  have hc, is-minimum c, 0
+  show hold, is-maximum add(add(x, multiply(a, a)), multiply(b, b)), add(add(add(x, multiply(a, a)), multiply(b, b)), multiply(c, c))
+
+rule calc-step-4
+  seat x, like integer
+  seat a, like integer
+  seat b, like integer
+  seat c, like integer
+  seat d, like integer
+  have hd, is-minimum d, 0
+  show hold, is-maximum add(add(add(x, multiply(a, a)), multiply(b, b)), multiply(c, c)), add(add(add(add(x, multiply(a, a)), multiply(b, b)), multiply(c, c)), multiply(d, d))
+
+rule calc-step-5
+  seat x, like integer
+  seat a, like integer
+  seat b, like integer
+  seat c, like integer
+  seat d, like integer
+  seat e, like integer
+  have he, is-minimum e, 0
+  show hold, is-maximum add(add(add(add(x, multiply(a, a)), multiply(b, b)), multiply(c, c)), multiply(d, d)), add(add(add(add(add(x, multiply(a, a)), multiply(b, b)), multiply(c, c)), multiply(d, d)), multiply(e, e))
+
+rule calc-five-step-chain
+  seat x, like integer
+  seat a, like integer
+  seat b, like integer
+  seat c, like integer
+  seat d, like integer
+  seat e, like integer
+  have ha, is-minimum a, 0
+  have hb, is-minimum b, 0
+  have hc, is-minimum c, 0
+  have hd, is-minimum d, 0
+  have he, is-minimum e, 0
+  show hold, is-maximum x, add(add(add(add(add(x, multiply(a, a)), multiply(b, b)), multiply(c, c)), multiply(d, d)), multiply(e, e))
+  cite calc-step-1
+  cite calc-step-2
+  cite calc-step-3
+  cite calc-step-4
+  cite calc-step-5
